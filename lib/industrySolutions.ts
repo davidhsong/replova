@@ -1,17 +1,17 @@
 import { featuredIndustries } from './marketingNavigation'
 
 type IndustryStory = {
-  slug: string
   headline: string
   lede: string
+} & ({
   placement: string
   comment: string
   action: string
-}
+} | { layout: 'guest-room' })
 
-export type IndustrySolution = IndustryStory & { name: string; icon?: typeof featuredIndustries[number][3] }
+export type IndustrySolution = IndustryStory & { slug: string; name: string; icon?: typeof featuredIndustries[number][3] }
 
-const featuredStories: Record<typeof featuredIndustries[number][2], Omit<IndustryStory, 'slug'>> = {
+const featuredStories: Record<typeof featuredIndustries[number][2], IndustryStory> = {
   'boba-tea-shops': {
     headline: 'Make finished drinks easy to find.',
     lede: 'At independent boba counters and multi-location tea cafés, a placard beside pickup lets guests tell the shift lead where the handoff gets confusing.',
@@ -20,11 +20,9 @@ const featuredStories: Record<typeof featuredIndustries[number][2], Omit<Industr
     action: 'The shift lead could label the pickup counter and check the next shift’s comments.',
   },
   'hotels-short-stays': {
-    headline: 'Hear about room issues before checkout.',
-    lede: 'At hotels, inns and serviced lodgings, guests can tap a bedside placard to tell the front desk how their stay is going.',
-    placement: 'Bedside placard',
-    comment: 'The fan beside the bed rattled every time it switched on last night.',
-    action: 'A front-office manager could ask about the fan during the stay and check later comments for repeat reports.',
+    headline: 'See what guests mention, stay after stay.',
+    lede: 'Guests tap their phones to share what stood out while it’s fresh. When analysis is enabled for your property, Replova AI groups recurring issues so your team can read the guest comments behind each one.',
+    layout: 'guest-room',
   },
   'apartment-communities': {
     headline: 'Keep shared spaces working for residents.',

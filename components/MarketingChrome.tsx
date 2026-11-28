@@ -1,4 +1,7 @@
 import { productLinks, industryLinks } from '@/lib/marketingNavigation'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { FooterSocials } from './marketing/FooterSocials'
 import { IndustryDemoLink } from './marketing/IndustryBooking'
 import { NavItemIcon, type NavIconName } from './marketing/NavItemIcon'
 import './marketing/marketing.css'
@@ -125,32 +128,22 @@ const footerGroups = [
   },
 ] as const
 
+const socialProfiles = [
+  { name: 'X', href: 'https://x.com/Replova', preview: '/brand/social/replova-x-preview.png', width: 1362, height: 913, icon: <XIcon /> },
+  { name: 'LinkedIn', href: 'https://www.linkedin.com/company/replova/', preview: '/brand/social/replova-linkedin-preview.png', width: 1104, height: 835, icon: <LinkedInIcon /> },
+]
+
 export function MarketingFooter({ tapHome = false, industry }: { tapHome?: boolean; industry?: string }) {
+  const profiles = socialProfiles.map(profile => ({
+    ...profile,
+    preview: existsSync(join(process.cwd(), 'public', profile.preview)) ? profile.preview : null,
+  }))
   return (
     <footer className="lp-footer">
       <div className="lp-footer-grid">
         <div className="lp-footer-brand">
           <BrandLogo placement="footer" height={32} />
-          <div className="lp-footer-socials">
-            <a
-              href="https://x.com/Replova"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Visit Replova on X"
-              title="Replova on X"
-            >
-              <XIcon />
-            </a>
-            <a
-              href="https://www.linkedin.com/company/replova/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Visit Replova on LinkedIn"
-              title="Replova on LinkedIn"
-            >
-              <LinkedInIcon />
-            </a>
-          </div>
+          <FooterSocials profiles={profiles} />
         </div>
         {footerGroups.map(group => (
           <div className="lp-footer-group" key={group.title}>

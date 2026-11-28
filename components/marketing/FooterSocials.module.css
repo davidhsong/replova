@@ -1,0 +1,63 @@
+.link {
+  position: relative;
+}
+
+.link[aria-label]:hover,
+.link[aria-label]:active {
+  transform: none;
+}
+
+.link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.overlay {
+  --flip-x: 1;
+  --flip-y: 1;
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: calc(100% - 5px);
+  display: flex;
+  width: max-content;
+  transform-origin: top left;
+  transform: scale(var(--flip-x), var(--flip-y));
+}
+
+.overlay[data-left="true"] { --flip-x: -1; }
+.overlay[data-above="true"] { --flip-y: -1; top: 5px; }
+
+.line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  stroke: var(--line-md);
+  stroke-width: 1.5px;
+}
+
+.card {
+  display: block;
+  width: var(--card-width);
+  overflow: hidden;
+  border: 1px solid var(--line-md);
+  border-radius: 6px;
+  background: var(--footer-surface);
+  color: var(--t1);
+  transform: scale(var(--flip-x), var(--flip-y));
+}
+
+.card img { display: block; width: 100%; height: auto; }
+.label { display: block; padding: 12px 14px; font: var(--replova-action); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .line path {
+    stroke-dasharray: 1;
+    animation: draw 130ms ease-out both;
+  }
+  .card { animation: reveal 80ms 120ms ease-out both; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
+}

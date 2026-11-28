@@ -6,7 +6,7 @@ export const productLinks = [
 
 export const featuredIndustries = [
   ['Tea brands', 'Guest feedback on drinks and pickup at boba cafés.', 'boba-tea-shops', 'cup'],
-  ['Hotels', 'Hear about room issues before checkout.', 'hotels-short-stays', 'bed'],
+  ['Hotels', 'See what guests mention, stay after stay.', 'hotels-short-stays', 'bed'],
   ['Multifamily', 'Hear what residents flag in shared spaces.', 'apartment-communities', 'building'],
   ['Restaurants', 'Find out where service slows down.', 'restaurants-cafes', 'utensils'],
   ['Retail', 'Spot confusing steps at checkout and returns.', 'specialty-retail-stores', 'bag'],

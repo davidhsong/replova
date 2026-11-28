@@ -1,4 +1,9 @@
 /* Shared public chrome and layout. */
+.guest-room .section-intro > p { max-width: 70ch; font: var(--replova-prose); color: var(--replova-prose-color); }
+.guest-room figure { margin: 0; min-width: 0; }
+.guest-room figure img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.guest-room figcaption h3 { margin: 18px 0 6px; font: var(--replova-panel-title); letter-spacing: -.035em; }
+.guest-room figcaption p { max-width: 58ch; margin: 0; font: var(--replova-prose); color: var(--replova-prose-color); }
 .lp-header .lp-nav-inner, .lp-footer .lp-footer-grid { width: min(calc(100% - 48px),1200px); max-width: 1200px; margin-inline:auto; padding-inline:0; }
 .lp-header .lp-nav-inner { height:76px; }
 .lp-header, .marketing-shell, .marketing-page { background-color:var(--replova-canvas); }
