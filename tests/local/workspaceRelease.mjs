@@ -21,12 +21,12 @@ export async function checkWorkspace({origin,session,secondSession,client,modelC
     p.on('framenavigated',frame=>{if(frame===p.mainFrame()){latestPath=new URL(frame.url()).pathname;console.log('QA route',latestPath)}})
     p.on('response',async response=>{if(new URL(response.url()).pathname==='/api/dashboard/chat') console.log('QA chat status',response.status(),(await response.json().catch(()=>({}))).error??'')})
     const youtube=[];p.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/')&&r.url().includes('youtube'))youtube.push(r.url())})
+    await p.addInitScript(()=>{window.panelTransitions=[];document.addEventListener('transitionend',event=>{
+      if(event.target.id==='ask-replova-panel' && event.propertyName==='opacity')window.panelTransitions.push(Math.round(event.elapsedTime*1000))
+    })})
     await p.goto(site+'/dashboard/settings');await p.getByLabel('Workspace name').waitFor()
     assert.equal(await p.getByText('More tools',{exact:true}).count(),0)
     const toggle=p.locator('button[aria-controls="ask-replova-panel"]')
-    await p.evaluate(()=>{window.panelTransitions=[];document.addEventListener('transitionend',event=>{
-      if(event.target.id==='ask-replova-panel' && event.propertyName==='opacity')window.panelTransitions.push(Math.round(event.elapsedTime*1000))
-    })})
     const open=p.getByRole('button',{name:'Open Ask Replova'}),panel=p.locator('#ask-replova-panel')
     await open.click();await panel.getByRole('button',{name:'Which themes repeat?'}).click()
     await panel.getByText(/no customer feedback yet/).waitFor().catch(async error=>{throw new Error('Expected empty chat. Panel: '+(await panel.innerText()).slice(-420),{cause:error})})
@@ -53,9 +53,18 @@ export async function checkWorkspace({origin,session,secondSession,client,modelC
     await panel.getByText('Sample answer.',{exact:false}).waitFor();assert.equal(modelCalls.length,2)
     await panel.getByRole('button',{name:'Close Ask Replova'}).click()
     await p.setViewportSize({width:390,height:844})
-    await open.click();await p.waitForTimeout(240);await p.keyboard.press('Escape');await p.waitForTimeout(240)
-    const times=await p.evaluate(()=>window.panelTransitions);assert.ok(times.length>=2&&times.every(n=>n>=180&&n<=240),String(times))
-    for(let i=0;i<4;i++)await toggle.click()
+    await p.waitForFunction(()=>getComputedStyle(document.getElementById('ask-replova-panel')).opacity==='0')
+    await p.evaluate(()=>{window.panelTransitions=[]})
+    await open.click()
+    await p.waitForFunction(()=>window.panelTransitions.length===1)
+    await p.keyboard.press('Escape')
+    await p.waitForFunction(()=>window.panelTransitions.length===2)
+    const times=await p.evaluate(()=>window.panelTransitions)
+    assert.ok(times.every(n=>n>=180&&n<=240),String(times))
+    for(let i=0;i<2;i++){
+      await open.click()
+      await p.keyboard.press('Escape')
+    }
     await p.waitForTimeout(250)
     assert.equal(await panel.getAttribute('aria-hidden'),'true');assert.ok(await p.evaluate(()=>document.body.style.overflow!=='hidden'))
     for(const [product,path] of [['Dot','dot'],['Tap','tap'],['AI','playbooks']]){

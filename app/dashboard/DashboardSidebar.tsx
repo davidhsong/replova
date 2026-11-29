@@ -197,7 +197,7 @@ export default function DashboardSidebar({
 
       <div className={styles.accountArea} ref={accountMenuRef}>
         {accountMenuOpen ? (
-          <div className={styles.accountMenu} role="menu">
+          <div className={styles.accountMenu} role="menu" onClick={() => setAccountMenuOpen(false)}>
             {isCareersAdmin && <Link href="/dashboard/applicants" role="menuitem">Applicants</Link>}
             <Link href="/dashboard/youtube/automation" prefetch={false} role="menuitem">Channel automation</Link>
             <Link href="/dashboard/billing" role="menuitem">
