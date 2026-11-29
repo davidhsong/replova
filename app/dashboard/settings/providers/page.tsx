@@ -12,7 +12,7 @@ export default async function ProviderSettings() {
     <main id="main-content" className="pilot">
       <header>
         <small>Settings / {location?.name ?? 'Workspace'}</small>
-        <h1><HeadingText>Provider integrations</HeadingText></h1>
+        <h1><HeadingText display>Provider integrations</HeadingText></h1>
         <p>
           Each service run needs an owner to set the scope, budget and service window. Replova
           checks channel capabilities before sending a request.

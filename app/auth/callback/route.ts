@@ -7,10 +7,10 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get('code')
   const tokenHash = searchParams.get('token_hash')
   const rawType = searchParams.get('type')
-  const type = rawType === 'magiclink' || rawType === 'signup' || rawType === 'email'
+  const type = rawType === 'magiclink' || rawType === 'signup' || rawType === 'email' || rawType === 'recovery'
     ? rawType
     : null
-  const redirects = getAuthCallbackRedirects(req.url, searchParams.get('next'))
+  const redirects = getAuthCallbackRedirects(req.url, type === 'recovery' ? '/update-password' : searchParams.get('next') ?? req.cookies.get('replova-auth-next')?.value ?? null)
 
   if (!redirects) {
     return NextResponse.json({ error: 'Invalid authentication callback origin.' }, { status: 400 })
@@ -52,16 +52,16 @@ export async function GET(req: NextRequest) {
       }
 
       if (authError) {
-        console.error('[auth/callback] error:', authError.message)
         // Swap activeResponse BEFORE signOut so clear-cookie headers land on the error redirect.
         activeResponse = errorResponse
         await supabase.auth.signOut()
         return errorResponse
       }
 
+      successResponse.cookies.set('replova-auth-next', '', { path: '/auth/callback', maxAge: 0 })
+      successResponse.headers.set('Referrer-Policy', 'no-referrer')
       return successResponse
-    } catch (err) {
-      console.error('[auth/callback] unexpected error:', err)
+    } catch {
       return errorResponse
     }
   }

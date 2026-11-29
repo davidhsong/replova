@@ -441,7 +441,7 @@ test('provisioning RPC is server-only and application routes enforce auth and CS
     { role_name: 'service_role', can_execute: true },
   ])
 
-  const signupRoute = await readFile(path.join(repoRoot, 'app', 'api', 'auth', 'signup', 'route.ts'), 'utf8')
+  const signupRoute = await readFile(path.join(repoRoot, 'lib','passwordAuth.ts'), 'utf8')
   const workspaceRoute = await readFile(path.join(repoRoot, 'app', 'api', 'onboarding', 'workspace', 'route.ts'), 'utf8')
   const locationRoute = await readFile(path.join(repoRoot, 'app', 'api', 'restaurants', 'create', 'route.ts'), 'utf8')
   const placeSearchRoute = await readFile(path.join(repoRoot, 'app', 'api', 'onboard', 'search-place', 'route.ts'), 'utf8')
@@ -452,9 +452,9 @@ test('provisioning RPC is server-only and application routes enforce auth and CS
   const stripeWebhookRoute = await readFile(path.join(repoRoot, 'app', 'api', 'webhooks', 'stripe', 'route.ts'), 'utf8')
   const dashboardPage = await readFile(path.join(repoRoot, 'app', 'dashboard', 'reviews', 'page.tsx'), 'utf8')
 
-  assert.match(signupRoute, /email_confirm:\s*false/)
-  assert.match(signupRoute, /shouldCreateUser:\s*false/)
-  assert.match(signupRoute, /isSameOriginRequest\(request\)/)
+  assert.match(signupRoute, /auth\.signUp/)
+  assert.doesNotMatch(signupRoute, /auth.admin.createUser/)
+  assert.match(signupRoute, /resolveBrowserAuthOrigin\(request\)/)
   assert.doesNotMatch(signupRoute, /\.from\(['"]accounts['"]\)[\s\S]*\.insert/)
   assert.doesNotMatch(signupRoute, /body\.plan/)
 

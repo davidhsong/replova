@@ -1,14 +1,11 @@
+import { dashboardOwnership } from '@/lib/dashboardOwnership'
 import { HeadingText } from '@/components/HeadingText'
 import type { Metadata } from 'next'
-import { cookies, headers } from 'next/headers'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
-import { getSupabaseAdmin } from '@/lib/supabase'
-import { ACTIVE_LOCATION_COOKIE } from '@/lib/activeLocation'
 import { getPlanLimits } from '@/lib/planLimits'
 import type { Plan } from '@/lib/planLimits'
 import { isCareerAdminEmail } from '@/lib/careersAdmin'
-import { getAccountForAuthUser } from '@/lib/accountAccess'
 import DashboardAppShell from '@/components/dashboard/shell/DashboardAppShell'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import DashboardSidebar from './DashboardSidebar'
@@ -20,37 +17,9 @@ export const metadata: Metadata = {
 }
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies()
-  const requestHeaders = await headers()
-  const supabase = createClient(cookieStore)
-
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/signin')
-  const isCareersAdmin = await isCareerAdminEmail(user.email)
+  const [{user,account,restaurants,selectedLocation,workspace}, requestHeaders] = await Promise.all([dashboardOwnership(), headers()])
   const pathname = requestHeaders.get('x-replova-pathname') ?? '/dashboard'
-
-  const admin = getSupabaseAdmin()
-
-  const account = await getAccountForAuthUser(admin, user)
-  if (!account) redirect('/onboard/workspace')
-
-  const [{ data: workspaces }, { data: restaurants }] = await Promise.all([
-    admin
-      .from('business_workspaces')
-      .select('id, name, status, created_at')
-      .eq('account_id', account.id)
-      .eq('status', 'active')
-      .order('created_at', { ascending: true }),
-    admin
-      .from('restaurants')
-      .select('id, name, active, created_at, workspace_id')
-      .eq('owner_email', account.owner_email)
-      .order('created_at', { ascending: true }),
-  ])
-
-  const selectedLocation = restaurants?.find(r=>r.active && r.id===cookieStore.get(ACTIVE_LOCATION_COOKIE)?.value) ?? restaurants?.find(r=>r.active)
-  const workspace = workspaces?.find(w=>w.id===selectedLocation?.workspace_id) ?? workspaces?.[0]
-  if (!workspace) redirect('/onboard/workspace')
+  const isCareersAdmin = await isCareerAdminEmail(user.email)
 
   const plan: Plan = account.plan
   const limits = getPlanLimits(plan)
@@ -62,6 +31,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       '/dashboard/feedback-demo',
       '/dashboard/feedback',
       '/dashboard/tap',
+      '/dashboard/dot',
       '/dashboard/reviews',
       '/dashboard/billing',
       '/dashboard/settings',
@@ -89,7 +59,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     return (
       <>
         <DashboardAppShell
-          workspaceName={workspace.name}
+          workspaceName={workspace.name} workspaceId={workspace.id} userId={user.id} locationId={selectedLocation && selectedLocation.workspace_id === workspace.id ? selectedLocation.id : null}
           plan={plan}
           sidebar={(
             <DashboardSidebar
@@ -102,7 +72,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
               locations={[]}
               activeLocationId={null}
               locationLimit={limits.locations}
-              awaitingCount={0}
               isCareersAdmin={isCareersAdmin}
             />
           )}
@@ -116,10 +85,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   // Prefer the selected location when it is enabled. After a downgrade, an
   // old cookie may point at a location outside the new plan limit.
-  const activeId = cookieStore.get(ACTIVE_LOCATION_COOKIE)?.value
-  const activeRestaurant = restaurants.find(r => r.id === activeId && r.active)
-    ?? restaurants.find(r => r.active)
-    ?? restaurants[0]
+  const activeRestaurant = selectedLocation ?? restaurants[0]
 
   // Gate inactive workspaces while leaving Billing reachable for reactivation.
   if (!activeRestaurant.active && pathname !== '/dashboard/billing') {
@@ -148,7 +114,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <main id="main-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 24px' }}>
           <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 480 }}>
             <div className="t-eyebrow" style={{ marginBottom: 12 }}>Start your free trial</div>
-            <h1 className="t-serif" style={{ marginBottom: 14 }}><HeadingText accent="your plan">Choose</HeadingText></h1>
+            <h1 className="t-serif" style={{ marginBottom: 14 }}><HeadingText display accent="your plan">Choose</HeadingText></h1>
             <p style={{ fontSize: 15, color: 'var(--t3)', lineHeight: 1.6 }}>30 days free. No charge until your trial ends. Cancel anytime.</p>
           </div>
           <div className="inactive-plan-grid" style={{ width: '100%', maxWidth: 860 }}>
@@ -186,24 +152,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     )
   }
 
-  // Trial end date: 30 days from first restaurant creation
-  const { data: firstRestaurant } = await admin
-    .from('restaurants')
-    .select('created_at')
-    .eq('owner_email', account.owner_email)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle()
-
-  const trialStart = firstRestaurant?.created_at ?? activeRestaurant.created_at
+  const trialStart = restaurants[0].created_at
   const trialEnd = new Date(new Date(trialStart).getTime() + 30 * 24 * 60 * 60 * 1000)
   const trialEndDate = trialEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-
-  const { count: awaitingCount } = await admin
-    .from('reviews')
-    .select('*', { count: 'exact', head: true })
-    .eq('restaurant_id', activeRestaurant.id)
-    .neq('status', 'replied')
 
   const displayName = (user.user_metadata?.display_name as string | undefined) ?? ''
   const avatarUrl = user.user_metadata?.avatar_url as string | undefined
@@ -218,7 +169,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <>
       <DashboardAppShell
-        workspaceName={workspace.name}
+        workspaceName={workspace.name} workspaceId={workspace.id} userId={user.id} locationId={selectedLocation && selectedLocation.workspace_id === workspace.id ? selectedLocation.id : null}
         plan={plan}
         sidebar={(
           <DashboardSidebar
@@ -231,7 +182,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
             locations={restaurants}
             activeLocationId={activeRestaurant.id}
             locationLimit={limits.locations}
-            awaitingCount={awaitingCount ?? 0}
             isCareersAdmin={isCareersAdmin}
           />
         )}

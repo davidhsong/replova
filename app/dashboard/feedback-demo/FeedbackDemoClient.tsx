@@ -451,7 +451,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
             <span>Feedback operations</span>
             <span className={styles.demoBadge}>{FEEDBACK_DEMO_LABEL}</span>
           </div>
-          <h1><HeadingText>{FEEDBACK_DEMO_BUSINESS_NAME}</HeadingText></h1>
+          <h1><HeadingText display>{FEEDBACK_DEMO_BUSINESS_NAME}</HeadingText></h1>
           <p>
             A fictional one-location auto service workspace inside <strong>{ownerWorkspaceName}</strong>.
             Every customer, visit, and outcome on this page is synthetic.

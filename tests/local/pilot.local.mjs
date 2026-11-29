@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { createServer as createSocketServer } from 'node:net'
 import { setTimeout as delay } from 'node:timers/promises'
+import { profileNavigation } from './navigationProfile.mjs'
 import { checkPublicNavigation } from './publicNavigation.mjs'
 import { checkDemoBooking } from './websiteAuditBooking.mjs'
 import { rehearse } from './pilotBrowser.mjs'
@@ -177,7 +178,9 @@ async function run() {
   const failedOnce = new Set()
   const scopedCalls = []
   const flowRun=process.argv.includes('--flow')
-  const evidenceRun=flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
+  const profile=process.argv.includes('--profile-navigation')
+  const trips=[]
+  const evidenceRun=profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
   const secondUser={...actor,id:randomUUID(),email:'second@example.invalid'}
   const secondSession={...session,user:secondUser,access_token:jwt('authenticated',secondUser.id)}
   if (evidenceRun) {
@@ -185,6 +188,7 @@ async function run() {
     await client.query("select * from provision_replova_account_workspace($1,$2,'Second business','growth')",[secondUser.id,secondUser.email])
   }
   proxy = createServer(async (req, res) => {
+    if(profile) trips.push(req.url.split('?')[0])
     try {
       if (evidenceRun && req.url === '/auth/v1/user' && req.headers.authorization === 'Bearer '+secondSession.access_token) {
         res.setHeader('content-type','application/json')
@@ -198,9 +202,10 @@ async function run() {
         let body = ''
         for await (const c of req) body += c
         const request = JSON.parse(body)
-        if (usageRun) {
+        if (usageRun || (profile && request.text.format.name === 'workspace_feedback_answer')) {
           const feature = request.text.format.name
           modelCalls.push(feature)
+          if(profile)scopedCalls.push(JSON.parse(request.input))
           await delay(250)
           const result = feature === 'auto_reply' ? { reply: 'Thank you for visiting us.' } : { answer: 'Sample answer.' }
           res.setHeader('Content-Type', 'application/json')
@@ -380,7 +385,11 @@ net.Socket.prototype.connect=function(...args){
     } catch {}
     await delay(500)
   }
-  if (usageRun) await verifyUsage({ origin, session, client, modelCalls, cron })
+  if (profile) {
+    await profileNavigation({origin,session,client,trips})
+    if(process.argv.includes('--workspace-checks')) await (await import('./workspaceRelease.mjs')).checkWorkspace({origin,session,secondSession,client,modelCalls,scopedCalls})
+  }
+  else if (usageRun) await verifyUsage({ origin, session, client, modelCalls, cron })
   else if (demoAudit) {
     await checkDemoBooking(origin)
     await checkPublicNavigation(origin)

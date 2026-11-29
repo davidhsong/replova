@@ -28,12 +28,15 @@ export async function getAccountForAuthUser(
   if (accountById) return accountById
   if (!user.email) return null
 
-  const { data: legacyAccount, error: emailError } = await admin
-    .from('accounts')
+  const { error: provisionError } = await admin.rpc('provision_replova_account_workspace', {
+    p_auth_user_id: user.id,
+    p_verified_email: user.email,
+    p_workspace_name: 'My workspace',
+  })
+  if (provisionError) throw provisionError
+  const { data, error } = await admin.from('accounts')
     .select('id, owner_email, auth_user_id, plan, stripe_customer_id, terms_accepted_at, created_at')
-    .eq('owner_email', user.email.trim().toLowerCase())
-    .maybeSingle<ReplovaAccount>()
-
-  if (emailError) throw emailError
-  return legacyAccount
+    .eq('auth_user_id', user.id).single<ReplovaAccount>()
+  if (error) throw error
+  return data
 }

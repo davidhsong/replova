@@ -57,7 +57,7 @@ export default async function FeedbackContent({
         <small>
           {demo && 'Demo workspace · '}{l.name} · {l.pilot_timezone}
         </small>
-        <h1><HeadingText>{q.test === '1' ? 'Test feedback' : 'Feedback'}</HeadingText></h1>
+        <h1><HeadingText display>{q.test === '1' ? 'Test feedback' : 'Feedback'}</HeadingText></h1>
         <p>
           {q.test === '1'
             ? 'These submissions are excluded from location metrics.'

@@ -9,7 +9,7 @@ const questions = ['Which themes repeat?', 'What’s working well?', 'What shoul
 type Turn = { id: string; question: string; answer?: string; error?: string }
 const emptyThreads: Record<DemoProduct, Turn[]> = { Dot: [], Tap: [], AI: [] }
 
-export function DemoChat({ product }: { product: DemoProduct }) {
+export function DemoChat({ product, workspace, onClose }: { product: DemoProduct; workspace?: {id:string; location:string | null}; onClose?: ()=>void }) {
   const [threads, setThreads] = useState(emptyThreads)
   const [drafts, setDrafts] = useState({ Dot: '', Tap: '', AI: '' })
   const requests = useRef(new Map<DemoProduct, AbortController>())
@@ -39,23 +39,23 @@ export function DemoChat({ product }: { product: DemoProduct }) {
     update({ id, question })
     if (!retry && text === drafts[product]) setDrafts(current => ({ ...current, [product]: '' }))
     try {
-      const response = await fetch('/api/demo/chat', {
+      const response = await fetch(workspace ? '/api/dashboard/chat' : '/api/demo/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
-        body: JSON.stringify({ turnId: id, product, question, history: previous.filter(turn => turn.answer).slice(-4)
+        body: JSON.stringify({ turnId: id, product, workspace, question, history: previous.filter(turn => turn.answer).slice(-4)
           .map(turn => ({ question: turn.question, answer: turn.answer!.slice(0, 1600) })) }),
       })
       const result = await response.json()
-      if (!response.ok || !result.answer) throw new Error(result.error || 'The demo chat service is unavailable.')
+      if (!response.ok || !result.answer) throw new Error(result.error || 'Chat is temporarily unavailable.')
       update({ id, question, answer: result.answer })
     } catch (error) {
-      if (!controller.signal.aborted) update({ id, question, error: error instanceof Error ? error.message : 'Unable to reach demo chat.' })
+      if (!controller.signal.aborted) update({ id, question, error: error instanceof Error ? error.message : 'Unable to reach Replova.' })
     } finally {
       requests.current.delete(product)
     }
   }
 
-  return <aside className={`demo-detail ${styles.chat}`} aria-label={`Replova ${product} demo chat`}>
-    <div className={styles.chatHeading}><ReplovaLogo variant="icon" height={24} decorative /><strong>Replova AI</strong></div>
+  return <aside className={`${workspace ? styles.workspaceChat : 'demo-detail'} ${styles.chat}`} aria-label={workspace ? 'Ask Replova' : `Replova ${product} demo chat`}>
+    <div className={styles.chatHeading}><ReplovaLogo variant="icon" height={24} decorative /><strong>{workspace ? 'Ask Replova' : 'Replova AI'}</strong>{onClose && <button type="button" aria-label="Close Ask Replova" onClick={onClose}>×</button>}</div>
     <div className={styles.suggestions}>
       {questions.map(question => <button key={question} type="button" disabled={pending} onClick={() => send(question)}>
         <ReplovaLogo variant="icon" height={16} decorative />{question}

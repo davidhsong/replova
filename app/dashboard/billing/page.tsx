@@ -183,7 +183,7 @@ export default async function BillingPage() {
           {' › '}
           <span>Billing</span>
         </div>
-        <h1 className="t-h1" style={{ marginBottom: 4 }}><HeadingText>Billing</HeadingText></h1>
+        <h1 className="t-h1" style={{ marginBottom: 4 }}><HeadingText display>Billing</HeadingText></h1>
         <p className="t-sm c-t3">{restaurant?.name ?? workspace.name}</p>
       </div>
 

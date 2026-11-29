@@ -1,6 +1,7 @@
 type Props = {
   children: string | null | undefined
   /** The closing phrase of an editorially split title. */
+  display?: boolean
   accent?: string
 }
 
@@ -16,8 +17,9 @@ function keepNamesTogether(text: string) {
   return start ? [...parts, text.slice(start)] : text
 }
 
-export function HeadingText({ children, accent }: Props) {
+export function HeadingText({ children, accent, display = false }: Props) {
   if (!children) return null
+  if (!display) return <span className="heading-plain">{[children, accent].filter(Boolean).join(' ').trim().replace(/\.+$/, '')}</span>
   let lead = children.trim()
   if (accent === undefined) {
     lead = lead.replace(/\.+$/, '')

@@ -1,26 +1,42 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { useEffect, useState, useRef } from 'react'
+import dynamic from 'next/dynamic'
+import { selectedProduct } from '@/lib/dashboardProduct'
+import { usePathname, useSearchParams } from 'next/navigation'
 import type { Plan } from '@/lib/planLimits'
-import AIAssistantPanel from './AIAssistantPanel'
+const ChatPanel = dynamic(() => import('@/components/marketing/DemoChat').then(module => module.DemoChat))
 import DashboardHeader from './DashboardHeader'
 import styles from './DashboardShell.module.css'
 
 type Props = {
   children: ReactNode
   sidebar: ReactNode
+  workspaceId: string
+  locationId: string | null
+  userId: string
   workspaceName: string
   plan: Plan
 }
 
-export default function DashboardAppShell({ children, sidebar, workspaceName, plan }: Props) {
+export default function DashboardAppShell({ children, sidebar, workspaceName, workspaceId, userId, locationId, plan }: Props) {
+  const [assistantOpen, setAssistantOpen] = useState(false)
   const pathname = usePathname()
+  const product = selectedProduct(pathname, useSearchParams().get('product'))
+  const [visitedChat,setVisitedChat] = useState(false)
+  const panel = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLElement | null>(null)
+  function closeAssistant() {
+    setAssistantOpen(false)
+    trigger.current?.focus()
+  }
+  useEffect(() => {
+    if (assistantOpen) panel.current?.focus()
+  }, [assistantOpen])
   const [navigationOpen, setNavigationOpen] = useState(false)
   const [compactNavigation, setCompactNavigation] = useState(false)
   const [navigationCollapsed, setNavigationCollapsed] = useState(false)
-  const [assistantOpen, setAssistantOpen] = useState(false)
 
   useEffect(() => {
     const compactScreen = window.matchMedia('(max-width: 899px)')
@@ -40,9 +56,7 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, pl
     function handleEscape(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
       setNavigationOpen(false)
-      if (window.matchMedia('(max-width: 1439px)').matches) {
-        setAssistantOpen(false)
-      }
+      if (panel.current?.getAttribute('aria-hidden') === 'false') closeAssistant()
     }
 
     window.addEventListener('keydown', handleEscape)
@@ -103,15 +117,14 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, pl
           assistantOpen={assistantOpen}
           onNavigationToggle={() => setNavigationOpen(open => !open)}
           onNavigationCollapseToggle={() => setNavigationCollapsed(collapsed => !collapsed)}
-          onAssistantToggle={() =>
-            setAssistantOpen(open => {
-              const nextOpen = !open
-              if (nextOpen) {
-                window.dispatchEvent(new CustomEvent('replova:close-feedback-recovery'))
-              }
-              return nextOpen
-            })
-          }
+          onAssistantToggle={() => {
+            if (assistantOpen) { closeAssistant(); return }
+            trigger.current = document.activeElement as HTMLElement
+            window.dispatchEvent(new CustomEvent('replova:close-feedback-recovery'))
+            setVisitedChat(true)
+            setNavigationOpen(false)
+            setAssistantOpen(true)
+          }}
         />
         <main id="main-content" className={`main ${styles.contentFrame}`}>
           {children}
@@ -119,7 +132,7 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, pl
       </section>
 
       <div
-        id="ask-replova-panel"
+        id="ask-replova-panel" ref={panel} tabIndex={-1}
         className={`${styles.assistantSlot} ${assistantOpen ? styles.assistantOpen : ''}`}
         aria-hidden={!assistantOpen}
         inert={!assistantOpen ? true : undefined}
@@ -133,7 +146,7 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, pl
           }
         }}
       >
-        <AIAssistantPanel pathname={pathname} workspaceName={workspaceName} onClose={() => setAssistantOpen(false)} />
+        {visitedChat && <ChatPanel key={[userId,workspaceId,locationId].join(':')} product={product} workspace={{id:workspaceId,location:locationId}} onClose={closeAssistant} />}
       </div>
 
       {overlayOpen ? (
@@ -143,7 +156,7 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, pl
           aria-label="Close open panel"
           onClick={() => {
             setNavigationOpen(false)
-            setAssistantOpen(false)
+            if (assistantOpen) closeAssistant()
           }}
         />
       ) : null}

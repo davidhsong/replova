@@ -176,7 +176,7 @@ export default async function Issue({
           {l.name} · {b.focus ? 'Issue plan' : 'Quarterly plan'} · Quarter starting{' '}
           {b.quarter_start}
         </small>
-        <h1><HeadingText>{b.theme}</HeadingText></h1>
+        <h1><HeadingText display>{b.theme}</HeadingText></h1>
         <p>
           {snap.evidence.length} of {snap.total} submissions mentioned this issue. {statusText(s)}.
         </p>

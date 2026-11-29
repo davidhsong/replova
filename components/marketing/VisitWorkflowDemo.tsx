@@ -38,10 +38,9 @@ export function IllustrativeChart() {
     const chart = bars.current
     if (!chart || !window.IntersectionObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      chart.classList.add('story-bars-visible')
-      observer.disconnect()
-    })
+      if (entry.intersectionRatio >= 0.2) chart.classList.add('story-bars-visible')
+      else if (!entry.isIntersecting) chart.classList.remove('story-bars-visible')
+    }, { threshold: [0, 0.2] })
     observer.observe(chart)
     return () => observer.disconnect()
   }, [])

@@ -171,7 +171,7 @@ export default async function EvidencePlan({
         <small>
           {snap.location} · {b.is_test ? 'Test Playbook' : 'Tap Playbook'}
         </small>
-        <h1><HeadingText>{b.theme}</HeadingText></h1>
+        <h1><HeadingText display>{b.theme}</HeadingText></h1>
         <p>
           {snap.evidence.length} supporting {snap.evidence.length === 1 ? 'visit' : 'visits'} at
           creation{b.added_evidence.length > 0 && ' · ' + b.added_evidence.length + ' added'}

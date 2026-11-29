@@ -43,7 +43,7 @@ export default async function PilotOverview() {
         <small>
           {ctx.workspace.name} / {l.name}
         </small>
-        <h1><HeadingText>Overview</HeadingText></h1>
+        <h1><HeadingText display>Overview</HeadingText></h1>
         <p>What needs your attention at this location.</p>
       </header>
       <div className="pilot-overview">
