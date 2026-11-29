@@ -3,7 +3,7 @@
 import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
-import { demoDataset, demoPlacements, demoProducts, isDemoProduct, type DemoProduct } from '@/lib/homeDemo'
+import { demoDataset, demoPlacements, demoProducts, monthlyDemoRatings, isDemoProduct, type DemoProduct } from '@/lib/homeDemo'
 import PlacementReport from '@/components/dashboard/PlacementReport'
 import WorkspaceFrame from '@/components/dashboard/shell/WorkspaceFrame'
 import { FeedbackTrend, MetricTable } from '@/components/dashboard/shell/FeedbackTrend'
@@ -46,10 +46,7 @@ function ProductOverview({ product, section, navigate }: {product: DemoProduct; 
   const rows = sample.observations.filter(row => rating === 'all' || row.rating === Number(rating))
   const comments = rows.filter(row=>row.comment).reverse()
   const themes = [...new Set(comments.map(row => row.theme))]
-  const monthly = Array.from({length:12},(_,index) => {
-    const month = rows.filter(row=>Number(row.date.slice(5,7))===index+1)
-    return month.length ? month.reduce((sum,row)=>sum+row.rating,0)/month.length : null
-  })
+  const monthly = monthlyDemoRatings(rows)
   const average = rows.length ? (rows.reduce((sum, row) => sum + row.rating, 0) / rows.length).toFixed(1) : '—'
   return <div className={layout.overview}>
     <h2 className={layout.title}>{sample.title}</h2>

@@ -137,6 +137,37 @@ export const demoPlacements = devices.map(({ name, product, placement }) => ({
     .length,
 }))
 
+export function monthlyDemoRatings(rows: Observation[]) {
+  return Array.from({ length: 12 }, (_, index) => {
+    const month = rows.filter((row) => Number(row.date.slice(5, 7)) === index + 1)
+    return month.length ? month.reduce((sum, row) => sum + row.rating, 0) / month.length : null
+  })
+}
+
+export function demoChatEvidence(product: DemoProduct) {
+  const { source, observations } = demoDataset[product]
+  return {
+    source,
+    period: 'January through December 2025',
+    responses: observations.length,
+    monthlyAverageRatingsJanToDec: monthlyDemoRatings(observations).map((value) =>
+      value?.toFixed(2),
+    ),
+    ratings: [1, 2, 3, 4, 5].map((rating) => ({
+      rating,
+      responses: observations.filter((r) => r.rating === rating).length,
+    })),
+    devices: devices
+      .filter((d) => d.product === product)
+      .map((d) => ({
+        name: d.name,
+        placement: d.placement,
+        responses: observations.filter((r) => r.device === d.name).length,
+      })),
+    comments: observations.filter((r) => r.comment),
+  }
+}
+
 export function isDemoProduct(value: unknown): value is DemoProduct {
   return demoProducts.some((product) => product === value)
 }
