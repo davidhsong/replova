@@ -47,6 +47,27 @@ export async function benchmark({ origin, cron, client }) {
     select gen_random_uuid(),s.location_id,s.id,3,'Historical wait',false,'ready',now()-((g%89)+1)*interval '1 day',
     '[{"name":"Wait times","excerpt":"wait"}]' from generate_series(1,100000) g join sites s on s.n=g%60`)
   await sql('analyze tap_feedback')
+  if (process.argv.includes('--placement-volume')) {
+    const location = sites[0].location
+    await sql(`select tap_assign_device($1,null,'Unit '||n,case when n%2=0 then 'Dot' else 'Tap' end,
+      'Spot '||(n%17),'America/Los_Angeles') from generate_series(1,100) n`,[location])
+    await sql(`with units as (select id,placement_id,row_number() over(order by id)-1 n from tap_placards
+      where location_id=$1 and device_name is not null)
+      insert into tap_feedback(id,location_id,placard_id,placement_id,rating,comment,is_test,analysis_status,created_at)
+      select gen_random_uuid(),$1,u.id,u.placement_id,4,'',false,'ready',now()-(g%88)*interval '1 day'
+      from generate_series(1,50000) g join units u on u.n=g%100`,[location])
+    await sql('analyze tap_feedback')
+    const samples=[]
+    for(let i=0;i<20;i++){
+      const start=now()
+      const [{r}]=await sql('select tap_placement_report($1,current_date-29,current_date) r',[location])
+      samples.push(now()-start)
+      assert.equal(r.filter(row=>row.device).length,100)
+      assert.ok(r.reduce((sum,row)=>sum+row.n,0)>15000)
+    }
+    console.log('150,000 submissions, 100 named units at target branch, 20 last-30-day queries. Median/p95 milliseconds:',percentiles(samples))
+    return
+  }
   const [hot, quiet] = sites
   if (process.argv.includes('--evidence-volume')) {
     const samples={ranking:[],drilldown:[],evidence:[],flow:[],flowVisits:[]}

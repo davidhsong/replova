@@ -99,7 +99,7 @@ async function run() {
         '',
       ),
     )
-  if(process.argv.includes('--evidence-volume')) return benchmark({origin,cron,client})
+  if(process.argv.includes('--evidence-volume') || process.argv.includes('--placement-volume')) return benchmark({origin,cron,client})
   const email = 'owner@example.invalid',
     stamp = new Date().toISOString()
   await client.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())', [
