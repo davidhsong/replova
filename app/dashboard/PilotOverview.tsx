@@ -2,14 +2,15 @@ import { FeedbackTrend, MetricTable } from '@/components/dashboard/shell/Feedbac
 import layout from '@/components/dashboard/shell/Overview.module.css'
 import Link from 'next/link'
 import { checked, pilotContext } from '@/lib/pilot/access'
-import { period, filterUrl } from '@/lib/pilot/feedback'
+import { rankPlacements } from '@/lib/pilot/placements'
+import { period, filterUrl, placementData } from '@/lib/pilot/feedback'
 import { statusText, type Book } from '@/lib/pilot/workflow'
 import { Setup } from './PilotSetup'
 export default async function PilotOverview() {
   const ctx = await pilotContext()
   const l = ctx.location
   if (!l) return <Setup name={ctx.workspace.name} />
-  const [{ data }, books, urgent, placards] = await Promise.all([
+  const [{ data, start, end }, books, urgent, placards, contributions] = await Promise.all([
     period(ctx, {}),
     ctx.admin
       .from('issue_playbooks')
@@ -33,6 +34,7 @@ export default async function PilotOverview() {
       .eq('location_id', l.id)
       .is('revoked_at', null)
       .limit(1),
+    placementData(ctx.admin,l,{}),
   ])
   const items = checked(books) ?? [],
     alerts = checked(urgent) ?? [],
@@ -47,6 +49,7 @@ export default async function PilotOverview() {
         <Link href="/dashboard/playbooks">Playbooks</Link>
       </nav>
       <div className={layout.filter}><span>{l.name}</span><span>Last 30 days</span><span>Customer visits</span></div>
+      <Link href={filterUrl({ location:l.id,start,end })+'#placements'}>{rankPlacements(contributions,'placement').message} View feedback by placement</Link>
       <div className={layout.columns}>
         <section className={layout.card}>
           <h2 className={layout.sectionTitle}>Recent rating trend</h2>

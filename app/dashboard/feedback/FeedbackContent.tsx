@@ -1,10 +1,11 @@
 import { HeadingText } from '@/components/HeadingText'
+import PlacementReport from '@/components/dashboard/PlacementReport'
 import FeedbackFlow from '@/components/dashboard/FeedbackFlow'
 import { flowKey, flowLabels, flowParent } from '@/lib/pilot/flow'
 import Link from 'next/link'
 import { getPlanLimits, type Plan } from '@/lib/planLimits'
 import { checked } from '@/lib/pilot/access'
-import { period, filterUrl, type Query } from '@/lib/pilot/feedback'
+import { period, filterUrl, placementData, type Query } from '@/lib/pilot/feedback'
 import { editFeedback, openIssue } from '../pilot-actions'
 
 import type { getSupabaseAdmin } from '@/lib/supabase'
@@ -21,14 +22,15 @@ export default async function FeedbackContent({
   plan: Plan
   demo?: boolean
 }) {
-  const [{ data, start, end, page }, sources, activation] = await Promise.all([
+  const [{ data, start, end, page }, sources, activation, contributions] = await Promise.all([
     period({ admin, location: l }, q),
-    admin.from('tap_placards').select('id,placement').eq('location_id', l.id).order('created_at'),
+    admin.from('tap_placards').select('id,placement,device_name').eq('location_id', l.id).order('created_at'),
     admin
       .from('tap_analysis_locations')
       .select('enabled_from,remaining_claims')
       .eq('location_id', l.id)
       .maybeSingle(),
+    demo || q.test === '1' ? null : placementData(admin,l,q),
   ])
   function url(query: Query, changes: Query) {
     const href = filterUrl(query, changes)
@@ -64,7 +66,13 @@ export default async function FeedbackContent({
             : 'Private feedback from all placements at this location, including older visits with no device label.'}
         </p>
       </header>
-      <form className="pilot-filters" method="get">
+      {contributions && <PlacementReport data={contributions} branch={l.name} dates={(start ? start+' to '+end : 'All time through '+end)+' · '+l.pilot_timezone}
+        inbox={url({location:l.id,start,end,range:start?undefined:'all'}, {})}>
+        <nav aria-label="Reporting period" className="pilot-links">{[['7','7 days'],['30','30 days'],['90','90 days'],['all','All time']].map(([range,name]) =>
+          <Link key={range} href={url({location:l.id,range},{})+'#placements'}>{name}</Link>)}
+          <a href="#feedback-dates">Custom dates</a></nav>
+      </PlacementReport>}
+      <form id="feedback-dates" className="pilot-filters" method="get">
         <input type="hidden" name="location" value={l.id} />
         <label>
           From
@@ -80,7 +88,7 @@ export default async function FeedbackContent({
             <option value="">All placements</option>
             {checked(sources)?.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.placement || 'Location placard'}
+                {s.device_name || s.placement || 'Shared or legacy link'}
               </option>
             ))}
           </select>
@@ -149,7 +157,7 @@ export default async function FeedbackContent({
         )}
         <h2><HeadingText>{group ? flowLabels[group] : label || 'Feedback inbox'}</HeadingText></h2>
         <p>
-          {data.matches} matching submissions · {start} to {end} · {l.name}
+          {data.matches} matching submissions · {start ? start+' to '+end : 'All time through '+end} · {l.name}
         </p>
         {group && (
           <Link href={url(query, { flow: undefined, page: undefined }) + '#feedback-flow'}>
@@ -168,7 +176,7 @@ export default async function FeedbackContent({
             <form action={openIssue.bind(null, l.id)}>
               {Object.entries({
                 category: data.category,
-                start,
+                start: start || '1970-01-01',
                 end,
                 source: q.source,
                 rating: q.rating,
@@ -195,8 +203,7 @@ export default async function FeedbackContent({
           <article className="pilot-row" key={r.id} id={'entry-' + r.id}>
             <small>
               Submitted at{' '}
-              {new Date(r.created_at).toLocaleString('en-US', { timeZone: l.pilot_timezone })} · Tap
-              placard ? {r.placement || 'Location placard'}
+              {new Date(r.created_at).toLocaleString('en-US', { timeZone: l.pilot_timezone })} · {r.placement || 'Unknown placement'}
             </small>
             <h3><HeadingText accent={`/ 5${r.urgent ? ' · Urgent' : ''}`}>{String(r.rating)}</HeadingText></h3>
             <p>{r.comment || 'Rating only'}</p>

@@ -4,6 +4,8 @@ import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import { demoDataset, demoProducts, isDemoProduct, type DemoProduct } from '@/lib/homeDemo'
+import PlacementReport from '@/components/dashboard/PlacementReport'
+import type { Contribution, Product } from '@/lib/pilot/placements'
 import WorkspaceFrame from '@/components/dashboard/shell/WorkspaceFrame'
 import { FeedbackTrend, MetricTable } from '@/components/dashboard/shell/FeedbackTrend'
 import layout from '@/components/dashboard/shell/Overview.module.css'
@@ -35,6 +37,12 @@ function ProductPicker({ label, value, onSelect }: {
   </label>
 }
 
+const placementSample: Contribution[] = ([
+  ['Dot A','Dot','Front desk',18], ['Tap B','Tap','Front desk',10],
+  ['Tap C','Tap','Entrance',24], ['Dot D','Dot','Lounge',7], ['Dot E','Dot','Lounge',0],
+] as [string,Product,string,number][]).map(([name,product,placement,n]) =>
+  ({name,device:name,product,spot:placement,placement,n,deployed:true}))
+
 const sections = ['Overview', 'Feedback', 'Themes'] as const
 const icons = [IconUsers, IconMessage, IconBook]
 type Section = typeof sections[number]
@@ -48,6 +56,7 @@ function ProductOverview({ product, section, navigate }: {product: DemoProduct; 
   return <div className={layout.overview}>
     <h2 className={layout.title}>{sample.title}</h2>
     <nav className={layout.tabs} aria-label="Demo views">{sections.map(name => <button key={name} aria-current={name === section ? 'page' : undefined} onClick={() => navigate(name)}>{name}</button>)}</nav>
+    {section==='Feedback' && <PlacementReport data={placementSample} branch="Sample Downtown branch" dates="Last 30 days · Fictional data" />}
     <div className={layout.filter}><span>Sample feedback</span><span>{sample.source}</span>
       <select aria-label="Filter demo ratings" value={rating} onChange={e => setRating(e.target.value)}>
         <option value="all">All ratings</option>{[5,4,3,2,1].map(n => <option key={n} value={n}>{n} / 5</option>)}

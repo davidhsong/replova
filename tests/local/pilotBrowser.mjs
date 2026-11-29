@@ -51,9 +51,10 @@ export async function rehearse({ origin, cron, session, service, client }) {
     await page.getByLabel('Location name').fill('Pilot front desk')
     await page.getByLabel('Location time zone').fill('America/Los_Angeles')
     await click('Create location')
-    await see('Create a placard')
-    await page.getByLabel('Placement (optional)').fill('Front counter')
-    await click('Create Tap link')
+    await see('Set up a device')
+    await page.getByLabel('Device name').fill('Counter unit')
+    await page.getByLabel('Placement', {exact:true}).fill('Front counter')
+    await click('Create device link')
     const link = await page
       .getByRole('link', { name: 'Preview and test form' })
       .getAttribute('href')

@@ -79,20 +79,23 @@ export async function placardAction(locationId: string, f: FormData) {
         .eq('location_id', locationId)
         .eq('id', field(f, 'id', 36)),
     )
+  } else if (f.get('action') === 'rename') {
+    const name = field(f,'name',100)
+    if (!name) fail('/dashboard/tap','Enter a placement name.')
+    const {error} = await admin.from('tap_placements').update({name}).eq('location_id',locationId).eq('id',field(f,'id',36))
+    if (error?.code==='23505') fail('/dashboard/tap','This branch already has a placement with that name.')
+    if (error) throw error
   } else {
-    checked(
-      await admin
-        .from('restaurants')
-        .update({ pilot_timezone: zone(f) })
-        .eq('id', locationId),
-    )
-    checked(
-      await admin
-        .from('tap_placards')
-        .insert({ location_id: locationId, placement: field(f, 'placement', 100) }),
-    )
+    const move = f.get('action') === 'move'
+    if (!field(f,'placement',100) || (!move && !field(f,'name',100)))
+      fail('/dashboard/tap','Enter a device name and a placement.')
+    checked(await admin.rpc('tap_assign_device',{
+      p_location:locationId, p_unit:move ? field(f,'id',36) : null,
+      p_name:field(f,'name',100), p_product:field(f,'product',3),
+      p_spot:field(f,'placement',100), p_zone:move ? null : zone(f),
+    }))
   }
-  revalidatePath('/dashboard/tap')
+  for (const path of ['/dashboard/tap','/dashboard/dot','/dashboard/feedback','/dashboard']) revalidatePath(path)
 }
 export async function editFeedback(locationId: string, id: string, f: FormData) {
   const { admin } = await pilotContext(locationId)

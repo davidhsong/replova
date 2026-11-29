@@ -90,9 +90,10 @@ async function issue(owner, name, zone, second = false) {
     await page.getByLabel('Location time zone').fill(zone)
     await page.getByRole('button', { name: 'Create location' }).click()
   }
-  await page.getByLabel('Placement (optional)').fill('Welcome counter')
+  await page.getByLabel('Device name').fill('Counter unit')
+  await page.getByLabel('Placement', {exact:true}).fill('Welcome counter')
   await page.getByLabel('Location time zone').fill(zone)
-  await page.getByRole('button', { name: 'Create Tap link' }).click()
+  await page.getByRole('button', { name: 'Create device link' }).click()
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Download printable QR' }).click()
   const path = await (await download).path()
