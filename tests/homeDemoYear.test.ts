@@ -18,8 +18,13 @@ test('each product covers twelve months with 50 responses and an uneven rise in 
       evidence.monthlyAverageRatingsJanToDec,
       means.map((n) => n.toFixed(2)),
     )
-    assert.ok(means.at(-1)! > means[0])
-    assert.ok(means.filter((mean, i) => i > 0 && mean < means[i - 1]).length >= 3)
+    const changes = means.slice(1).map((mean, i) => mean - means[i])
+    const dips = changes.filter((change) => change < 0)
+    assert.ok(dips.length >= 1 && dips.length <= 2)
+    assert.ok(dips.every((change) => change >= -0.25))
+    assert.ok(changes.every((change, i) => change >= 0 || changes[i + 1] > 0))
+    assert.ok(changes.filter((change) => change > 0).length >= 2 * dips.length)
+    assert.ok(Math.max(...changes) >= 0.5 && means.at(-1)! - means[0] > 2.5)
   }
   assert.deepEqual(
     demoPlacements.map((row) => row.n),

@@ -94,7 +94,11 @@ export function FeedbackDashboard() {
     const resize = new ResizeObserver(size)
     resize.observe(el)
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { el.dataset.enter = 'true'; observer.disconnect() }
+      if (entry.isIntersecting) {
+        if (el.dataset.enter === 'waiting')
+          el.dataset.enter = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'done' : 'true'
+        observer.disconnect()
+      }
     })
     observer.observe(el)
     return () => { resize.disconnect(); observer.disconnect() }
@@ -116,8 +120,11 @@ export function FeedbackDashboard() {
   </aside>
   return <div className={`feedback-demo ${styles.preview}`} data-preview="" data-enter="waiting" ref={frame} aria-label="Interactive product demo"
     onAnimationEnd={event => {
-      if (event.target === event.currentTarget) event.currentTarget.dataset.enter = 'done'
-    }}>
+      if (event.target instanceof HTMLElement && event.target.hasAttribute('data-assistant-open'))
+        event.currentTarget.dataset.enter = 'done'
+    }}
+    onFocusCapture={event => { event.currentTarget.dataset.enter = 'done' }}
+    onPointerDownCapture={event => { event.currentTarget.dataset.enter = 'done' }}>
     {signedOut ? <div className={styles.signedOut}><ReplovaLogo height={28}/><h2><HeadingText>Demo session ended</HeadingText></h2>
       <button onClick={() => { select(preferred); setSignedOut(false) }}>Restart demo</button></div> :
       <div className={styles.stage}><WorkspaceFrame sidebar={sidebar} workspaceName="Demo workspace" product={product}>
