@@ -18,7 +18,7 @@ export default function WorkspaceEmptyState({
             {' / '}
             <span>Reviews</span>
           </div>
-          <h1 className="t-h1"><HeadingText>{workspaceName}</HeadingText></h1>
+          <h1 className="t-h1"><HeadingText display>{workspaceName}</HeadingText></h1>
           <p className="t-sm c-t3">No locations connected</p>
         </div>
         <span className="workspace-empty-status"><span aria-hidden="true" />Setup ready</span>

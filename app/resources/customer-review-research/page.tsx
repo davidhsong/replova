@@ -20,7 +20,7 @@ export default function CustomerReviewResearchPage() {
         <section className="research-page-hero">
           <Link href="/resources" className="research-page-back">← Resource center</Link>
           <span className="research-page-kicker">Evidence brief · updated November 2026</span>
-          <h1><HeadingText accent="about customer reviews">What published research says</HeadingText></h1>
+          <h1><HeadingText display accent="about customer reviews">What published research says</HeadingText></h1>
           <p>Ratings and replies matter, but context matters too. This brief separates the findings from the assumptions so business owners can make practical decisions without treating one study as a guarantee.</p>
         </section>
 

@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import Link, { useLinkStatus } from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
   IconBook,
@@ -16,6 +16,7 @@ import LocationSwitcherClient from '@/components/dashboard/LocationSwitcherClien
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import { getSupabaseBrowser } from '@/lib/supabase'
 import type { Plan } from '@/lib/planLimits'
+import { dashboardProducts, productRoutes, selectedProduct, type DashboardProduct } from '@/lib/dashboardProduct'
 import styles from './DashboardSidebar.module.css'
 
 type Location = { id: string; name: string; active: boolean }
@@ -30,7 +31,6 @@ interface Props {
   locations: Location[]
   activeLocationId: string | null
   locationLimit: number
-  awaitingCount: number
   isCareersAdmin: boolean
 }
 
@@ -38,6 +38,10 @@ const PLAN_LABELS: Record<Plan, string> = {
   starter: 'Starter',
   growth: 'Growth',
   agency: 'Agency',
+}
+function NavigationPending() {
+  const { pending } = useLinkStatus()
+  return pending ? <small role="status" className={styles.pending}>Loading…</small> : null
 }
 function Chevron({ down = false }: { down?: boolean }) {
   return (
@@ -61,6 +65,8 @@ export default function DashboardSidebar({
 }: Props) {
   const pathname = usePathname()
   const router = useRouter()
+  const product = selectedProduct(pathname, useSearchParams().get('product'))
+  const shared = (path: string) => product === 'Dot' ? path : path + '?product=' + product
   const [pendingReviewCount, setPendingReviewCount] = useState(0)
   useEffect(() => {
     const update = (event: Event) =>
@@ -74,7 +80,7 @@ export default function DashboardSidebar({
     { href: '/dashboard', label: 'Overview', Icon: IconUsers },
     { href: '/dashboard/feedback', label: 'Feedback', Icon: IconMessage },
     { href: '/dashboard/playbooks', label: 'Playbooks', Icon: IconBook },
-    { href: '/dashboard/tap', label: 'Tap', Icon: IconSend },
+    { href: product === 'Dot' ? '/dashboard/dot' : '/dashboard/tap', label: 'Placements', Icon: IconSend },
   ]
   useEffect(() => {
     function closeMenus(event: PointerEvent) {
@@ -146,6 +152,11 @@ export default function DashboardSidebar({
         ) : null}
       </div>
 
+      <label className={styles.productPicker}><span>Product</span><b className={styles.compactProduct} aria-hidden="true">{product}</b>
+        <select aria-label="Switch product" value={product} onChange={e=>router.push(productRoutes[e.target.value as DashboardProduct])}>
+          {dashboardProducts.map(p=><option key={p} value={p}>Replova {p}</option>)}
+        </select>
+      </label>
       <nav className={styles.navigation} aria-label="Workspace navigation">
         <div className={styles.navList}>
           {navItems.map((item) => {
@@ -155,49 +166,47 @@ export default function DashboardSidebar({
             return (
               <Link
                 key={item.href}
-                href={item.href}
+                href={['/dashboard','/dashboard/feedback'].includes(item.href) ? shared(item.href) : item.href}
                 title={item.label}
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
                 className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
               >
                 <item.Icon s={18} />
-                <span>{item.label}</span>
+                <span>{item.label}</span><NavigationPending />
               </Link>
             )
           })}
         </div>
-        <details className="secondary-tools">
-          <summary>More tools</summary>
+        {product === 'AI' && <div className="secondary-tools">
           <Link href="/dashboard/playbook">Procedure library</Link>
           <Link href="/dashboard/playbook?view=review">
             Needs action {pendingReviewCount || ''}
           </Link>
           <Link href="/dashboard/playbook?view=tasks">Team tasks</Link>
           <Link href="/dashboard/reviews">Review center</Link>
+          <Link href="/dashboard/feedback-demo">Feedback demo</Link>
           {locations.length > 0 && (
             <>
               <Link href="/dashboard/competitors">Competitors</Link>
               <Link href="/dashboard/review-requests">Review requests</Link>
             </>
           )}
-          <Link href="/dashboard/feedback-demo">Feedback demo</Link>
-          <Link href="/dashboard/youtube">YouTube Studio</Link>
-          <Link href="/dashboard/settings?section=google-business">Integrations</Link>
-          {isCareersAdmin && <Link href="/dashboard/applicants">Applicants</Link>}
-        </details>
+        </div>}
       </nav>
 
       <div className={styles.accountArea} ref={accountMenuRef}>
         {accountMenuOpen ? (
-          <div className={styles.accountMenu} role="menu">
+          <div className={styles.accountMenu} role="menu" onClick={() => setAccountMenuOpen(false)}>
+            {isCareersAdmin && <Link href="/dashboard/applicants" role="menuitem">Applicants</Link>}
+            <Link href="/dashboard/youtube/automation" prefetch={false} role="menuitem">Channel automation</Link>
             <Link href="/dashboard/billing" role="menuitem">
               <IconCard s={15} />
               <span>Billing</span>
             </Link>
-            <Link href="/dashboard/settings" role="menuitem">
+            <Link href={shared('/dashboard/settings')} role="menuitem">
               <IconCog s={15} />
-              <span>Settings</span>
+              <span>Settings</span><NavigationPending />
             </Link>
             <button type="button" role="menuitem" onClick={handleSignOut}>
               <IconSignOut s={15} />

@@ -90,7 +90,7 @@ function VisitStory() {
     <section id="platform" className="lp-container story-section">
       <div className="section-intro" id="sample-feedback">
         <Eyebrow>How Replova works</Eyebrow>
-        <h2 className="split-heading"><HeadingText accent="workflow">Replova</HeadingText></h2>
+        <h2 className="split-heading"><HeadingText display accent="workflow">Replova</HeadingText></h2>
       </div>
       <VisitWorkflow />
     </section>
@@ -110,7 +110,7 @@ export default function Home() {
       <main id="main-content" className="homepage">
         <PageHero
           label="Private feedback for local businesses"
-          title={<HeadingText accent="your next advantage">Turn every feedback into</HeadingText>}
+          title={<HeadingText display accent="your next advantage">Turn every feedback into</HeadingText>}
           lead={<>The <Link href="/products/replova-dot">Dot sticker</Link> and <Link href="/products/replova-tap">Tap placard</Link> collect private customer feedback by location. Track recurring issues and fixes in Playbooks. <Link href="/products/replova-ai">Replova AI</Link> is in development for Google review replies and trends.</>}
           media={<FeedbackDashboard />}
         >
@@ -122,9 +122,9 @@ export default function Home() {
 
         <section className="security-section">
           <div className="lp-inner security-card">
-            <div className="section-intro"><Eyebrow>Security by design</Eyebrow><h2 className="split-heading"><HeadingText accent="stays protected">Your customer feedback</HeadingText></h2><p>Customers can send a rating from their phone. Your team signs in to read it.</p></div>
+            <div className="section-intro"><Eyebrow>Security by design</Eyebrow><h2 className="split-heading"><HeadingText display accent="stays protected">Your customer feedback</HeadingText></h2><p>Customers can send a rating from their phone. Your team signs in to read it.</p></div>
             <div className="security-grid">
-              <article><span className="security-icon security-icon-stroke"><SessionAccessIcon /></span><strong><HeadingText>Session-based access</HeadingText></strong><p>Passwordless sign-in and server-side authorization checks.</p></article>
+              <article><span className="security-icon security-icon-stroke"><SessionAccessIcon /></span><strong><HeadingText>Session-based access</HeadingText></strong><p>Verified email, password sign-in, and server-side access checks.</p></article>
               <article><span className="security-icon security-icon-brand"><GoogleIcon /></span><strong><HeadingText>Optional Google connection</HeadingText></strong><p>Connect a Business Profile separately if you use Google review tools.</p></article>
               <article><span className="security-icon security-icon-brand"><OpenAIIcon /></span><strong><HeadingText>Non-persistent AI requests</HeadingText></strong><p>Replova asks OpenAI not to store generated response payloads.</p></article>
               <article><span className="security-icon security-icon-stroke"><DataControlIcon /></span><strong><HeadingText>Location-specific inboxes</HeadingText></strong><p>Each placard routes visits to its own location.</p></article>

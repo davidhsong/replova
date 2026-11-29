@@ -8,7 +8,7 @@ export function ClosingDemo({ industry }: { industry?: string }) {
     <section className={styles.closing} aria-label="See Replova in action">
       <header>
         <Eyebrow>Demo</Eyebrow>
-        <h2 className={styles.title}><HeadingText accent="in action">See Replova</HeadingText></h2>
+        <h2 className={styles.title}><HeadingText display accent="in action">See Replova</HeadingText></h2>
         <DemoCta industry={industry} />
       </header>
     </section>

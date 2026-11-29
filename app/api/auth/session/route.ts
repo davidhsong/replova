@@ -29,7 +29,7 @@ export async function GET() {
     return json({ authenticated: false, configured: true })
   }
 
-  return json({ authenticated: Boolean(user), configured: true })
+  return json({ authenticated: Boolean(user?.email_confirmed_at), configured: true })
 }
 
 export async function POST(request: NextRequest) {
@@ -60,7 +60,10 @@ export async function POST(request: NextRequest) {
   if (error) return json({ error: 'The sign-in link is invalid or expired' }, 401)
 
   const { data: { user }, error: userError } = await supabase.auth.getUser()
-  if (userError || !user) return json({ error: 'Unable to verify the signed-in account' }, 401)
+  if (userError || !user?.email_confirmed_at) {
+    await supabase.auth.signOut({scope:'local'})
+    return json({ error: 'Unable to verify the signed-in account' }, 401)
+  }
 
   return json({ authenticated: true })
 }

@@ -149,7 +149,7 @@ export default async function DashboardPage({
       <header className={styles.header}>
         <div>
           <div className={styles.eyebrow}><span>Workspace</span><span aria-hidden="true">›</span><span>Review center</span></div>
-          <h1><HeadingText>{restaurant.name}</HeadingText></h1>
+          <h1><HeadingText display>{restaurant.name}</HeadingText></h1>
           <p>Review operations · Auto-syncs every 6 hours</p>
         </div>
         <div className={styles.monitoring}><span aria-hidden="true" />Monitoring</div>

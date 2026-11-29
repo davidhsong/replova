@@ -24,14 +24,18 @@ export async function generateMetadata({ params }: Props) {
 function PlacementPhotos({ heading, intro, figures }: typeof industryPhotos[keyof typeof industryPhotos]) {
   return <section className="lp-container story-section industry-placements" aria-labelledby="placement-title">
     <div className="section-intro">
-      <h2 id="placement-title"><HeadingText>{heading}</HeadingText></h2>
+      <h2 id="placement-title"><HeadingText display>{heading}</HeadingText></h2>
       {intro?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
     </div>
     <div className="story-grid">
-      {figures.map(({ photo, title, alt, caption }) => <figure key={title}>
+      {figures.map(({ photo, product, placement, alt, caption }) => <figure key={product}>
         <Image src={photo} alt={alt} loading="lazy"
           sizes="(max-width: 809px) calc(100vw - 48px), (max-width: 900px) calc(100vw - 64px), (max-width: 1200px) calc(50vw - 38px), 562px" />
-        <figcaption><h3><HeadingText>{title}</HeadingText></h3><p>{caption}</p></figcaption>
+        <figcaption>
+          <h3>{product}</h3>
+          <div className="hero-category marketing-eyebrow">{placement}</div>
+          <p>{caption}</p>
+        </figcaption>
       </figure>)}
     </div>
   </section>
@@ -44,7 +48,7 @@ export default async function IndustryPage({ params }: Props) {
 
   return <MarketingPage industry={slug}>
     <IndustryPageView industry={slug} />
-    <PageHero label={`Industries / ${name}`} title={<HeadingText accent={headline[1]}>{headline[0]}</HeadingText>} lead={lede}>
+    <PageHero label={`Industries / ${name}`} title={<HeadingText display accent={headline[1]}>{headline[0]}</HeadingText>} lead={lede}>
       <DemoCta industry={slug} />
     </PageHero>
     <PlacementPhotos {...industryPhotos[slug]} />

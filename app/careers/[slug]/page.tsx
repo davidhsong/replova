@@ -42,7 +42,7 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
 
           <header className="career-job-header">
             <div className="hero-category">Student internship</div>
-            <h1><HeadingText>{careerRoleHeading(role)}</HeadingText></h1>
+            <h1><HeadingText display>{careerRoleHeading(role)}</HeadingText></h1>
             <p>{role.summary}</p>
             <div className="career-job-facts" aria-label="Position details">
               <span>Remote</span><span>8-12 weeks</span><span>8-12 hours/week</span><span>Unpaid</span><span>No office days</span>

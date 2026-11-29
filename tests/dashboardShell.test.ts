@@ -5,9 +5,10 @@ import test from 'node:test'
 test('authenticated dashboard layout retains its server-side access boundary', () => {
   const layout = readFileSync('app/dashboard/layout.tsx', 'utf8')
 
-  assert.match(layout, /supabase\.auth\.getUser\(\)/)
-  assert.match(layout, /if \(!user\) redirect\('\/signin'\)/)
-  assert.match(layout, /getAccountForAuthUser\(admin, user\)/)
+  const ownership = readFileSync('lib/dashboardOwnership.ts','utf8')
+  assert.match(ownership,/auth\.getUser\(\)/)
+  assert.match(ownership, /user.email_confirmed_at/ )
+  assert.match(ownership, /getAccountForAuthUser\(admin,user\)/)
   assert.match(layout, /DashboardAppShell/)
   assert.match(layout, /'\/dashboard\/feedback-demo'/)
 })
@@ -15,9 +16,9 @@ test('authenticated dashboard layout retains its server-side access boundary', (
 test('dashboard navigation contains only working authenticated destinations', () => {
   const sidebar = readFileSync('app/dashboard/DashboardSidebar.tsx', 'utf8')
 
-  assert.match(sidebar, /Feedback demo/)
+  assert.match(sidebar, /Switch product/)
   assert.match(sidebar, /Review center/)
-  assert.match(sidebar, /YouTube Studio/)
+  assert.doesNotMatch(sidebar, /More tools/)
   assert.match(sidebar, /Competitors/)
   assert.match(sidebar, /Review requests/)
   assert.match(sidebar, /Billing/)
@@ -25,18 +26,10 @@ test('dashboard navigation contains only working authenticated destinations', ()
   assert.match(sidebar, /\/dashboard\/review-requests/)
 })
 
-test('Ask Replova foundation routes to authorized workflows without fake chat', () => {
-  const panel = readFileSync('components/dashboard/shell/AIAssistantPanel.tsx', 'utf8')
-
-  assert.match(panel, /Evidence-first actions/)
-  assert.match(panel, /ReplovaLogo/)
-  assert.match(panel, /\/dashboard\/feedback-demo/)
-  assert.match(panel, /#feedback-trend/)
-  assert.match(panel, /#feedback-priorities/)
-  assert.match(panel, /#customer-recovery/)
-  assert.match(panel, /#improvement-tasks/)
-  assert.match(panel, /\/dashboard\/youtube\/replies/)
-  assert.doesNotMatch(panel, /<input|<textarea|fetch\(|dangerouslySetInnerHTML/)
+test('private chat checks scope and entitlement before a budgeted read-only answer', () => {
+  const route = readFileSync('app/api/dashboard/chat/route.ts','utf8')
+  for (const check of ['pilotContext()', 'getPlanLimits(account.plan)', 'body.workspace?.id !== workspace.id', ".eq('location_id',location.id)", 'createStructuredResponse','turnId:body.turnId']) assert.ok(route.includes(check))
+  assert.doesNotMatch(route,/demoDataset|\.insert\(|\.update\(/)
 })
 
 test('dashboard shell is responsive, reduced-motion aware, and locally scoped', () => {

@@ -26,7 +26,7 @@ export default async function Playbooks({
         <small>
           {l.name} · {l.pilot_timezone}
         </small>
-        <h1><HeadingText>Playbooks</HeadingText></h1>
+        <h1><HeadingText display>Playbooks</HeadingText></h1>
         <p>
           Work on the most urgent recurring issue for each quarter. Each plan keeps the evidence
           used to choose it.

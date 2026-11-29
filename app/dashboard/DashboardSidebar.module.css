@@ -427,3 +427,15 @@
 .sidebar .navItem { min-height:44px; font-size:14px; }
 .sidebar .navItemActive { background:#192332; color:white; }
 .sidebar .accountMenu { background:white; z-index:50; }
+.productPicker { display: grid; gap: 5px; padding: 10px 12px; color: var(--dash-text); font: 600 12px/1.3 Arial,sans-serif; }
+.productPicker select { min-width: 0; width: 100%; min-height: 40px; padding: 6px; border: 1px solid var(--dash-border); border-radius: 7px; background: white; color: #171a20; }
+@media (min-width:900px) { :global(.app[data-navigation-collapsed='true']) .productPicker { padding: 4px 0; } }
+.pending { margin-left: auto; font-size: 11px; color: #313940; }
+.compactProduct { display: none; }
+@media (min-width:900px) {
+  :global(.app[data-navigation-collapsed='true']) .productPicker { position: relative; min-height: 42px; border-radius: 7px; background: white; }
+  :global(.app[data-navigation-collapsed='true']) .productPicker > span { display: none; }
+  :global(.app[data-navigation-collapsed='true']) .compactProduct { display: grid; place-items: center; }
+  :global(.app[data-navigation-collapsed='true']) .productPicker select { position: absolute; inset: 0; height: 100%; opacity: 0; }
+  .productPicker:focus-within { outline: 2px solid #275788; outline-offset: 2px; }
+}

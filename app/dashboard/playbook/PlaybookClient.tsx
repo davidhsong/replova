@@ -1068,7 +1068,7 @@ export default function PlaybookClient({
   if (!state)
     return (
       <div className={styles.fatal}>
-        <h1><HeadingText accent="could not load">Playbook</HeadingText></h1>
+        <h1><HeadingText display accent="could not load">Playbook</HeadingText></h1>
         <p>{error}</p>
         <button
           className={styles.primaryButton}
@@ -1101,7 +1101,7 @@ export default function PlaybookClient({
       <header className={styles.topbar}>
         <div>
           <span className={styles.kicker}>{workspaceName}</span>
-          <h1><HeadingText>{view === 'review'
+          <h1><HeadingText display>{view === 'review'
               ? 'Needs action'
               : view === 'tasks'
                 ? 'Tasks'

@@ -41,7 +41,7 @@ export function HomeFaq() {
       <div className={styles.inner}>
         <div className={styles.heading}>
           <Eyebrow>FAQ</Eyebrow>
-          <h2 id={`${componentId}-title`}><HeadingText accent="worth knowing">A few things</HeadingText></h2>
+          <h2 id={`${componentId}-title`}><HeadingText display accent="worth knowing">A few things</HeadingText></h2>
           <p>What customers send and what the owner sees.</p>
         </div>
 

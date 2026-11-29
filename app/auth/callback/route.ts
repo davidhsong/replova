@@ -7,10 +7,10 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get('code')
   const tokenHash = searchParams.get('token_hash')
   const rawType = searchParams.get('type')
-  const type = rawType === 'magiclink' || rawType === 'signup' || rawType === 'email'
+  const type = rawType === 'magiclink' || rawType === 'signup' || rawType === 'email' || rawType === 'recovery'
     ? rawType
     : null
-  const redirects = getAuthCallbackRedirects(req.url, searchParams.get('next'))
+  const redirects = getAuthCallbackRedirects(req.url, type === 'recovery' ? '/update-password' : searchParams.get('next') ?? req.cookies.get('replova-auth-next')?.value ?? null)
 
   if (!redirects) {
     return NextResponse.json({ error: 'Invalid authentication callback origin.' }, { status: 400 })
@@ -19,11 +19,12 @@ export async function GET(req: NextRequest) {
   const errorResponse = NextResponse.redirect(redirects.error)
   const successResponse = NextResponse.redirect(redirects.success)
 
-  if (code || (tokenHash && type)) {
-    // Build the supabase client writing cookies onto whichever response we end up returning.
-    // We create it lazily so both error and success responses share the same cookie handler.
-    let activeResponse = successResponse
+  for (const response of [errorResponse,successResponse]) {
+    response.headers.set('Cache-Control', 'no-store')
+    response.headers.set('Referrer-Policy', 'no-referrer')
+  }
 
+  if (code || (tokenHash && type)) {
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
           },
           setAll(cookiesToSet) {
             cookiesToSet.forEach(({ name, value, options }) =>
-              activeResponse.cookies.set(name, value, options)
+              successResponse.cookies.set(name, value, options)
             )
           },
         },
@@ -44,24 +45,21 @@ export async function GET(req: NextRequest) {
     try {
       let authError: Error | null = null
       if (code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(code)
+        const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+        if (!error && 'redirectType' in data && data.redirectType === 'recovery') {
+          successResponse.headers.set('Location', new URL('/update-password', redirects.success).href)
+        }
         authError = error
       } else if (tokenHash && type) {
         const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
         authError = error
       }
 
-      if (authError) {
-        console.error('[auth/callback] error:', authError.message)
-        // Swap activeResponse BEFORE signOut so clear-cookie headers land on the error redirect.
-        activeResponse = errorResponse
-        await supabase.auth.signOut()
-        return errorResponse
-      }
+      if (authError) return errorResponse
 
+      successResponse.cookies.set('replova-auth-next', '', { path: '/auth/callback', maxAge: 0 })
       return successResponse
-    } catch (err) {
-      console.error('[auth/callback] unexpected error:', err)
+    } catch {
       return errorResponse
     }
   }

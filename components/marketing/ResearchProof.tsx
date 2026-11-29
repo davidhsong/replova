@@ -30,7 +30,7 @@ export function ResearchProof({ institutions }: { institutions?: ReviewStudy['in
       <div className="research-proof-inner">
         <Eyebrow>Research</Eyebrow>
         <h2 className="research-proof-heading split-heading" id="research-proof-title">
-          <HeadingText accent="on customer reviews">Published research</HeadingText>
+          <HeadingText display accent="on customer reviews">Published research</HeadingText>
         </h2>
         <div className="research-proof-grid">
           {reviewStudies.filter(study => !institutions || institutions.includes(study.institution)).map(study => (

@@ -124,9 +124,11 @@ test('YouTube routes enforce owner isolation without restaurant or developer all
   assert.equal((serverSources.match(/\.eq\('user_id', user\.id\)/g) ?? []).length >= 5, true)
   assert.doesNotMatch(serverSources, /DEVELOPER_EMAILS|developerAccess|restaurants?\b/i)
   assert.match(publish, /body\.confirmed !== true/)
-  assert.match(settings, /Publish this reply publicly on YouTube\?/)
-  assert.match(settings, /href="\/api\/auth\/youtube" className="text-link">Reconnect/)
-  assert.match(settings, /JSON\.stringify\(\{ confirmed: true \}\)/)
+  const controls = await readFile(new URL('../app/dashboard/settings/SettingsControls.tsx', import.meta.url),'utf8')
+  assert.doesNotMatch(settings+controls,/youtube/i)
+  const legacy = await readFile(new URL('../app/dashboard/youtube/automation/page.tsx', import.meta.url),'utf8')
+  assert.match(legacy,/automaticDraftingEnabled: false/)
+
 })
 
 test('background worker remains sync-and-draft only with no unattended publishing path', async () => {

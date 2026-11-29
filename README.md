@@ -50,7 +50,7 @@ Useful no-configuration previews:
 
 - `http://localhost:3000/dashboard-preview` shows the dashboard with sample data and never authenticates or reads customer records.
 - `http://localhost:3000/demo` shows the demo-scheduling experience; booking delivery remains intentionally disconnected until a calendar provider is configured.
-- `http://localhost:3000/signin` shows the production sign-in UI. Real email magic links require the Supabase values below.
+- `http://localhost:3000/signin` shows the production sign-in UI. Password sign-in, email verification and recovery require the Supabase settings below.
 
 Run the full local verification suite before pushing:
 
@@ -87,7 +87,7 @@ Optional values include Google Analytics, API-budget alert email, and custom Ope
    - Local magic link: `http://localhost:3000/signin`
    - Production: `https://YOUR_DOMAIN/auth/callback`
    - Production magic link: `https://YOUR_DOMAIN/signin`
-4. Keep email OTP enabled. Replova uses magic links only and never password authentication.
+4. Enable public email/password signup, require email confirmation, and set the minimum password length to 15 with no character-class requirement. Configure the Auth SMTP sender separately from booking email. Confirmation and recovery templates should link to `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=signup` and `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery`, respectively. Keep the existing magic-link template for the alternative email sign-in flow.
 
 `supabase-schema.sql` documents the small legacy base schema. The ordered migrations are the deployment source of truth.
 
@@ -130,7 +130,7 @@ Set a long random `CRON_SECRET` in Vercel. The schedules in `vercel.json` call p
 3. Add all production environment variables for Production and Preview as appropriate.
 4. Deploy, then add the final Vercel/custom domain to Supabase and Google redirect allowlists.
 5. Register the production Stripe webhook and run a real test-mode checkout.
-6. Verify a magic-link login, Google connection, review sync, reply publish, review-request email, careers application, billing portal, and one authorized cron request.
+6. Verify confirmation, password login, recovery, an existing email link, Google connection, review sync, reply publish, review-request email, careers application, billing portal, and one authorized cron request.
 
 GitHub Actions runs lint, type-checking, and a production build on pushes and pull requests.
 

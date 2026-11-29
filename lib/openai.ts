@@ -27,7 +27,7 @@ export type ModelReceipt = {
 
 // Input ceilings in UTF-8 bytes. No feature exposes tools or a model-driven loop.
 const inputLimits: Record<string, number> = {
-  auto_reply: 12_000, review_reply_variants: 12_000, review_analysis: 34_000,
+  workspace_feedback_answer: 28_000, auto_reply: 12_000, review_reply_variants: 12_000, review_analysis: 34_000,
   local_feedback: 16_000, demo_feedback_answer: 40_000, weekly_action_items: 40_000,
   competitor_selection: 80_000, feedback_operations_analysis: 90_000,
   playbook_improvement_proposals: 170_000, youtube_comment_reply: 45_000,
@@ -36,6 +36,7 @@ const inputLimits: Record<string, number> = {
 
 type JobOptions = {
   scope: string
+  turnId?: string
   operation?: string
   rate?: { limit: number; seconds: number }
   name: string
@@ -45,6 +46,10 @@ type JobOptions = {
   maxOutputTokens: number
   signal?: AbortSignal
   onModelResponse?: (receipt: ModelReceipt) => void
+}
+
+export function modelTurnJobKey(scope: string, name: string, turnId: string) {
+  return createHash('sha256').update(JSON.stringify([scope, name, turnId])).digest('hex')
 }
 
 export async function createStructuredResponse<T>(options: JobOptions) {
@@ -59,7 +64,7 @@ export async function createStructuredResponse<T>(options: JobOptions) {
   if (!scope || !inputLimits[name] || Buffer.byteLength(input) > inputLimits[name] ||
     Buffer.byteLength(encoded) > 180_000 || maxOutputTokens > 3000)
     throw new Error('Invalid model request size or scope')
-  const job = createHash('sha256').update(JSON.stringify([scope, name, encoded])).digest('hex')
+  const job = modelTurnJobKey(scope, name, options.turnId ?? encoded)
   const admin = getSupabaseAdmin()
   signal?.throwIfAborted()
   const lease = randomUUID()

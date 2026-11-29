@@ -617,9 +617,10 @@ function snapshotFromProcedure(procedure: PlaybookProcedure) {
 }
 
 async function openProcedureTool(page: Page, label: string | RegExp) {
-  const tools = page.locator('details').filter({ has: page.locator('summary', { hasText: /^More tools$/ }) })
-  if (await tools.getAttribute('open') === null) await tools.locator('summary').click()
-  await tools.getByRole('link', { name: label, exact: true }).click()
+  const picker = page.getByRole('combobox', {name: 'Switch product'})
+  if (await picker.inputValue() !== 'AI') await picker.selectOption('AI')
+  await page.getByRole('navigation', {name:'Workspace navigation'}).getByRole('link', {name:label,exact:true}).click()
+
 }
 
 async function navigateFromDashboardToPersistentPlaybook(page: Page) {

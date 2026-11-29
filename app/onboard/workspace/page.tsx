@@ -38,7 +38,7 @@ export default async function WorkspaceOnboardingPage() {
       <div className="workspace-onboarding-grid">
         <section className="workspace-onboarding-copy" aria-labelledby="workspace-title">
           <p className="t-eyebrow">Email verified</p>
-          <h1 id="workspace-title"><HeadingText accent="your business workspace">Name</HeadingText></h1>
+          <h1 id="workspace-title"><HeadingText display accent="your business workspace">Name</HeadingText></h1>
           <p>
             Use the business name you recognize across your locations. You’ll choose a location when you review its feedback or open a Playbook.
           </p>

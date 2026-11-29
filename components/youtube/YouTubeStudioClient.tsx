@@ -266,7 +266,7 @@ export default function YouTubeStudioClient({ mode, playlistId }: Props) {
     return (
       <div className="youtube-studio-blocked">
         <span className="t-eyebrow">YouTube content</span>
-        <h1><HeadingText accent="to continue">Connect your channel</HeadingText></h1>
+        <h1><HeadingText display accent="to continue">Connect your channel</HeadingText></h1>
         <p>{error ?? 'Authorize the YouTube channel you want to manage from Replova.'}</p>
         <div>
           <Link href="/dashboard/settings#youtube" className="btn btn-primary">Open YouTube Settings</Link>
@@ -292,7 +292,7 @@ export default function YouTubeStudioClient({ mode, playlistId }: Props) {
       <header className="page-header product-page-header youtube-studio-page-header">
         <div>
           <div className="t-eyebrow">YouTube / {mode === 'playlist' ? 'Playlists' : title}</div>
-          <h1><HeadingText>{title}</HeadingText></h1>
+          <h1><HeadingText display>{title}</HeadingText></h1>
           <p>{description}</p>
         </div>
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => refresh()} disabled={syncing}>

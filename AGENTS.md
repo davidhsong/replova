@@ -29,22 +29,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ### `/signin` — Sign-in page
 
-- Email input → sends magic link via `POST /api/auth/magic-link`
-- Shows "Check your email" confirmation state after submit
-- Shows inline error if email is not registered ("No account found for this email")
-- Does NOT call Supabase directly — always routes through the API
-- Link to `/onboard` for new users
+- Sign in with a verified email and password through the server cookie session. Password sign-in sends no email. Preserve existing valid email links and the alternative email-link entry during rollout.
 
-### `/onboard` — Onboarding / sign-up flow
+### `/onboard` ? Account creation
 
-- Google Places search to find the business
-- Creates the legacy-named business record via `POST /api/restaurants/create`
-- Sends user into Stripe checkout for plan selection
+- Public email/password signup uses managed Supabase signup. Verify the address once, then provision the default workspace through the verified transactional RPC. No listing, business name or payment is required.
+- New passwords and recovered passwords require at least 15 characters. Set or reset password uses Supabase recovery, including for legacy identities.
 
-### `/auth/callback` — Auth callback
+### `/auth/callback` ? Auth callback
 
-- Handles Supabase magic link callback (`token_hash` + `type`) and Google OAuth code exchange
-- Redirects to `/dashboard` on success
+- Accept verified signup, recovery, and existing email links on trusted origins. Recovery opens the password chooser. Preserve safe return paths.
 
 ### `/privacy`, `/terms`, `/refunds` — Policy pages
 
@@ -308,10 +302,14 @@ Source of truth: `lib/planLimits.ts`. Settings page must show locked UI with "Up
 
 ## Auth invariants — must not regress
 
-- Magic link sign-in only (no password auth)
+- Supabase manages passwords, verification and recovery. Keep credentials and recovery links out of logs and analytics.
 - `POST /api/auth/magic-link` must check `accounts` table before sending OTP — unknown emails return 404
 - `shouldCreateUser: false` must be set on all `signInWithOtp` calls
-- Sign-in page must route through `/api/auth/magic-link`, never call Supabase directly
+- Password and email-link forms use server Auth endpoints.
 - Google OAuth is GMB integration only — not used for user authentication
 - All server routes authenticate via Supabase session (`createClient` from `@/utils/supabase/server`)
 - Service role key used for all admin DB reads; access control enforced by checking `user.email` at route level
+
+## Heading roles
+
+Use two-tone sentence case for page heroes and major display sections. Keep card titles, photo captions, form labels and dashboard panels plain.

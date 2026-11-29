@@ -13,7 +13,7 @@ export function PageHero({ label, title, status, lead, children, media }: {
   label?: ReactNode; title: ReactNode; status?: string; lead: ReactNode; children?: ReactNode; media?: ReactNode
 }) {
   return <section className="lp-hero-centered">
-    {label && <div className="hero-category">{label}</div>}
+    {label && <div className="hero-category marketing-eyebrow">{label}</div>}
     {status && <span className="hero-category product-status">{status}</span>}
     <h1>{title}</h1>
     <p>{lead}</p>

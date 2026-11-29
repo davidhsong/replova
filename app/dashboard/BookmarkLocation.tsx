@@ -21,7 +21,7 @@ export function BookmarkLocation({ id, name }: { id: string; name: string }) {
   }
   return (
     <main className="pilot" id="main-content">
-      <h1><HeadingText accent={name}>This link belongs to</HeadingText></h1>
+      <h1><HeadingText display accent={name}>This link belongs to</HeadingText></h1>
       <form action={switchLocation}>
         <button>Switch to {name}</button>
       </form>

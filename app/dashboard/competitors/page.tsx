@@ -190,7 +190,7 @@ export default function CompetitorsPage() {
       <>
         <header className="page-header product-page-header">
           <div className="t-eyebrow">Workspace / Competitors</div>
-          <h1><HeadingText>Competitors</HeadingText></h1>
+          <h1><HeadingText display>Competitors</HeadingText></h1>
           <p>Compare your Google rating with nearby businesses.</p>
         </header>
         <div className="page-body competitor-page-simple">
@@ -209,7 +209,7 @@ export default function CompetitorsPage() {
     <>
       <header className="page-header product-page-header">
         <div className="t-eyebrow">Workspace / Competitors</div>
-        <h1><HeadingText>Competitors</HeadingText></h1>
+        <h1><HeadingText display>Competitors</HeadingText></h1>
         <p>{loading ? 'Loading…' : `${competitors.length} of ${limit} businesses tracked`}</p>
       </header>
 

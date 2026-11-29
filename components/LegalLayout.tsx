@@ -26,7 +26,7 @@ export default function LegalLayout({ page, title, kicker, sections }: Props) {
       <main id="main-content" className="legal-page-main">
         <header className="legal-page-header">
           <div className="hero-category">{kicker}</div>
-          <h1><HeadingText>{title}</HeadingText></h1>
+          <h1><HeadingText display>{title}</HeadingText></h1>
         </header>
 
         <nav className="legal-tabs" aria-label="Policy pages">

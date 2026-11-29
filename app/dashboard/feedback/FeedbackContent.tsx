@@ -57,11 +57,11 @@ export default async function FeedbackContent({
         <small>
           {demo && 'Demo workspace · '}{l.name} · {l.pilot_timezone}
         </small>
-        <h1><HeadingText>{q.test === '1' ? 'Test feedback' : 'Feedback'}</HeadingText></h1>
+        <h1><HeadingText display>{q.test === '1' ? 'Test feedback' : 'Feedback'}</HeadingText></h1>
         <p>
           {q.test === '1'
             ? 'These submissions are excluded from location metrics.'
-            : 'Private feedback from visits to this location.'}
+            : 'Private feedback from all placements at this location, including older visits with no device label.'}
         </p>
       </header>
       <form className="pilot-filters" method="get">

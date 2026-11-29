@@ -112,7 +112,7 @@ const sections: LegalSection[] = [
   {
     heading: 'Security',
     content: (
-      <p>All data is encrypted in transit (TLS). Passwords are not stored. We use passwordless magic link authentication via Supabase.</p>
+      <p>All data is encrypted in transit (TLS). Supabase manages password credentials, initial email verification and password recovery. Replova does not store passwords in its application tables.</p>
     ),
   },
 ]

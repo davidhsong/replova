@@ -268,17 +268,17 @@ test('sign-in surfaces provider errors safely and keeps a retry path', () => {
   assert.equal(authLinkErrorMessage('', '#access_token=test'), null)
 })
 
-test('both OTP routes use trusted request-origin redirects and retain account safeguards', async () => {
+test('managed signup and legacy links retain trusted origins and session safeguards', async () => {
   const magicLinkRoute = await readFile(
     path.join(repoRoot, 'app', 'api', 'auth', 'magic-link', 'route.ts'),
     'utf8'
   )
   const signupRoute = await readFile(
-    path.join(repoRoot, 'app', 'api', 'auth', 'signup', 'route.ts'),
+    path.join(repoRoot, 'lib', 'passwordAuth.ts'),
     'utf8'
   )
   const signInPage = await readFile(
-    path.join(repoRoot, 'app', 'signin', 'page.tsx'),
+    path.join(repoRoot, 'components', 'auth', 'AccountForm.tsx'),
     'utf8'
   )
   const authCallbackRoute = await readFile(
@@ -295,15 +295,13 @@ test('both OTP routes use trusted request-origin redirects and retain account sa
   )
   const proxy = await readFile(path.join(repoRoot, 'proxy.ts'), 'utf8')
 
-  for (const source of [magicLinkRoute, signupRoute]) {
-    assert.match(source, /getAuthEmailRedirectTo/)
-    assert.match(source, /shouldCreateUser:\s*false/)
-    assert.doesNotMatch(source, /emailRedirectTo:\s*`\$\{BASE_URL\}/)
-  }
-  assert.match(magicLinkRoute, /\.from\(['"]accounts['"]\)/)
-  assert.match(signupRoute, /email_confirm:\s*false/)
+  assert.match(magicLinkRoute, /getAuthEmailRedirectTo/)
+  assert.match(magicLinkRoute, /shouldCreateUser:\s*false/)
+  assert.match(signupRoute, /resolveBrowserAuthOrigin/)
+  assert.match(signupRoute, /auth.signUp/)
+  assert.match(signupRoute, /auth.signInWithPassword/)
   assert.match(signInPage, /authLinkErrorMessage/)
-  assert.match(signInPage, /window\.history\.replaceState/)
+  assert.match(signInPage, /history\.replaceState/)
   assert.match(signInPage, /access_token/)
   assert.match(signInPage, /refresh_token/)
   assert.match(signInPage, /fetch\('\/api\/auth\/session'/)

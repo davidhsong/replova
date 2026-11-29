@@ -21,6 +21,7 @@ const PLAN_LABELS: Record<Plan, string> = {
 
 function pageTrail(pathname: string) {
   if (pathname.startsWith('/dashboard/playbooks')) return ['Playbooks']
+  if (pathname === '/dashboard/dot') return ['Replova Dot', 'Placements']
   if (pathname === '/dashboard/tap') return ['Tap']
   if (pathname === '/dashboard/feedback') return ['Feedback']
   if (pathname === '/dashboard') return ['Overview']
