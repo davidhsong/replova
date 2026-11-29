@@ -114,7 +114,8 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
     return reply({ field: 'password', error: error.message }, 400)
   if (error?.status === 429)
     return reply({ error: 'Please wait before requesting another email.' }, 429)
-  if (error && !isExistingAuthIdentityError(error.message) && error.code !== 'user_not_found') {
+  const duplicateSignup = action === 'signup' && error && isExistingAuthIdentityError(error.message)
+  if (error && !duplicateSignup && error.code !== 'user_not_found') {
     return reply(
       { error: 'The email request could not be completed. Please try again later.' },
       503,

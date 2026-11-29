@@ -56,7 +56,7 @@ const descriptions: Partial<Record<AuthScreen, string>> = {
     'We’ll email a link to reset your password. If you previously signed in by email link, you can set your first password here.',
   link: 'We’ll email you a link to sign in to your existing account.',
   recoverySent:
-    'If this address has an account, open the reset email to choose your password.',
+    'Reset emails go to the address you registered on this site. Check the spelling below and your spam folder before resending.',
   linkSent: 'Open your sign-in email to access your account.',
   needsReset: 'Request a fresh reset link to choose a password.',
   updated: 'You can now use your new password to sign in.',
@@ -87,10 +87,12 @@ export function AccountForm({
   mode,
   next = '/dashboard',
   purpose,
+  recoverySite,
 }: {
   mode: AuthScreen
   next?: string
   purpose?: string
+  recoverySite?: 'live' | 'staging'
 }) {
   const [draftEmail, setEmail] = useState<string | null>(null)
   const [password, setPassword] = useState('')
@@ -411,6 +413,34 @@ export function AccountForm({
             <Link href={next}>Continue to dashboard</Link>
           ) : (
             <>
+              {recoverySite === 'live' && (
+                <p>
+                  Have a staging workspace?{' '}
+                  <a
+                    href="https://replova-staging.vercel.app/signin/forgot-password"
+                    referrerPolicy="no-referrer"
+                  >
+                    Reset your password on staging
+                  </a>
+                </p>
+              )}
+              {recoverySite === 'staging' && (
+                <p>
+                  Have a live workspace?{' '}
+                  <a
+                    href="https://www.replova.app/signin/forgot-password"
+                    referrerPolicy="no-referrer"
+                  >
+                    Reset your password on the live site
+                  </a>
+                </p>
+              )}
+              {mode === 'recoverySent' && (
+                <p>
+                  New to this site?{' '}
+                  <Link href={href('signup')}>Create an account</Link>
+                </p>
+              )}
               {mode === 'forgot' && (
                 <Link href={href('link')}>Sign in by email instead</Link>
               )}
