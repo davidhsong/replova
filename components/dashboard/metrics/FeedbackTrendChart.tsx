@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { FeedbackTrendBucket } from '@/lib/feedbackMetrics'
 import {
@@ -176,7 +177,7 @@ export default function FeedbackTrendChart({ buckets }: { buckets: readonly Feed
       <header>
         <div>
           <span>Six-week signal</span>
-          <h2 id={`${titleId}-heading`}>Customer feedback trend</h2>
+          <h2 id={`${titleId}-heading`}><HeadingText>Customer feedback trend</HeadingText></h2>
         </div>
         <div className={styles.legend} aria-label="Chart legend">
           <span><i /> Feedback received</span>

@@ -32,7 +32,7 @@ export async function scopedAnalysis({ origin, cron, client, session, scopedCall
       await form.getByRole('button',{name:'Send feedback'}).click()
       assert.ok(await form.getByText('Your feedback was received.',{exact:false}).isVisible())
       await form.goto(site.url+'?visit='+id)
-      assert.ok(await form.getByRole('heading',{name:'Thank you.'}).isVisible())
+      assert.ok(await form.getByRole('heading',{name:'Thank you'}).isVisible())
       assert.ok((await sql("select status from tap_resume($1,$2)",[site.url.split('/').pop(),id]))[0].status==='received')
       return id
     }

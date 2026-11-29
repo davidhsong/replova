@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -1067,7 +1068,7 @@ export default function PlaybookClient({
   if (!state)
     return (
       <div className={styles.fatal}>
-        <h1>Playbook could not load</h1>
+        <h1><HeadingText accent="could not load">Playbook</HeadingText></h1>
         <p>{error}</p>
         <button
           className={styles.primaryButton}
@@ -1100,13 +1101,11 @@ export default function PlaybookClient({
       <header className={styles.topbar}>
         <div>
           <span className={styles.kicker}>{workspaceName}</span>
-          <h1>
-            {view === 'review'
+          <h1><HeadingText>{view === 'review'
               ? 'Needs action'
               : view === 'tasks'
                 ? 'Tasks'
-                : 'Business Playbook'}
-          </h1>
+                : 'Business Playbook'}</HeadingText></h1>
         </div>
         <div className={styles.topActions}>
           {mode === 'demo' ? (
@@ -1301,7 +1300,7 @@ export default function PlaybookClient({
                 </div>
                 <div className={styles.documentHeading}>
                   <div>
-                    <h2>{selectedProcedure.title}</h2>
+                    <h2><HeadingText>{selectedProcedure.title}</HeadingText></h2>
                     <p>
                       {selectedProcedure.description ||
                         'No summary has been added.'}
@@ -1418,7 +1417,7 @@ export default function PlaybookClient({
               </article>
             ) : (
               <div className={styles.emptyState}>
-                <h2>No procedures yet</h2>
+                <h2><HeadingText>No procedures yet</HeadingText></h2>
                 <p>
                   Create the first procedure to give your team one trusted way
                   to work.
@@ -1441,7 +1440,7 @@ export default function PlaybookClient({
           <div className={styles.collectionIntro}>
             <div>
               <span>Change queue</span>
-              <h2>Review before anything changes</h2>
+              <h2><HeadingText accent="anything changes">Review before</HeadingText></h2>
               <p>
                 Approve or reject each suggestion. Approved changes still
                 require a separate procedure update.
@@ -1489,7 +1488,7 @@ export default function PlaybookClient({
             })}
             {reviewQueue.length === 0 ? (
               <div className={styles.emptyState}>
-                <h2>Nothing needs action</h2>
+                <h2><HeadingText accent="needs action">Nothing</HeadingText></h2>
                 <p>
                   Run an improvement review when you want Replova to look for
                   recurring operational problems in authorized feedback.
@@ -1513,7 +1512,7 @@ export default function PlaybookClient({
           <div className={styles.collectionIntro}>
             <div>
               <span>Follow-up work</span>
-              <h2>Tasks</h2>
+              <h2><HeadingText>Tasks</HeadingText></h2>
               <p>Keep procedure improvements owned and moving.</p>
             </div>
             <button
@@ -1559,7 +1558,7 @@ export default function PlaybookClient({
             ))}
             {state.tasks.length === 0 ? (
               <div className={styles.emptyState}>
-                <h2>No tasks yet</h2>
+                <h2><HeadingText>No tasks yet</HeadingText></h2>
                 <p>
                   Create a task directly or link one to an approved improvement.
                 </p>
@@ -1586,7 +1585,7 @@ export default function PlaybookClient({
             <header>
               <div>
                 <span>Business Playbook</span>
-                <h2 id="playbook-drawer-title">{drawerTitle}</h2>
+                <h2 id="playbook-drawer-title"><HeadingText>{drawerTitle}</HeadingText></h2>
               </div>
               <button
                 ref={drawerCloseRef}
@@ -1820,7 +1819,7 @@ export default function PlaybookClient({
                         </div>
                         <section>
                           <span>Reported problem</span>
-                          <h3>{activeProposal.problem}</h3>
+                          <h3><HeadingText>{activeProposal.problem}</HeadingText></h3>
                           <p>{activeProposal.rationale}</p>
                         </section>
                         <div className={styles.comparison}>
@@ -2563,7 +2562,7 @@ function VersionRecord({
             : 'Manual change'}
         </p>
         <section className={styles.versionSnapshot}>
-          <h3>{snapshot.title}</h3>
+          <h3><HeadingText>{snapshot.title}</HeadingText></h3>
           <dl>
             <div>
               <dt>Category</dt>
@@ -2582,11 +2581,11 @@ function VersionRecord({
               <dd>{personName}</dd>
             </div>
           </dl>
-          <h4>Summary</h4>
+          <h4><HeadingText>Summary</HeadingText></h4>
           <p>{snapshot.description || 'No summary provided.'}</p>
-          <h4>Purpose</h4>
+          <h4><HeadingText>Purpose</HeadingText></h4>
           <p>{snapshot.objective || 'No purpose provided.'}</p>
-          <h4>Steps</h4>
+          <h4><HeadingText>Steps</HeadingText></h4>
         </section>
         <ol>
           {snapshot.steps.map((step, index) => (

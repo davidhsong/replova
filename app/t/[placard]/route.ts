@@ -4,15 +4,15 @@ import { renderTapForm, tapDocument } from '@/lib/tapForm'
 
 type Context = { params: Promise<{ placard: string }> }
 const unavailable = () =>
-  tapDocument('<h1>Tap unavailable</h1><p>This placard is no longer accepting feedback.</p>', 404)
+  tapDocument('<h1 class="heading-text">Tap <span class="heading-accent">unavailable</span></h1><p>This placard is no longer accepting feedback.</p>', 404)
 const retry = () =>
   tapDocument(
-    '<h1>Please try again</h1><p>We could not reach the feedback service. Please refresh this page.</p>',
+    '<h1 class="heading-text">Please <span class="heading-accent">try again</span></h1><p>We could not reach the feedback service. Please refresh this page.</p>',
     503,
   )
-const receipt = () => tapDocument('<h1>Thank you.</h1><p>Your feedback was received. You can close this page.</p>')
+const receipt = () => tapDocument('<h1 class="heading-text">Thank <span class="heading-accent">you</span></h1><p>Your feedback was received. You can close this page.</p>')
 const expired = (placard: string, test: boolean) => tapDocument(
-  `<h1>This form has expired</h1><p>Feedback forms stay open for ten minutes.</p><a href="/t/${placard}${test ? '?test=1' : ''}">Start a fresh form</a>`, 410,
+  `<h1 class="heading-text">This form <span class="heading-accent">has expired</span></h1><p>Feedback forms stay open for ten minutes.</p><a href="/t/${placard}${test ? '?test=1' : ''}">Start a fresh form</a>`, 410,
 )
 
 export async function GET(request: Request, { params }: Context) {
@@ -44,7 +44,7 @@ export async function POST(request: Request, { params }: Context) {
   const query = new URL(request.url).searchParams
   const test = query.get('test') === '1'
   if (!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded'))
-    return tapDocument('<h1>Invalid form</h1>', 415)
+    return tapDocument('<h1 class="heading-text">Invalid <span class="heading-accent">form</span></h1>', 415)
   const fields = new URLSearchParams(await request.text())
   const id = fields.get('encounter')
   if (!isUuid(id) || (query.has('visit') && query.get('visit') !== id)) return expired(placard, test)

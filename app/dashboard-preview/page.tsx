@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createPageMetadata } from '@/lib/seo'
@@ -25,7 +26,7 @@ export default function DashboardPreviewPage() {
       <section className="pilot sample" id="sample-issue">
         <header>
           <small>Sample feedback · Fictional location</small>
-          <h1>What needs attention</h1>
+          <h1><HeadingText accent="needs attention">What</HeadingText></h1>
           <p>Northstar Auto Care · Riverside branch · July to September</p>
         </header>
         <details className="issue-bar">

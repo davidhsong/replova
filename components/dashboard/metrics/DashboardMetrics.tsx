@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import styles from './DashboardMetrics.module.css'
@@ -209,7 +210,7 @@ export function MetricComparisonTable({ rows }: { rows: readonly MetricCompariso
       <header>
         <div>
           <span>Current operations</span>
-          <h2 id="feedback-metric-comparison">Metric comparison</h2>
+          <h2 id="feedback-metric-comparison"><HeadingText>Metric comparison</HeadingText></h2>
         </div>
         <small>Calculated from demo records</small>
       </header>

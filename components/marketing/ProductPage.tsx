@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import { DemoCta } from './IndustryBooking'
 import Image, { type StaticImageData } from 'next/image'
 import { MarketingPage, PageHero } from './MarketingPage'
@@ -22,7 +23,7 @@ export function ProductPage({ name, description, status, photo, sectionTitle, fi
   const items = firstStep ? [firstStep, ...feedbackSteps] : details
 
   return <MarketingPage>
-    <PageHero title={name} lead={description} status={status} media={photo && (
+    <PageHero title={<HeadingText>{name}</HeadingText>} lead={description} status={status} media={photo && (
       <div className="product-photo-frame">
         <Image className="product-photo" src={photo.src} alt={photo.alt}
           sizes="(max-width: 608px) calc(100vw - 66px), 540px" loading="eager" />
@@ -31,9 +32,9 @@ export function ProductPage({ name, description, status, photo, sectionTitle, fi
       <DemoCta />
     </PageHero>
     <section className="lp-container story-section">
-      <div className="section-intro editorial-copy"><h2 id={firstStep ? 'how-it-works' : undefined}>{sectionTitle}</h2></div>
+      <div className="section-intro editorial-copy"><h2 id={firstStep ? 'how-it-works' : undefined}><HeadingText>{sectionTitle}</HeadingText></h2></div>
       <List role="list" className={`product-details-list editorial-copy${firstStep ? ' product-steps' : ''}`}>
-        {items.map(([title, body]) => <li key={title}><h3>{title}</h3><p>{body}</p></li>)}
+        {items.map(([title, body]) => <li key={title}><h3><HeadingText>{title}</HeadingText></h3><p>{body}</p></li>)}
       </List>
     </section>
   </MarketingPage>

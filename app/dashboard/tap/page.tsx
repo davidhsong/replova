@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import { printablePlacard } from '@/lib/pilot/placard'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -40,7 +41,7 @@ export default async function Tap({
     <main className="pilot" id="main-content">
       <header>
         <small>{workspace.name}</small>
-        <h1>Set up your Tap</h1>
+        <h1><HeadingText accent="your Tap">Set up</HeadingText></h1>
         <p>
           {location
             ? location.name
@@ -50,14 +51,14 @@ export default async function Tap({
       {notice && <p role="alert">{notice}</p>}
       {legacyLocation ? (
         <form action={attachLocation.bind(null, legacyLocation.id)}>
-          <h2>Use {legacyLocation.name}</h2>
+          <h2><HeadingText accent={legacyLocation.name}>Use</HeadingText></h2>
           <p>Connect this existing location to {workspace.name} for Tap and Playbooks.</p>
           <Timezone value={legacyLocation.pilot_timezone} />
           <button>Use this location</button>
         </form>
       ) : !location ? (
         <form action={firstLocation}>
-          <h2>Your first location</h2>
+          <h2><HeadingText accent="first location">Your</HeadingText></h2>
           <label>
             Location name
             <input
@@ -82,7 +83,7 @@ export default async function Tap({
             />
           ))}
           <form action={placardAction.bind(null, location.id)}>
-            <h2>{placards.length ? 'Add another placard' : 'Create a placard'}</h2>
+            <h2><HeadingText>{placards.length ? 'Add another placard' : 'Create a placard'}</HeadingText></h2>
             <label>
               Placement (optional)
               <input name="placement" maxLength={100} placeholder="Near the exit" />
@@ -105,7 +106,7 @@ async function Placard({ id, name, locationId }: { id: string; name: string; loc
   return (
     <section className="pilot-placard">
       <div>
-        <h2>{name}</h2>
+        <h2><HeadingText>{name}</HeadingText></h2>
         <p>Program the NFC tag with this customer link. The printable QR opens the same form.</p>
         <code>{url.href}</code>
         <CopyButton text={url.href} />

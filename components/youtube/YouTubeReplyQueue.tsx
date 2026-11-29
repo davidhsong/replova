@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { IconExternal, IconRefresh } from '@/components/icons'
@@ -186,7 +187,7 @@ export default function YouTubeReplyQueue({ videoId }: { videoId?: string }) {
       <header className="page-header product-page-header youtube-queue-header">
         <div>
           <div className="t-eyebrow">{videoId ? 'YouTube / Videos / Comments' : 'YouTube / Reply Queue'}</div>
-          <h1>{video?.title ?? (videoId ? 'Video comments' : 'Reply Queue')}</h1>
+          <h1><HeadingText>{video?.title ?? (videoId ? 'Video comments' : 'Reply Queue')}</HeadingText></h1>
           <p>{videoId
             ? 'Manage this video’s synced comments, grounded AI drafts, approvals, and published replies.'
             : 'Review, edit, and approve saved drafts. Publishing happens only after an explicit confirmation.'}</p>

@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   calculateFeedbackDemoMetrics,
@@ -450,7 +451,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
             <span>Feedback operations</span>
             <span className={styles.demoBadge}>{FEEDBACK_DEMO_LABEL}</span>
           </div>
-          <h1>{FEEDBACK_DEMO_BUSINESS_NAME}</h1>
+          <h1><HeadingText>{FEEDBACK_DEMO_BUSINESS_NAME}</HeadingText></h1>
           <p>
             A fictional one-location auto service workspace inside <strong>{ownerWorkspaceName}</strong>.
             Every customer, visit, and outcome on this page is synthetic.
@@ -530,7 +531,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
             <div className={styles.sectionHeading}>
               <div>
                 <span>AI operational review</span>
-                <h2>Top three recommended improvements</h2>
+                <h2><HeadingText accent="recommended improvements">Top three</HeadingText></h2>
               </div>
               {state.analysis && (
                 <small>Generated {dateFormatter.format(new Date(state.analysis.generatedAt))}</small>
@@ -570,7 +571,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
                           <span>{String(index + 1).padStart(2, '0')}</span>
                           <span data-severity={finding.severity}>{finding.severity} priority</span>
                         </div>
-                        <h3>{finding.title}</h3>
+                        <h3><HeadingText>{finding.title}</HeadingText></h3>
                         <p>{finding.summary}</p>
                         <div className={styles.recommendation}>
                           <span>Recommended test</span>
@@ -631,7 +632,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
             <div className={styles.sectionHeading}>
               <div>
                 <span>Customer recovery</span>
-                <h2>Issues needing action</h2>
+                <h2><HeadingText>Issues needing action</HeadingText></h2>
               </div>
               <small>{unresolvedIssues.length} open</small>
             </div>
@@ -665,7 +666,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
             <div className={styles.sectionHeading}>
               <div>
                 <span>Feedback signal</span>
-                <h2>Sentiment mix</h2>
+                <h2><HeadingText>Sentiment mix</HeadingText></h2>
               </div>
               <small>{metrics.totalFeedback} records</small>
             </div>
@@ -685,7 +686,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
             <div className={styles.sectionHeading}>
               <div>
                 <span>Recurring patterns</span>
-                <h2>AI themes</h2>
+                <h2><HeadingText>AI themes</HeadingText></h2>
               </div>
             </div>
             {state.analysis ? (
@@ -710,7 +711,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
           <div className={styles.sectionHeading}>
             <div>
               <span>Operational follow-through</span>
-              <h2>Improvement tasks</h2>
+              <h2><HeadingText>Improvement tasks</HeadingText></h2>
             </div>
             <small>{metrics.completedTasks} complete · {metrics.totalTasks - metrics.completedTasks} active</small>
           </div>
@@ -800,7 +801,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
           <div className={styles.sectionHeading}>
             <div>
               <span>Latest input</span>
-              <h2>New feedback</h2>
+              <h2><HeadingText>New feedback</HeadingText></h2>
             </div>
             <small>Showing 8 of {metrics.totalFeedback}</small>
           </div>
@@ -861,7 +862,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
             <header className={styles.drawerHeader}>
               <div>
                 <span>{selectedIssue.requiresRecovery ? 'Customer recovery' : 'Feedback detail'}</span>
-                <h2 id="recovery-drawer-title">{selectedIssue.customerName}</h2>
+                <h2 id="recovery-drawer-title"><HeadingText>{selectedIssue.customerName}</HeadingText></h2>
               </div>
               <button
                 ref={recoveryCloseRef}

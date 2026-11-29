@@ -236,7 +236,7 @@ async function visit(
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints })
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     }
-    await p.getByRole('heading', { name: 'Thank you.' }).waitFor()
+    await p.getByRole('heading', { name: 'Thank you' }).waitFor()
   } else if (mode === 'interrupt' || mode === 'lost' || mode === 'double') {
     let seen, release
     const seenP = new Promise((r) => {
@@ -290,11 +290,11 @@ async function visit(
         .reload({ waitUntil: 'domcontentloaded', timeout: 10000 })
         .catch(() => null)
       if (reload?.ok() && received.test(await reload.text())) {
-        await p.getByRole('heading', { name: 'Thank you.' }).waitFor()
+        await p.getByRole('heading', { name: 'Thank you' }).waitFor()
         console.log('Native browser reload recovered receipt via ' + reload.request().method())
       } else {
         await p.goto(actionUrl)
-        await p.getByRole('heading', { name: 'Thank you.' }).waitFor()
+        await p.getByRole('heading', { name: 'Thank you' }).waitFor()
         console.log('Receipt recovered by revisiting the attempted form URL')
       }
       const r = await ctx.request.post(actionUrl, {
@@ -303,11 +303,11 @@ async function visit(
       })
       assert.match(await r.text(), received)
     } else {
-      await p.getByRole('heading', { name: 'Thank you.' }).waitFor()
+      await p.getByRole('heading', { name: 'Thank you' }).waitFor()
     }
   } else {
     await button.tap()
-    await p.getByRole('heading', { name: 'Thank you.' }).waitFor()
+    await p.getByRole('heading', { name: 'Thank you' }).waitFor()
   }
   const row = await feedback(id)
   assert.equal(row.location_id, site.id)

@@ -353,7 +353,7 @@
 
 .drawerHeader { min-height: 58px; padding: 10px 12px 10px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line-md); }
 .drawerHeader > div { min-width: 0; display: grid; gap: 4px; }
-.drawerHeader span { color: var(--t4); font: 650 9px var(--font-mono); letter-spacing: .07em; text-transform: uppercase; }
+.drawerHeader > div > span { color: var(--t4); font: 650 9px var(--font-mono); letter-spacing: .07em; text-transform: uppercase; }
 .drawerHeader h2 { margin: 0; overflow: hidden; color: var(--t1); font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
 .drawerHeader button { width: 32px; height: 32px; display: grid; flex: 0 0 auto; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--t2); cursor: pointer; }
 .drawerHeader button:hover { background: var(--surface-2); }

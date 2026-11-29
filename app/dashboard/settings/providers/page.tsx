@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { pilotContext } from '@/lib/pilot/access'
 
@@ -11,14 +12,14 @@ export default async function ProviderSettings() {
     <main id="main-content" className="pilot">
       <header>
         <small>Settings / {location?.name ?? 'Workspace'}</small>
-        <h1>Provider integrations</h1>
+        <h1><HeadingText>Provider integrations</HeadingText></h1>
         <p>
           Each service run needs an owner to set the scope, budget and service window. Replova
           checks channel capabilities before sending a request.
         </p>
       </header>
       <section>
-        <h2>Local research</h2>
+        <h2><HeadingText>Local research</HeadingText></h2>
         <p>
           {process.env.GOOGLE_PLACES_API_KEY
             ? 'Google Places is configured for local search.'
@@ -28,7 +29,7 @@ export default async function ProviderSettings() {
         </p>
       </section>
       <section>
-        <h2>Quotes and booking</h2>
+        <h2><HeadingText accent="and booking">Quotes</HeadingText></h2>
         <dl>
           <dt>Gateway credentials</dt>
           <dd>{channel ? 'Configured' : 'Missing HTTPS gateway URL or token'}</dd>

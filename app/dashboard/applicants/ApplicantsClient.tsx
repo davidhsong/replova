@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useMemo, useState } from 'react'
 import { IconExternal, IconSearch } from '@/components/icons'
 import {
@@ -65,7 +66,7 @@ function ApplicantDetail({
       <div className="applicant-detail-head">
         <div>
           <span className="t-eyebrow">Candidate</span>
-          <h2>{fullName}</h2>
+          <h2><HeadingText>{fullName}</HeadingText></h2>
           <p>{application.role_title}</p>
         </div>
         <span className="applicant-status" data-status={application.status}>{STATUS_LABELS[application.status]}</span>

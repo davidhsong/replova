@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import styles from './DashboardShell.module.css'
@@ -138,7 +139,7 @@ export default function AIAssistantPanel({ pathname, workspaceName, onClose }: P
 
         <section className={styles.suggestionBlock} aria-labelledby="ask-replova-suggestions">
           <div>
-            <h2 id="ask-replova-suggestions">How can I help?</h2>
+            <h2 id="ask-replova-suggestions"><HeadingText accent="I help?">How can</HeadingText></h2>
             <p>Choose an action grounded in the records and tools available on this page.</p>
           </div>
           <nav aria-label="Ask Replova suggestions">

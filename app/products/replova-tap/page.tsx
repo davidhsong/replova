@@ -1,6 +1,6 @@
 import { ProductPage } from '@/components/marketing/ProductPage'
 import { createPageMetadata } from '@/lib/seo'
-import photo from './replova-tap.png'
+import photo from './replova-tap-display.png'
 
 const description = 'A freestanding feedback sign for checkouts and front desks. Guests tap it with their phone to tell your team how their visit went.'
 export const metadata = createPageMetadata({ tabTitle: 'Tap', title: 'Replova Tap · Freestanding feedback sign', description, path: '/products/replova-tap' })

@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { DEMO_LEAD_MS } from '@/lib/demoBooking'
 import type { FormEvent, ReactNode } from 'react'
@@ -165,7 +166,7 @@ function EventDetails() {
     <div className={styles.eventDetails}>
       <Link href="/" aria-label="Replova home"><ReplovaLogo variant="icon" surface="light" height={24} decorative eager /></Link>
       <span>Replova</span>
-      <h1>Replova Tap demo</h1>
+      <h1><HeadingText accent="Tap demo">Replova</HeadingText></h1>
       <p><ClockIcon /> 45m</p>
       <p><LinkIcon /> Calendar invite by email</p>
       <p><GlobeIcon /> <select aria-label="Time zone" value={zone} onChange={event => setZone(event.target.value)}>{Array.from(new Set(['America/Los_Angeles', 'America/New_York', 'Europe/London', 'UTC', zone])).map(name => <option key={name}>{name}</option>)}</select></p>
@@ -589,7 +590,7 @@ export default function DemoScheduler({ industry, initialYear, initialMonth, ini
               <div className={styles.bookingSuccess}>
                 <span aria-hidden="true">✓</span>
                 <p>Demo scheduled</p>
-                <h2 id="booking-title">Calendar invite sent</h2>
+                <h2 id="booking-title"><HeadingText>Calendar invite sent</HeadingText></h2>
                 <strong>{bookingSlotLabel}</strong>
                 <small>The invitation was sent to {bookingForm.email.trim()}. A copy was also sent to the organizer.</small>
                 <button type="button" className={styles.primaryAction} onClick={() => setBookingOpen(false)}>Done</button>
@@ -599,7 +600,7 @@ export default function DemoScheduler({ industry, initialYear, initialMonth, ini
                 <header className={styles.bookingHeader}>
                   <div>
                     <span>Replova Tap demo</span>
-                    <h2 id="booking-title">Confirm your demo</h2>
+                    <h2 id="booking-title"><HeadingText accent="your demo">Confirm</HeadingText></h2>
                   </div>
                   <button type="button" disabled={bookingStatus === 'submitting'} aria-label="Close demo booking" onClick={() => setBookingOpen(false)}>×</button>
                 </header>

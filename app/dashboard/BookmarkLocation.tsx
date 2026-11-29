@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { notFound } from 'next/navigation'
@@ -20,7 +21,7 @@ export function BookmarkLocation({ id, name }: { id: string; name: string }) {
   }
   return (
     <main className="pilot" id="main-content">
-      <h1>This link belongs to {name}</h1>
+      <h1><HeadingText accent={name}>This link belongs to</HeadingText></h1>
       <form action={switchLocation}>
         <button>Switch to {name}</button>
       </form>

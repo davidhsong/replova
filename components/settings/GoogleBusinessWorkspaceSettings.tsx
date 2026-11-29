@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useState } from 'react'
 import { IconRefresh } from '@/components/icons'
 
@@ -240,7 +241,7 @@ export default function GoogleBusinessWorkspaceSettings() {
       <div className="simple-section-heading">
         <div>
           <span>01</span>
-          <h2>Google Business Profile</h2>
+          <h2><HeadingText>Google Business Profile</HeadingText></h2>
           <p>Primary integration for authorized review locations and reputation management.</p>
         </div>
       </div>

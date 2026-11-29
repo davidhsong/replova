@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -122,7 +123,7 @@ export default function SignInPage() {
           <div className="signin-state fade-up">
             <span className="signin-state-icon" aria-hidden="true">&#10003;</span>
             <p className="t-eyebrow">Secure link sent</p>
-            <h1 id="signin-title">Check your email</h1>
+            <h1 id="signin-title"><HeadingText accent="your email">Check</HeadingText></h1>
             <p>We sent a one-time sign-in link to <strong>{email}</strong>. Use the newest link you receive.</p>
             <button className="signin-secondary-button" type="button" onClick={() => { setState('idle'); setEmail('') }}>
               Use a different email
@@ -132,7 +133,7 @@ export default function SignInPage() {
           <form onSubmit={handleSubmit} className="signin-email-form">
             <div className="signin-heading">
               <p className="t-eyebrow">Account access</p>
-              <h1 id="signin-title">Sign in to Replova</h1>
+              <h1 id="signin-title"><HeadingText accent="to Replova">Sign in</HeadingText></h1>
               <p>Enter the email registered to your account. We&apos;ll send a one-time secure link.</p>
             </div>
 

@@ -9,7 +9,7 @@
 .split-heading:not(.split-inline) > span { display: block; }
 .split-heading > span:last-child { color: #666; }
 @media (max-width: 600px) {
-  .homepage h2.split-heading { font-size: min(8.4vw, var(--home-display-size)); }
+  :is(.homepage h2.split-heading, .marketing-shell .final-cta h2.split-heading) { font-size: min(8.4vw, var(--home-display-size)); }
 }
 .homepage .marketing-eyebrow { justify-content: center; }
 .homepage .lp-hero-centered > h1 span:first-child { color: #000; }
@@ -22,13 +22,13 @@
   margin-inline: auto;
   text-align: center;
 }
-.homepage .final-cta { text-align: center; }
+.marketing-shell .final-cta { text-align: center; }
 :is(.marketing-shell, .marketing-page) .btn.btn-primary.lp-demo-cta {
   width: fit-content; min-width: 135px; height: 44px; padding: 0 10px;
   border-radius: 10px; font: 400 14px/1.3 Arial, Helvetica, sans-serif;
 }
 .btn.lp-demo-cta:focus-visible { outline: 2px solid #183955; outline-offset: 3px; }
-.homepage .final-cta .lp-demo-cta { margin-top: 20px; }
+.marketing-shell .final-cta .lp-demo-cta { margin-top: 20px; }
 
 .homepage .split-heading.split-inline > span { display: inline; }
 .marketing-shell .homepage .story-section { max-width: 1440px; padding-inline: clamp(24px, 4vw, 64px); }

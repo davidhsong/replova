@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { checked, pilotContext } from '@/lib/pilot/access'
 import { statusText, type Book } from '@/lib/pilot/workflow'
@@ -25,7 +26,7 @@ export default async function Playbooks({
         <small>
           {l.name} · {l.pilot_timezone}
         </small>
-        <h1>Playbooks</h1>
+        <h1><HeadingText>Playbooks</HeadingText></h1>
         <p>
           Work on the most urgent recurring issue for each quarter. Each plan keeps the evidence
           used to choose it.
@@ -33,7 +34,7 @@ export default async function Playbooks({
       </header>
       {q.notice && <p role="status">{q.notice}</p>}
       <section>
-        <h2>Quarterly plan</h2>
+        <h2><HeadingText>Quarterly plan</HeadingText></h2>
         <p>
           A pattern needs at least two separate visits mentioning the same issue. Urgent recurring
           issues come first, followed by frequency.

@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import EvidencePlan, {usesEvidenceWorkflow, type EvidencePlanRecord} from './EvidencePlan'
 import RunRefresh from '../RunRefresh'
@@ -127,7 +128,7 @@ export default async function Issue({
         ]
   const compare = (
     <aside className="pilot-compare">
-      <h2>Price comparison</h2>
+      <h2><HeadingText>Price comparison</HeadingText></h2>
       {!s.providers?.length && <p>Provider research appears here after authorization.</p>}
       {s.providers?.map((p) => {
         const quotes = s.quotes?.filter((q) => q.provider === p.id) ?? []
@@ -135,7 +136,7 @@ export default async function Issue({
           <article className="pilot-row" key={p.id}>
             <h3>
               <a href={p.url} target="_blank" rel="noreferrer">
-                {p.name}
+                <HeadingText>{p.name}</HeadingText>
               </a>
             </h3>
             <p>
@@ -175,7 +176,7 @@ export default async function Issue({
           {l.name} · {b.focus ? 'Issue plan' : 'Quarterly plan'} · Quarter starting{' '}
           {b.quarter_start}
         </small>
-        <h1>{b.theme}</h1>
+        <h1><HeadingText>{b.theme}</HeadingText></h1>
         <p>
           {snap.evidence.length} of {snap.total} submissions mentioned this issue. {statusText(s)}.
         </p>
@@ -379,7 +380,7 @@ export default async function Issue({
             <small>
               {new Date(a.created_at).toLocaleString('en-US', { timeZone: snap.timezone })}
             </small>
-            <h3>{a.detail.status}</h3>
+            <h3><HeadingText>{a.detail.status}</HeadingText></h3>
             <p>{a.detail.receipt?.message || a.detail.request?.scope || ''}</p>
             {a.detail.receipt?.reference && (
               <small>Provider reference {a.detail.receipt.reference}</small>

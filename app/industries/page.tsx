@@ -1,3 +1,5 @@
+import { ClosingDemo } from '@/components/marketing/ClosingDemo'
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { ArrowIcon, NavItemIcon } from '@/components/MarketingChrome'
 import { MarketingPage, PageHero } from '@/components/marketing/MarketingPage'
@@ -9,17 +11,18 @@ export const metadata = createPageMetadata({ title: 'Industries', description, p
 
 export default function IndustriesPage() {
   return <MarketingPage>
-    <PageHero label="Industries" title="What do customers notice during a visit?" lead={description} />
+    <PageHero label="Industries" title={<HeadingText accent="during a visit?">What do customers notice</HeadingText>} lead={description} />
     <section className="lp-container industries-section" aria-label="Explore industries">
       <div className="industry-grid">{industrySolutions.map(industry =>
         <Link className="industry-card" href={'/industries/' + industry.slug} key={industry.slug}>
           <div className="industry-card-heading">
-            <h2>{industry.icon && <NavItemIcon name={industry.icon} />}{industry.name}</h2>
+            <h2>{industry.icon && <NavItemIcon name={industry.icon} />}<HeadingText>{industry.name}</HeadingText></h2>
             <ArrowIcon diagonal />
           </div>
-          <p>{industry.headline}</p>
+          <p>{industry.headline.join(' ')}.</p>
         </Link>
       )}</div>
     </section>
+    <ClosingDemo />
   </MarketingPage>
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useRef, useState } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import styles from './VisitWorkflow.module.css'
@@ -11,7 +12,7 @@ export function SampleForm() {
       onChange={() => setSent(false)}>
       <ReplovaLogo height={24} />
       <fieldset>
-        <legend>How was your visit?</legend>
+        <legend><HeadingText accent="your visit?">How was</HeadingText></legend>
         <div className={styles.ratings}>
           {[1, 2, 3, 4, 5].map(value => (
             <label key={value}>

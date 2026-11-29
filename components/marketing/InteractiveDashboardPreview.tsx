@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import type { ComponentType, ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
@@ -127,7 +128,7 @@ function ViewHeader({ eyebrow, title, description, action }: { eyebrow: string; 
     <header className={styles.viewHeader}>
       <div>
         <span>{eyebrow}</span>
-        <h2>{title}</h2>
+        <h2><HeadingText>{title}</HeadingText></h2>
         <p>{description}</p>
       </div>
       {action}
@@ -203,7 +204,7 @@ function ReviewsView({ tone, setTone, filter, setFilter, refreshed, onRefresh }:
       <div className={styles.reviewGrid}>
         <section className={styles.panel}>
           <header className={styles.panelHeader}>
-            <div><span>Review queue</span><h3>Recent reviews</h3></div>
+            <div><span>Review queue</span><h3><HeadingText>Recent reviews</HeadingText></h3></div>
             <div className={styles.segmented} aria-label="Review status filter">
               {(['awaiting', 'replied', 'all'] as const).map(item => (
                 <button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)}>{item === 'awaiting' ? 'Awaiting' : item === 'replied' ? 'Replied' : 'All'}</button>
@@ -239,7 +240,7 @@ function ReviewsView({ tone, setTone, filter, setFilter, refreshed, onRefresh }:
           ) : null}
         </section>
         <aside className={styles.panel}>
-          <header className={styles.panelHeader}><div><span>Queue health</span><h3>Today</h3></div></header>
+          <header className={styles.panelHeader}><div><span>Queue health</span><h3><HeadingText>Today</HeadingText></h3></div></header>
           <div className={styles.queueScore}><strong>94%</strong><span>Response rate</span><i><b /></i></div>
           <dl className={styles.metricList}>
             <div><dt>Urgent reviews</dt><dd data-tone="attention">1</dd></div>
@@ -265,11 +266,11 @@ function InsightsView() {
       </section>
       <div className={styles.insightGrid}>
         <section className={styles.panel}>
-          <header className={styles.panelHeader}><div><span>Feedback trend</span><h3>Six-week volume</h3></div><small>Synthetic records</small></header>
+          <header className={styles.panelHeader}><div><span>Feedback trend</span><h3><HeadingText>Six-week volume</HeadingText></h3></div><small>Synthetic records</small></header>
           <AnimatedTrend />
         </section>
         <section className={styles.panel}>
-          <header className={styles.panelHeader}><div><span>Recurring themes</span><h3>What changed</h3></div></header>
+          <header className={styles.panelHeader}><div><span>Recurring themes</span><h3><HeadingText>What changed</HeadingText></h3></div></header>
           <div className={styles.themeBars}>
             <div><span>Communication</span><i><b style={{ width: '88%' }} /></i><strong>24</strong></div>
             <div><span>Wait times</span><i><b style={{ width: '63%' }} /></i><strong>17</strong></div>
@@ -279,9 +280,9 @@ function InsightsView() {
         </section>
       </div>
       <section className={styles.priorityGrid} aria-label="Improvement priorities">
-        <article><span>01 · High priority</span><h3>Make service updates predictable</h3><p>Customers value the work but mention unclear timing in 12 feedback records.</p><small>12 evidence records</small></article>
-        <article><span>02 · Medium priority</span><h3>Set expectations at drop-off</h3><p>Explain when the next update will arrive before the customer leaves.</p><small>8 evidence records</small></article>
-        <article><span>03 · Opportunity</span><h3>Scale what Maya does well</h3><p>Turn clear, pressure-free explanations into a shared team procedure.</p><small>7 staff mentions</small></article>
+        <article><span>01 · High priority</span><h3><HeadingText accent="predictable">Make service updates</HeadingText></h3><p>Customers value the work but mention unclear timing in 12 feedback records.</p><small>12 evidence records</small></article>
+        <article><span>02 · Medium priority</span><h3><HeadingText accent="at drop-off">Set expectations</HeadingText></h3><p>Explain when the next update will arrive before the customer leaves.</p><small>8 evidence records</small></article>
+        <article><span>03 · Opportunity</span><h3><HeadingText accent="does well">Scale what Maya</HeadingText></h3><p>Turn clear, pressure-free explanations into a shared team procedure.</p><small>7 staff mentions</small></article>
       </section>
     </div>
   )
@@ -299,7 +300,7 @@ function CompetitorsView() {
       <ViewHeader eyebrow="Local reputation intelligence" title="Competitor tracking" description="Compare public rating signals without mixing them into private customer feedback." action={<button type="button" className={styles.secondaryButton}>Auto-discover nearby</button>} />
       <div className={styles.competitorSummary}><span>#1</span><div><strong>Your sample workspace leads this comparison</strong><p>Northstar Auto Care ranks first among four tracked businesses.</p></div><dl><div><dt>Rating</dt><dd>4.7</dd></div><div><dt>Reviews</dt><dd>386</dd></div></dl></div>
       <section className={styles.panel}>
-        <header className={styles.panelHeader}><div><span>Comparison table</span><h3>Nearby businesses</h3></div><small>3 of 5 slots used</small></header>
+        <header className={styles.panelHeader}><div><span>Comparison table</span><h3><HeadingText>Nearby businesses</HeadingText></h3></div><small>3 of 5 slots used</small></header>
         <div className={styles.dataTable} role="table" aria-label="Synthetic competitor comparison">
           <div role="row"><span>Rank</span><span>Business</span><span>Rating</span><span>Reviews</span><span>vs. you</span></div>
           {rows.map(row => <div role="row" key={row[1]} data-current={row[4] === 'You'}>{row.map((cell, index) => <span key={`${row[1]}-${index}`}>{cell}</span>)}</div>)}
@@ -320,8 +321,8 @@ function ReviewRequestsView() {
         <StatCard label="Click rate" value={deliveredRate(sampleCampaign.clicked, sampleCampaign.delivered)} detail="Of delivered" />
       </section>
       <div className={styles.requestGrid}>
-        <section className={styles.panel}><header className={styles.panelHeader}><div><span>Upload contacts</span><h3>CSV import</h3></div></header><div className={styles.dropZone}><IconSend s={18} /><strong>Drop a CSV here</strong><p>Columns: name, email. Preview controls never upload a file.</p><button type="button">Choose sample file</button></div></section>
-        <section className={styles.panel}><header className={styles.panelHeader}><div><span>Recent requests</span><h3>Campaign activity</h3></div></header><div className={styles.simpleRows}><div><span>Jordan Lee</span><small>Opened · Nov 12</small></div><div><span>Priya Shah</span><small>Clicked · Nov 11</small></div><div><span>Sam Rivera</span><small>Pending · Not sent</small></div></div></section>
+        <section className={styles.panel}><header className={styles.panelHeader}><div><span>Upload contacts</span><h3><HeadingText>CSV import</HeadingText></h3></div></header><div className={styles.dropZone}><IconSend s={18} /><strong>Drop a CSV here</strong><p>Columns: name, email. Preview controls never upload a file.</p><button type="button">Choose sample file</button></div></section>
+        <section className={styles.panel}><header className={styles.panelHeader}><div><span>Recent requests</span><h3><HeadingText>Campaign activity</HeadingText></h3></div></header><div className={styles.simpleRows}><div><span>Jordan Lee</span><small>Opened · Nov 12</small></div><div><span>Priya Shah</span><small>Clicked · Nov 11</small></div><div><span>Sam Rivera</span><small>Pending · Not sent</small></div></div></section>
       </div>
     </div>
   )
@@ -340,7 +341,7 @@ function ProceduresView() {
           <button type="button"><small>Customer recovery</small><strong>Delayed service follow-up</strong><span>Active · v4</span></button>
         </aside>
         <article className={styles.documentReader}>
-          <header><div><span>Customer communication</span><h3>Service status updates</h3><p>Version 3 · Updated Nov 12</p></div><button type="button">•••</button></header>
+          <header><div><span>Customer communication</span><h3><HeadingText>Service status updates</HeadingText></h3><p>Version 3 · Updated Nov 12</p></div><button type="button">•••</button></header>
           <section><span>Objective</span><p>Give every customer a clear next-update time while their vehicle is in service.</p></section>
           <section><span>Procedure</span><ol><li><b>Confirm the communication channel.</b><p>Ask whether the customer prefers text, phone, or email.</p></li><li><b>Set the next update time.</b><p>Record a specific time before ending the check-in conversation.</p></li><li><b>Send an update even when nothing changed.</b><p>Silence creates uncertainty. Confirm the current status at the promised time.</p></li></ol></section>
           <footer><span>Responsible role</span><strong>Service advisor</strong><button type="button">View version history</button></footer>
@@ -356,12 +357,12 @@ function ProposalReviewView({ state, onApprove, onApply }: { state: 'pending' | 
       <ViewHeader eyebrow="Business Playbook" title="Needs action" description="Review evidence first, then approve and apply as separate owner decisions." />
       <div className={styles.proposalLayout}>
         <section className={styles.panel}>
-          <header className={styles.panelHeader}><div><span>Suggested improvement · High priority</span><h3>Make service updates predictable</h3></div><em>{state === 'applied' ? 'Applied' : state === 'approved' ? 'Approved' : 'Awaiting review'}</em></header>
+          <header className={styles.panelHeader}><div><span>Suggested improvement · High priority</span><h3><HeadingText accent="predictable">Make service updates</HeadingText></h3></div><em>{state === 'applied' ? 'Applied' : state === 'approved' ? 'Approved' : 'Awaiting review'}</em></header>
           <div className={styles.proposalBody}><span>Observed problem</span><p>Customers value the repair quality, but recurring feedback points to missed timing updates and uncertainty during longer jobs.</p><span>Proposed change</span><p>Add a required “next update time” step to the Service status updates procedure.</p><span>Expected benefit</span><p>Reduce uncertainty and make handoffs easier for both customers and service advisors.</p></div>
           <footer className={styles.reviewActions}><span><IconLock s={11} /> Nothing changes until the owner acts.</span><div>{state === 'pending' ? <button type="button" className={styles.secondaryButton} onClick={onApprove}>Approve suggestion</button> : null}{state === 'approved' ? <button type="button" className={styles.primaryButton} onClick={onApply}>Apply to Playbook</button> : null}{state === 'applied' ? <button type="button" className={styles.secondaryButton}>Open version 4</button> : null}</div></footer>
         </section>
         <aside className={styles.panel}>
-          <header className={styles.panelHeader}><div><span>Evidence</span><h3>12 feedback records</h3></div></header>
+          <header className={styles.panelHeader}><div><span>Evidence</span><h3><HeadingText>12 feedback records</HeadingText></h3></div></header>
           <div className={styles.evidenceList}><button type="button"><span>Google review · 2 stars</span><p>“I was not sure when I would hear back.”</p></button><button type="button"><span>Private feedback · 6/10</span><p>“The repair was right; the updates were late.”</p></button><button type="button"><span>Google review · 3 stars</span><p>“A quick status text would have helped.”</p></button></div>
         </aside>
       </div>
@@ -381,7 +382,7 @@ function TasksView({ completed, toggleTask }: { completed: boolean[]; toggleTask
       <ViewHeader eyebrow="Business Playbook" title="Tasks" description="Track the work that turns an approved procedure into a repeatable team habit." action={<button type="button" className={styles.primaryButton}>New task</button>} />
       <div className={styles.taskProgress}><div><span>Implementation progress</span><strong>{percent}%</strong></div><i><b style={{ width: `${percent}%` }} /></i><small>{completed.filter(Boolean).length} of {tasks.length} synthetic tasks complete</small></div>
       <section className={styles.panel}>
-        <header className={styles.panelHeader}><div><span>Open work</span><h3>Riverside handoff improvements</h3></div><small>3 tasks</small></header>
+        <header className={styles.panelHeader}><div><span>Open work</span><h3><HeadingText>Riverside handoff improvements</HeadingText></h3></div><small>3 tasks</small></header>
         <div className={styles.taskList}>{tasks.map((task, index) => <button key={task[0]} type="button" onClick={() => toggleTask(index)} data-complete={completed[index]}><span className={styles.taskCheck}>{completed[index] ? <IconCheck s={12} /> : null}</span><div><strong>{task[0]}</strong><small>{task[1]}</small></div><em>{task[2]}</em></button>)}</div>
       </section>
     </div>
@@ -394,8 +395,8 @@ function GoogleView() {
       <ViewHeader eyebrow="Integrations" title="Google Business Profile" description="Connection controls stay gated until the workspace has valid authorization." />
       <div className={styles.integrationBanner}><IconLock s={16} /><div><strong>Public preview: connection disabled</strong><p>This sample never requests OAuth access, synchronizes reviews, or publishes replies.</p></div></div>
       <div className={styles.integrationGrid}>
-        <section className={styles.panel}><header className={styles.panelHeader}><div><span>Connection</span><h3>Business Profile</h3></div><em>Not connected</em></header><div className={styles.integrationBody}><span className={styles.integrationMark}>G</span><div><strong>Connect an authorized Google Business Profile</strong><p>Choose a location only after the business owner grants access.</p></div><button type="button" disabled>Connect Google</button></div></section>
-        <section className={styles.panel}><header className={styles.panelHeader}><div><span>Sync controls</span><h3>Review workflow</h3></div></header><div className={styles.settingRows}><div><span>Review synchronization</span><em>Disabled</em></div><div><span>Reply publishing</span><em>Owner approval</em></div><div><span>Last successful sync</span><em>Not available</em></div></div></section>
+        <section className={styles.panel}><header className={styles.panelHeader}><div><span>Connection</span><h3><HeadingText>Business Profile</HeadingText></h3></div><em>Not connected</em></header><div className={styles.integrationBody}><span className={styles.integrationMark}>G</span><div><strong>Connect an authorized Google Business Profile</strong><p>Choose a location only after the business owner grants access.</p></div><button type="button" disabled>Connect Google</button></div></section>
+        <section className={styles.panel}><header className={styles.panelHeader}><div><span>Sync controls</span><h3><HeadingText>Review workflow</HeadingText></h3></div></header><div className={styles.settingRows}><div><span>Review synchronization</span><em>Disabled</em></div><div><span>Reply publishing</span><em>Owner approval</em></div><div><span>Last successful sync</span><em>Not available</em></div></div></section>
       </div>
     </div>
   )
@@ -408,8 +409,8 @@ function YouTubeView({ tab, setTab }: { tab: string; setTab: (tab: string) => vo
       <ViewHeader eyebrow="Integrations" title="YouTube Studio" description="A secondary, owner-controlled workflow for video comments and draft replies." action={<span className={styles.disabledStatus}><i /> Publishing off</span>} />
       <div className={styles.youtubeTabs} role="tablist" aria-label="YouTube preview sections">{tabs.map(item => <button type="button" key={item} role="tab" aria-selected={tab === item} onClick={() => setTab(item)}>{item}</button>)}</div>
       <div className={styles.youtubeGrid}>
-        <section className={styles.panel}><header className={styles.panelHeader}><div><span>{tab}</span><h3>{tab === 'Reply queue' ? 'Comments awaiting approval' : 'Channel workspace'}</h3></div></header><div className={styles.videoPlaceholder}><span>▶</span><div><strong>{tab === 'Reply queue' ? '2 reply drafts need review' : 'Connected channel preview'}</strong><p>Unattended publishing remains disabled. Every public action requires explicit approval.</p></div></div></section>
-        <aside className={styles.panel}><header className={styles.panelHeader}><div><span>Safety</span><h3>Publishing controls</h3></div></header><div className={styles.settingRows}><div><span>Automatic replies</span><em>Off</em></div><div><span>Draft generation</span><em>Manual</em></div><div><span>Public preview access</span><em>Read only</em></div></div></aside>
+        <section className={styles.panel}><header className={styles.panelHeader}><div><span>{tab}</span><h3><HeadingText>{tab === 'Reply queue' ? 'Comments awaiting approval' : 'Channel workspace'}</HeadingText></h3></div></header><div className={styles.videoPlaceholder}><span>▶</span><div><strong>{tab === 'Reply queue' ? '2 reply drafts need review' : 'Connected channel preview'}</strong><p>Unattended publishing remains disabled. Every public action requires explicit approval.</p></div></div></section>
+        <aside className={styles.panel}><header className={styles.panelHeader}><div><span>Safety</span><h3><HeadingText>Publishing controls</HeadingText></h3></div></header><div className={styles.settingRows}><div><span>Automatic replies</span><em>Off</em></div><div><span>Draft generation</span><em>Manual</em></div><div><span>Public preview access</span><em>Read only</em></div></div></aside>
       </div>
     </div>
   )
@@ -464,7 +465,7 @@ function AssistantPanel({ view, onClose, onNavigate }: { view: PreviewView; onCl
       <header><div><strong>Ask Replova</strong><span>Guided workspace actions</span></div><button type="button" onClick={onClose} aria-label="Close Ask Replova">×</button></header>
       <div className={styles.assistantBody}>
         <section className={styles.assistantContext}><div><span>Current context</span><strong>{VIEW_LABELS[view]}</strong></div><p>Synthetic workspace</p></section>
-        <section className={styles.assistantSuggestions}><div><h3>How can I help?</h3><p>Choose an action grounded in the sample records available in this preview.</p></div><nav aria-label="Ask Replova suggestions">{suggestions.map(([label, target]) => <button type="button" key={label} onClick={() => onNavigate(target)}><span className={styles.suggestionLogo}><ReplovaLogo variant="icon" surface="dark" height={12} decorative /></span><span><strong>{label}</strong><small>Open the relevant safe preview.</small></span><IconArrowRight s={12} /></button>)}</nav></section>
+        <section className={styles.assistantSuggestions}><div><h3><HeadingText accent="I help?">How can</HeadingText></h3><p>Choose an action grounded in the sample records available in this preview.</p></div><nav aria-label="Ask Replova suggestions">{suggestions.map(([label, target]) => <button type="button" key={label} onClick={() => onNavigate(target)}><span className={styles.suggestionLogo}><ReplovaLogo variant="icon" surface="dark" height={12} decorative /></span><span><strong>{label}</strong><small>Open the relevant safe preview.</small></span><IconArrowRight s={12} /></button>)}</nav></section>
       </div>
       <footer><span>Evidence-first actions</span><p>Ask Replova only navigates this synthetic preview. It does not contact customers or publish content.</p></footer>
     </aside>
@@ -530,7 +531,7 @@ export default function InteractiveDashboardPreview({
   function renderView() {
     if (view === 'tap') return <div className={styles.viewPage}>
       <ViewHeader eyebrow="Northstar Auto Care · Riverside · July to September" title="Private visit feedback" description="Two of the twelve submissions mention overnight parking." />
-      <article className={styles.panel}><header className={styles.panelHeader}><h3>After-hours drop-off</h3></header>
+      <article className={styles.panel}><header className={styles.panelHeader}><h3><HeadingText>After-hours drop-off</HeadingText></h3></header>
         <div className={styles.proposalBody}><p>“I found the key box, but I couldn’t tell where to leave my car.”</p><p>“I circled the lot looking for the overnight spaces.”</p>
           <button className={styles.secondaryButton} type="button" onClick={() => navigate('tasks')}>Open the parking Playbook action</button>
         </div>

@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { checked, pilotContext } from '@/lib/pilot/access'
 import { period, filterUrl } from '@/lib/pilot/feedback'
@@ -42,20 +43,18 @@ export default async function PilotOverview() {
         <small>
           {ctx.workspace.name} / {l.name}
         </small>
-        <h1>Overview</h1>
+        <h1><HeadingText>Overview</HeadingText></h1>
         <p>What needs your attention at this location.</p>
       </header>
       <div className="pilot-overview">
         <section>
-          <h2>
-            {alerts.length
+          <h2><HeadingText>{alerts.length
               ? 'Urgent feedback'
               : top
                 ? 'Most mentioned issue'
                 : ready
                   ? 'Your Tap is ready'
-                  : 'Collect your first visit'}
-          </h2>
+                  : 'Collect your first visit'}</HeadingText></h2>
           {alerts.map((a) => {
             const d = new Date(a.created_at).toLocaleDateString('en-CA', {
               timeZone: l.pilot_timezone,
@@ -91,14 +90,14 @@ export default async function PilotOverview() {
           )}
         </section>
         <section>
-          <h2>Last 30 days</h2>
+          <h2><HeadingText accent="30 days">Last</HeadingText></h2>
           <strong className="pilot-number">{data.total}</strong>
           <p>customer submissions</p>
           <Link href="/dashboard/feedback">View feedback</Link>
         </section>
       </div>
       <section>
-        <h2>Playbook activity</h2>
+        <h2><HeadingText>Playbook activity</HeadingText></h2>
         {items.map((b) => (
           <Link key={b.id} className="pilot-list-link" href={'/dashboard/playbooks/' + b.id}>
             <strong>{b.theme}</strong>

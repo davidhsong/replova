@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useState } from 'react'
 
 const stages = [
@@ -96,7 +97,7 @@ export default function CareersFlow() {
               <span>{stage.number}</span>
               <small>{stage.label}</small>
             </div>
-            <h3>{stage.title}</h3>
+            <h3><HeadingText>{stage.title}</HeadingText></h3>
             <p>{stage.description}</p>
             <div className="career-flow-outcome">
               <span>{stage.outcomeLabel}</span>

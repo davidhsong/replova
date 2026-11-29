@@ -28,8 +28,8 @@ export function ResearchProof({ institutions }: { institutions?: ReviewStudy['in
     <section className="research-proof" aria-labelledby="research-proof-title">
       <div className="research-proof-inner">
         <Eyebrow>Research</Eyebrow>
-        <h2 className="research-proof-heading split-heading" id="research-proof-title">
-          {institutions ? 'Published research on customer reviews' : <><span>published research on</span>{' '}<span>customer reviews</span></>}
+        <h2 className={`research-proof-heading split-heading${institutions ? ' split-inline' : ''}`} id="research-proof-title">
+          <span>{institutions ? 'Published research on' : 'published research on'}</span>{' '}<span>customer reviews</span>
         </h2>
         <div className="research-proof-grid">
           {reviewStudies.filter(study => !institutions || institutions.includes(study.institution)).map(study => (

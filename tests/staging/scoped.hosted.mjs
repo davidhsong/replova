@@ -64,10 +64,10 @@ export async function verifyScheduledTap({ origin, env, bypass, activate, arm, c
       if(comment)await form.getByLabel('Comment (optional)').fill(comment)
       const start=Date.now()
       await form.getByRole('button',{name:'Send feedback'}).tap()
-      await form.getByRole('heading',{name:'Thank you.'}).waitFor()
+      await form.getByRole('heading',{name:'Thank you'}).waitFor()
       const receiptMs=Date.now()-start
       await form.reload()
-      assert.ok(await form.getByRole('heading',{name:'Thank you.'}).isVisible())
+      assert.ok(await form.getByRole('heading',{name:'Thank you'}).isVisible())
       return {id,start,receiptMs}
     }
     const comment='The waiting area was tidy and the directions were helpful.'

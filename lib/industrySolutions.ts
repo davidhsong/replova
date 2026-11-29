@@ -2,39 +2,39 @@ import { featuredIndustries } from './marketingNavigation'
 
 export type FeaturedIndustrySlug = typeof featuredIndustries[number][2]
 
-type IndustryHero = { headline: string; lede: string; tabLabel?: string }
+type IndustryHero = { headline: readonly [lead: string, accent: string]; lede: string; tabLabel?: string }
 type IndustryStory = IndustryHero & ({ placement: string; comment: string; action: string } | { gallery: FeaturedIndustrySlug })
 
 export type IndustrySolution = IndustryStory & { slug: string; name: string; icon?: typeof featuredIndustries[number][3] }
 
 const featuredStories: Record<FeaturedIndustrySlug, IndustryHero> = {
   'boba-tea-shops': {
-    headline: 'Use guest feedback to earn repeat orders.',
+    headline: ['Use guest feedback', 'to earn repeat orders'],
     lede: 'Guests can tap their phones on Replova Tap or Replova Dot to share feedback on any part of their visit. Hear which drinks they’d reorder, how the service felt, and what would make their next visit better.',
     tabLabel: 'Tea Brands',
   },
   'hotels-short-stays': {
-    headline: 'Learn what makes guests book again.',
+    headline: ['Learn what makes guests', 'book again'],
     lede: 'A phone tap on Replova Tap or Replova Dot lets guests tell you what made their stay memorable and what fell short. Use their comments to decide where to invest in rooms, service, and amenities.',
   },
   'apartment-communities': {
-    headline: 'Find out what makes residents want to renew.',
+    headline: ['Find out what makes residents', 'want to renew'],
     lede: 'Residents can tap their phones on Replova Tap or Replova Dot to share feedback about daily life in the community. Use their comments to prioritize improvements to amenities, service, and communication before lease renewals.',
   },
   'restaurants-cafes': {
-    headline: 'Find out what brings diners back.',
+    headline: ['Find out what brings', 'diners back'],
     lede: 'A phone tap on Replova Tap or Replova Dot lets diners share feedback on the food, service, or atmosphere. See what guests would order again and which parts of the experience need work.',
   },
   'specialty-retail-stores': {
-    headline: 'See why shoppers buy or walk away.',
+    headline: ['See why shoppers', 'buy or walk away'],
     lede: 'Replova Tap and Replova Dot let shoppers leave feedback with a phone tap, even if they didn’t buy anything. Learn what caught their eye, what was missing, and what would bring them back.',
   },
   'fitness-studios': {
-    headline: 'Learn what makes a membership worth renewing.',
+    headline: ['Learn what makes a membership', 'worth renewing'],
     lede: 'A phone tap on Replova Tap or Replova Dot lets members tell you about any part of the club. Find out which classes, equipment, and services they value before you decide where to invest.',
   },
   'auto-repair-quick-lube': {
-    headline: 'Hear what brings drivers back for service.',
+    headline: ['Hear what brings drivers', 'back for service'],
     lede: 'Drivers can tap their phones on Replova Tap or Replova Dot to tell you how the visit went, from the estimate through key pickup. Learn what built trust and what could make them hesitate to book again.',
     tabLabel: 'Auto Service',
   },
@@ -45,7 +45,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'dental-practices',
     name: 'Dental practices',
-    headline: 'Give patients a reason to book their next visit.',
+    headline: ['Give patients a reason', 'to book their next visit'],
     lede: 'Patients can tap Dot or Tap after an appointment to comment on check-in, comfort or how you explained their care. Use their words to decide what would make coming back easier.',
     placement: 'Reception exit',
     comment: 'I arrived early and waited at the wrong window.',
@@ -54,7 +54,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'med-spas',
     name: 'Med spas',
-    headline: 'Learn what clients want from their next treatment visit.',
+    headline: ['Learn what clients want', 'from their next treatment visit'],
     lede: 'Clients can tap Dot or Tap to share how a consultation, treatment or aftercare conversation felt. Their comments can help you decide what to keep or change before they book again.',
     placement: 'Checkout counter',
     comment: 'I remembered the conversation, but I couldn’t find the take-home sheet.',
@@ -63,7 +63,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'physical-therapy-clinics',
     name: 'Physical therapy clinics',
-    headline: 'Hear what helps patients return for their next session.',
+    headline: ['Hear what helps patients', 'return for their next session'],
     lede: 'Patients can tap Dot or Tap to comment on scheduling, exercise instructions or the time they spent with their therapist. Use that feedback to make follow-up visits easier to arrange.',
     placement: 'Scheduling desk',
     comment: 'I knew to come back on Tuesday but left without the time.',
@@ -72,7 +72,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'wellness-studios',
     name: 'Wellness studios',
-    headline: 'Find out what makes a session worth booking again.',
+    headline: ['Find out what makes a session', 'worth booking again'],
     lede: 'Clients can tap Dot or Tap to share what they noticed in a class, a treatment room or the changing area. Use their feedback when choosing session times and amenities for return visits.',
     placement: 'Studio exit',
     comment: 'I wasn’t sure which lockers were available before my session.',
@@ -81,7 +81,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'home-repair-contractors',
     name: 'Home repair contractors',
-    headline: 'Find out what earns a second repair booking.',
+    headline: ['Find out what earns', 'a second repair booking'],
     lede: 'Homeowners can tap Dot or Tap after a service call to share how the estimate, repair and cleanup went. Use their comments to decide what would earn another booking.',
     placement: 'Service-call closeout',
     comment: 'My arrival window changed twice. I only found out when I called.',
@@ -90,7 +90,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'hvac-contractors',
     name: 'HVAC contractors',
-    headline: 'Hear what makes homeowners schedule seasonal service.',
+    headline: ['Hear what makes homeowners', 'schedule seasonal service'],
     lede: 'Homeowners can tap Dot or Tap to share how a tune-up went, from the arrival window to the filter instructions. Learn what would make it easier to book the next maintenance visit.',
     placement: 'Technician’s handoff card',
     comment: 'I wrote down the filter size but missed when to change it.',
@@ -99,7 +99,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'plumbing-contractors',
     name: 'Plumbing contractors',
-    headline: 'Find out what earns the next plumbing call.',
+    headline: ['Find out what earns', 'the next plumbing call'],
     lede: 'Customers can tap Dot or Tap after a repair to comment on the quote, the work or the walkthrough. Use their feedback to decide how to explain future service and follow-up options.',
     placement: 'Job closeout',
     comment: 'I saw the new valve but wasn’t sure which handle shuts off the water.',
@@ -108,7 +108,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'electrical-contractors',
     name: 'Electrical contractors',
-    headline: 'Learn what builds confidence in the next electrical job.',
+    headline: ['Learn what builds confidence', 'in the next electrical job'],
     lede: 'Customers can tap Dot or Tap to share how clearly your crew explained the scope, the work and the handoff. Their comments can help you decide how to approach the next estimate.',
     placement: 'Job handoff',
     comment: 'The new switch works, but I couldn’t match it to the panel label.',
@@ -117,7 +117,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'roofing-contractors',
     name: 'Roofing contractors',
-    headline: 'Hear what earns a recommendation after a roofing job.',
+    headline: ['Hear what earns a recommendation', 'after a roofing job'],
     lede: 'Homeowners can tap Dot or Tap at the final walkthrough to comment on updates, workmanship or cleanup. Use what they tell you to improve the experience they describe to a neighbor.',
     placement: 'Final walkthrough',
     comment: 'I wasn’t sure when the leftover materials would be picked up.',
@@ -126,7 +126,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'restoration-contractors',
     name: 'Restoration contractors',
-    headline: 'Learn what property owners value during restoration.',
+    headline: ['Learn what property owners value', 'during restoration'],
     lede: 'Property owners can tap Dot or Tap to comment on progress updates, equipment or the next site visit. Use their feedback to decide what would give them confidence to recommend your crew.',
     placement: 'Visit closeout',
     comment: 'The fans were running, but I didn’t know when someone would check them.',
@@ -135,7 +135,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'cleaning-services',
     name: 'Cleaning services',
-    headline: 'See what makes a customer keep a recurring clean.',
+    headline: ['See what makes a customer', 'keep a recurring clean'],
     lede: 'Customers can tap Dot or Tap after a cleaning to mention a detail they appreciated or a room that needed more attention. Use their comments when planning the next visit or recurring service.',
     placement: 'Visit handoff',
     comment: 'I couldn’t tell if the spare room was included this time.',
@@ -144,7 +144,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'landscaping-services',
     name: 'Landscaping services',
-    headline: 'Find out what keeps a landscape service on the calendar.',
+    headline: ['Find out what keeps a landscape service', 'on the calendar'],
     lede: 'Customers can tap Dot or Tap to share what they noticed about the planting, pruning or cleanup. Use those comments to shape the next service visit or seasonal agreement.',
     placement: 'Crew handoff',
     comment: 'The hedge looks good. I wasn’t sure who would collect the clippings.',
@@ -153,7 +153,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'dealer-service-centers',
     name: 'Dealer service centers',
-    headline: 'Learn why drivers choose your service desk again.',
+    headline: ['Learn why drivers choose', 'your service desk again'],
     lede: 'Drivers can tap Dot or Tap to comment on drop-off, progress updates or the handover at collection. Use their feedback to improve the experience before their next scheduled service.',
     placement: 'Cashier counter',
     comment: 'I found the key box, but I couldn’t tell where to park.',
@@ -162,7 +162,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'collision-centers',
     name: 'Collision centers',
-    headline: 'Hear what makes drivers recommend a repair shop.',
+    headline: ['Hear what makes drivers', 'recommend a repair shop'],
     lede: 'Drivers can tap Dot or Tap at collection to comment on repair updates, the finish or the handoff. Learn which parts of the experience shape the recommendation they give someone else.',
     placement: 'Repair pickup',
     comment: 'I didn’t know if the shop was waiting for a part or an approval.',
@@ -171,7 +171,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'tire-centers',
     name: 'Tire centers',
-    headline: 'Find out what earns the next tire service.',
+    headline: ['Find out what earns', 'the next tire service'],
     lede: 'Drivers can tap Dot or Tap to tell you how tire selection, fitting and pickup went. Use their feedback to decide what would make them return for a rotation or replacement.',
     placement: 'Tire counter',
     comment: 'I waited in the appointment line before I saw the walk-in sign.',
@@ -180,7 +180,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'detailing-shops',
     name: 'Detailing shops',
-    headline: 'Learn which details make drivers book again.',
+    headline: ['Learn which details make drivers', 'book again'],
     lede: 'Drivers can tap Dot or Tap after a detail to share what caught their eye and what they expected from the package. Use that feedback to refine the services you offer for their next visit.',
     placement: 'Key return',
     comment: 'The seats looked great. I didn’t know how long they needed to dry.',
@@ -189,7 +189,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'accounting-tax-firms',
     name: 'Accounting and tax firms',
-    headline: 'Hear why clients return next tax season.',
+    headline: ['Hear why clients return', 'next tax season'],
     lede: 'Clients can tap Dot or Tap after a meeting to comment on document collection, explanations or follow-up. Use their feedback to decide how to make the next engagement easier.',
     placement: 'Office reception',
     comment: 'I knew which forms to send but not who would follow up.',
@@ -198,7 +198,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'real-estate-teams',
     name: 'Real estate teams',
-    headline: 'Learn what makes clients want another viewing.',
+    headline: ['Learn what makes clients want', 'another viewing'],
     lede: 'Buyers and sellers can tap Dot or Tap after a meeting or showing to share what helped and what they still need. Use their comments to plan the next appointment.',
     placement: 'Viewing exit',
     comment: 'I liked the place but didn’t know whom to ask about another visit.',
@@ -207,7 +207,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'legal-offices',
     name: 'Legal offices',
-    headline: 'Hear what clients need before a follow-up consultation.',
+    headline: ['Hear what clients need', 'before a follow-up consultation'],
     lede: 'Clients can tap Dot or Tap to comment on scheduling, reception or how you explained the next step. Use feedback about the office experience to make future appointments easier to book.',
     placement: 'Reception desk',
     comment: 'I wasn’t sure whether to call reception or wait for an email.',
@@ -216,7 +216,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'consulting-firms',
     name: 'Consulting firms',
-    headline: 'Find out what clients want from a follow-up engagement.',
+    headline: ['Find out what clients want', 'from a follow-up engagement'],
     lede: 'Clients can tap Dot or Tap after a workshop to say which discussions helped and where they need more detail. Use their comments to shape the scope of your next proposal.',
     placement: 'Workshop exit',
     comment: 'We agreed on a summary but didn’t name who would send it.',
@@ -225,7 +225,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'financial-advisors',
     name: 'Financial advisors',
-    headline: 'Learn what makes the next review meeting worthwhile.',
+    headline: ['Learn what makes', 'the next review meeting worthwhile'],
     lede: 'Clients can tap Dot or Tap after an appointment to comment on the meeting format, preparation or follow-up. Use their feedback to plan a review they want to attend.',
     placement: 'Office exit',
     comment: 'I booked the follow-up but didn’t know which documents to bring.',
@@ -234,7 +234,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'entertainment-venues',
     name: 'Entertainment venues',
-    headline: 'Find out what makes a night worth booking again.',
+    headline: ['Find out what makes a night', 'worth booking again'],
     lede: 'Guests can tap Dot or Tap to comment on entry, seating, concessions or the show. Use their feedback when deciding which parts of the venue experience to improve for the next event.',
     placement: 'Venue exit',
     comment: 'My ticket had a section number, but the first corridor had no signs.',
@@ -243,7 +243,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'education-centers',
     name: 'Education centers',
-    headline: 'Hear what families value before they enroll again.',
+    headline: ['Hear what families value', 'before they enroll again'],
     lede: 'Families can tap Dot or Tap to share how a class, classroom arrival or pickup went. Their comments can guide decisions about schedules and programs for the next term.',
     placement: 'Student pickup',
     comment: 'I looked on both floors for the evening class.',
@@ -252,7 +252,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'pet-services',
     name: 'Pet services',
-    headline: 'Learn why pet owners rebook a visit.',
+    headline: ['Learn why pet owners', 'rebook a visit'],
     lede: 'Pet owners can tap Dot or Tap at pickup to share what they appreciated about the care, updates or collection. Use their comments to shape the experience for the next booking.',
     placement: 'Pickup desk',
     comment: 'I waited at the grooming door before I saw the pickup bell.',
@@ -261,7 +261,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'personal-care-studios',
     name: 'Personal care studios',
-    headline: 'Find out what makes clients book their next appointment.',
+    headline: ['Find out what makes clients', 'book their next appointment'],
     lede: 'Clients can tap Dot or Tap to tell you about the consultation, service or time spent in the studio. Learn what they would return for and what they would like to change.',
     placement: 'Salon checkout',
     comment: 'I checked in but didn’t know whether to sit down or go straight through.',
@@ -270,7 +270,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'local-attractions',
     name: 'Local attractions',
-    headline: 'Hear what visitors would come back to see.',
+    headline: ['Hear what visitors would', 'come back to see'],
     lede: 'Visitors can tap Dot or Tap to share a favorite exhibit, a missed turn or an idea for a future visit. Use their comments when choosing improvements and programming.',
     placement: 'Visitor exit',
     comment: 'The map showed the picnic area, but I missed the turn.',
@@ -279,7 +279,7 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'multi-location-operators',
     name: 'Multi-location operators',
-    headline: 'See what brings customers back to each location.',
+    headline: ['See what brings customers', 'back to each location'],
     lede: 'Customers can tap Dot or Tap to share what they liked, needed or missed during a visit. Read feedback in each location’s inbox to decide where to invest for repeat business.',
     placement: 'Location reception',
     comment: 'I reached the building on time, but the entrance I tried was locked.',

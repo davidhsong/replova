@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -41,7 +42,7 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
 
           <header className="career-job-header">
             <div className="hero-category">Student internship</div>
-            <h1>{role.title}</h1>
+            <h1><HeadingText>{role.title}</HeadingText></h1>
             <p>{role.summary}</p>
             <div className="career-job-facts" aria-label="Position details">
               <span>Remote</span><span>8-12 weeks</span><span>8-12 hours/week</span><span>Unpaid</span><span>No office days</span>
@@ -65,20 +66,20 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
 
             <div className="career-job-content">
               <section id="who-we-are" className="career-copy-section">
-                <div className="career-section-heading"><span>01 / Company</span><h2>Who we are</h2></div>
+                <div className="career-section-heading"><span>01 / Company</span><h2><HeadingText accent="we are">Who</HeadingText></h2></div>
                 <p className="career-lead">Replova helps businesses learn from private customer feedback at each location.</p>
                 <p>With Tap, customers leave a rating and optional comment. The owner can read what happened and track a change in a Playbook.</p>
                 <p>Replova AI is in development to help teams draft replies to public Google reviews. The work spans product design, software, AI quality, customer research, operations, and the trust required to handle real customer feedback responsibly.</p>
               </section>
 
               <section id="the-role" className="career-copy-section">
-                <div className="career-section-heading"><span>02 / Position</span><h2>The role</h2></div>
+                <div className="career-section-heading"><span>02 / Position</span><h2><HeadingText>The role</HeadingText></h2></div>
                 <p className="career-lead">{role.role}</p>
                 <p>This is a learning-first internship. You will work alongside a founder or project mentor, receive context before taking on a task, and get regular feedback as you build confidence.</p>
               </section>
 
               <section id="why-join" className="career-copy-section">
-                <div className="career-section-heading"><span>03 / Experience</span><h2>Why you should join</h2></div>
+                <div className="career-section-heading"><span>03 / Experience</span><h2><HeadingText accent="should join">Why you</HeadingText></h2></div>
                 <ul className="career-highlight-list">
                   <li><strong>Learn close to the work</strong><span>See how customer needs become product, research, and operating decisions.</span></li>
                   <li><strong>Build a clear body of evidence</strong><span>Leave with a learning summary and non-confidential work you can discuss in future interviews.</span></li>
@@ -88,17 +89,17 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
               </section>
 
               <section id="what-you-learn" className="career-copy-section">
-                <div className="career-section-heading"><span>04 / Skills</span><h2>What you will learn</h2></div>
+                <div className="career-section-heading"><span>04 / Skills</span><h2><HeadingText accent="will learn">What you</HeadingText></h2></div>
                 <ul className="career-bullet-list">{role.learn.map(item => <li key={item}>{item}</li>)}</ul>
               </section>
 
               <section id="projects" className="career-copy-section">
-                <div className="career-section-heading"><span>05 / Practice</span><h2>Example learning projects</h2></div>
+                <div className="career-section-heading"><span>05 / Practice</span><h2><HeadingText accent="learning projects">Example</HeadingText></h2></div>
                 <ul className="career-bullet-list">{role.projects.map(item => <li key={item}>{item}</li>)}</ul>
               </section>
 
               <section id="requirements" className="career-copy-section">
-                <div className="career-section-heading"><span>06 / Basics</span><h2>Minimum requirements</h2></div>
+                <div className="career-section-heading"><span>06 / Basics</span><h2><HeadingText>Minimum requirements</HeadingText></h2></div>
                 <ul className="career-bullet-list">
                   <li>You are at least 18 and currently enrolled in an educational program.</li>
                   <li><strong>No prior startup or professional experience is required.</strong></li>
@@ -109,7 +110,7 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
               </section>
 
               <section id="program-details" className="career-copy-section">
-                <div className="career-section-heading"><span>07 / Logistics</span><h2>Program details</h2></div>
+                <div className="career-section-heading"><span>07 / Logistics</span><h2><HeadingText>Program details</HeadingText></h2></div>
                 <div className="career-program-grid">
                   <div><span>Location</span><strong>Fully remote</strong></div>
                   <div><span>Office days</span><strong>None required</strong></div>
@@ -126,7 +127,7 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
           <section id="apply" className="career-job-application">
             <div className="career-application-heading">
               <div className="t-eyebrow c-accent">Application</div>
-              <h2>Apply for this internship.</h2>
+              <h2><HeadingText accent="this internship">Apply for</HeadingText></h2>
               <p>We care more about curiosity, careful thinking, and follow-through than a polished resume. This application is specific to the {role.title} position.</p>
             </div>
             <ApplicationForm roleKey={role.key} roleTitle={role.title} roleQuestion={role.applicationQuestion} />

@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { IconAlert, IconCheck, IconLock, IconX } from '@/components/icons'
 
@@ -444,7 +445,7 @@ export default function YouTubeAutoPublishingSettings() {
       <div className="youtube-auto-heading">
         <div>
           <span className="youtube-auto-kicker"><IconLock s={12} /> Publishing controls</span>
-          <h3>Auto-Publishing</h3>
+          <h3><HeadingText>Auto-Publishing</HeadingText></h3>
           <p>Choose which replies may qualify for automatic publishing and keep firm safety limits around them.</p>
         </div>
         {status && (
@@ -521,7 +522,7 @@ export default function YouTubeAutoPublishingSettings() {
 
       <div className="youtube-policy-section">
         <div className="youtube-policy-heading">
-          <div><span>Category rules</span><h4>Decide what happens after classification</h4></div>
+          <div><span>Category rules</span><h4><HeadingText accent="after classification">Decide what happens</HeadingText></h4></div>
           <p>Sensitive, uncertain, or unverified comments may still require manual review under the platform safety policy.</p>
         </div>
         <div className="youtube-category-rules">
@@ -681,7 +682,7 @@ export default function YouTubeAutoPublishingSettings() {
         }}>
           <section ref={consentDialogRef} className="youtube-consent-dialog" role="dialog" aria-modal="true" aria-labelledby="youtube-consent-title" aria-describedby="youtube-consent-description">
             <div className="youtube-consent-dialog-head">
-              <div><span>Explicit authorization</span><h3 id="youtube-consent-title">Allow public YouTube replies</h3></div>
+              <div><span>Explicit authorization</span><h3 id="youtube-consent-title"><HeadingText accent="public YouTube replies">Allow</HeadingText></h3></div>
               <button type="button" className="youtube-dialog-close" aria-label="Close consent dialog" onClick={() => setConsentOpen(false)} disabled={modeSaving}><IconX s={16} /></button>
             </div>
             <p id="youtube-consent-description">Replova is asking for permission to publish replies publicly on your connected YouTube channel when your saved rules consider a comment eligible.</p>

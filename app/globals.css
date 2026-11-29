@@ -1362,8 +1362,8 @@ textarea.field { padding: 10px 12px; height: auto; min-height: 80px; resize: ver
   font-weight: var(--home-display-weight);
   text-wrap: balance;
 }
-.lp-hero-centered > h1 span { display: block; }
-.lp-hero-centered > h1 span:last-child { color: #56524a; }
+.homepage .lp-hero-centered > h1 > span { display: block; }
+.homepage .lp-hero-centered > h1 > span:last-child { color: #56524a; }
 .lp-hero-centered > p {
   max-width: 520px;
   margin: 18px auto 0;
@@ -1439,7 +1439,7 @@ textarea.field { padding: 10px 12px; height: auto; min-height: 80px; resize: ver
 .story-review, .story-reply { width: 86%; padding: 14px 15px; background: rgba(255,255,255,.94); }
 .story-review { margin-left: auto; transform: translateY(6px) rotate(1deg); }
 .story-reply { position: relative; z-index: 2; margin-top: 12px; transform: rotate(-1deg); }
-.story-visual span, .story-visual small { color: #66616d; font-size: 8px; font-weight: 700; letter-spacing: .07em; }
+.story-chart span, .story-review span, .story-reply span, .story-visual small { color: #66616d; font-size: 8px; font-weight: 700; letter-spacing: .07em; }
 .story-visual p { margin: 8px 0 0; color: #202020; font-size: 10px; line-height: 1.5; }
 .story-chart {
   height: auto;
@@ -1680,7 +1680,7 @@ textarea.field { padding: 10px 12px; height: auto; min-height: 80px; resize: ver
 .subpage-hero-actions { display: flex; gap: 12px; margin-top: 28px; }
 .page-rule-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line-md); }
 .page-rule-heading h2 { margin: 0; font-size: 24px; letter-spacing: -.03em; }
-.page-rule-heading span { color: var(--t3); font-size: 11px; }
+.page-rule-heading > span { color: var(--t3); font-size: 11px; }
 
 .career-flow-shell { margin: 30px 0 96px; }
 .career-flow-stage { height: 580px; position: relative; overflow: hidden; border-bottom: 1px solid var(--line-md); }
@@ -1734,7 +1734,7 @@ textarea.field { padding: 10px 12px; height: auto; min-height: 80px; resize: ver
 .role-list { margin: 24px 0 92px; border-top: 1px solid var(--line-md); }
 .role-link { min-height: 88px; display: grid; grid-template-columns: 1fr 180px 24px; gap: 24px; align-items: center; border-bottom: 1px solid var(--line-md); color: var(--t1); }
 .role-link strong { font-size: 17px; }
-.role-link span { color: var(--t3); font-size: 11px; }
+.role-link > span { color: var(--t3); font-size: 11px; }
 .role-link svg { color: var(--t3); }
 .career-role-page { max-width: 1160px; padding-top: 42px; }
 .career-job-posting { max-width: 1000px; margin: 0 auto; }
@@ -1759,7 +1759,7 @@ textarea.field { padding: 10px 12px; height: auto; min-height: 80px; resize: ver
 .career-copy-section { margin: 0; padding: 50px 0 54px; border-bottom: 1px solid var(--line-md); background: transparent; scroll-margin-top: 88px; }
 .career-copy-section:first-child { border-top: 1px solid var(--line-md); }
 .career-section-heading { margin-bottom: 24px; }
-.career-section-heading span { display: block; margin-bottom: 8px; color: var(--accent); font: 650 9px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
+.career-section-heading > span { display: block; margin-bottom: 8px; color: var(--accent); font: 650 9px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
 .career-copy-section h2 { margin: 0; color: var(--t1); font-size: 28px; line-height: 1.05; letter-spacing: -.04em; font-weight: 650; }
 .career-copy-section p { max-width: 62ch; margin: 0 0 15px; color: var(--t2); font-size: 14px; line-height: 1.78; text-wrap: pretty; }
 .career-copy-section p:last-child { margin-bottom: 0; }
@@ -1950,7 +1950,7 @@ textarea.field { padding: 10px 12px; height: auto; min-height: 80px; resize: ver
   .subpage-hero { padding-bottom: 54px; }
   .subpage-hero h1 { font-size: 48px; }
   .role-link { grid-template-columns: 1fr 22px; padding: 18px 0; }
-  .role-link span { grid-row: 2; }
+  .role-link > span { grid-row: 2; }
   .role-link svg { grid-column: 2; grid-row: 1 / 3; }
   .career-role-page { padding-top: 34px; }
   .career-back-link { margin-bottom: 28px; }

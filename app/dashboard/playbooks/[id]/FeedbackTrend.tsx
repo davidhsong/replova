@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 type Trend = {
   baselineStart: string
   baselineEnd: string
@@ -45,13 +46,13 @@ export default function FeedbackTrend({
     }).format(new Date(at))
   return (
     <section aria-label="Playbook follow-up">
-      <h2>Action record</h2>
+      <h2><HeadingText>Action record</HeadingText></h2>
       <p>
         {trend.completedAt
           ? `The owner task was marked complete on ${format(trend.completedAt)}.`
           : action}
       </p>
-      <h2>Customer feedback</h2>
+      <h2><HeadingText>Customer feedback</HeadingText></h2>
       <strong>{labels[trend.status]}</strong>
       <p>
         {trend.completedAt ? 'Since the owner task was completed' : 'Since this Playbook opened'},{' '}

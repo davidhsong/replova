@@ -1,3 +1,5 @@
+import { ClosingDemo } from '@/components/marketing/ClosingDemo'
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { DemoCta } from '@/components/marketing/IndustryBooking'
@@ -122,23 +124,17 @@ export default function Home() {
           <div className="lp-inner security-card">
             <div className="section-intro"><Eyebrow>Security by design</Eyebrow><h2 className="split-heading split-stacked"><span>Your customer feedback</span>{' '}<span>stays protected</span></h2><p>Customers can send a rating from their phone. Your team signs in to read it.</p></div>
             <div className="security-grid">
-              <article><span className="security-icon security-icon-stroke"><SessionAccessIcon /></span><strong>Session-based access</strong><p>Passwordless sign-in and server-side authorization checks.</p></article>
-              <article><span className="security-icon security-icon-brand"><GoogleIcon /></span><strong>Optional Google connection</strong><p>Connect a Business Profile separately if you use Google review tools.</p></article>
-              <article><span className="security-icon security-icon-brand"><OpenAIIcon /></span><strong>Non-persistent AI requests</strong><p>Replova asks OpenAI not to store generated response payloads.</p></article>
-              <article><span className="security-icon security-icon-stroke"><DataControlIcon /></span><strong>Location-specific inboxes</strong><p>Each placard routes visits to its own location.</p></article>
+              <article><span className="security-icon security-icon-stroke"><SessionAccessIcon /></span><strong><HeadingText>Session-based access</HeadingText></strong><p>Passwordless sign-in and server-side authorization checks.</p></article>
+              <article><span className="security-icon security-icon-brand"><GoogleIcon /></span><strong><HeadingText>Optional Google connection</HeadingText></strong><p>Connect a Business Profile separately if you use Google review tools.</p></article>
+              <article><span className="security-icon security-icon-brand"><OpenAIIcon /></span><strong><HeadingText>Non-persistent AI requests</HeadingText></strong><p>Replova asks OpenAI not to store generated response payloads.</p></article>
+              <article><span className="security-icon security-icon-stroke"><DataControlIcon /></span><strong><HeadingText>Location-specific inboxes</HeadingText></strong><p>Each placard routes visits to its own location.</p></article>
             </div>
           </div>
         </section>
 
         <HomeFaq />
 
-        <section className="final-cta">
-          <header className="section-intro">
-            <Eyebrow>Demo</Eyebrow>
-            <h2 className="split-heading split-inline"><span>See Replova</span>{' '}<span>in action</span></h2>
-            <DemoCta />
-          </header>
-        </section>
+        <ClosingDemo />
       </main>
       <MarketingFooter tapHome />
     </div>

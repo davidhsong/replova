@@ -506,7 +506,7 @@
   border-bottom: 1px solid #e4e6ea;
 }
 
-.bookingHeader span {
+.bookingHeader > div > span {
   color: #777d86;
   font-size: 10px;
   font-weight: 650;

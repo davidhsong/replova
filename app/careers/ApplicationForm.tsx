@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { ChangeEvent, DragEvent, FormEvent, useRef, useState } from 'react'
 import { PROGRAM_OPTIONS, SCHOOL_OPTIONS } from './educationOptions'
 
@@ -73,7 +74,7 @@ export default function ApplicationForm({ roleKey, roleTitle, roleQuestion }: Ap
         </div>
         <div className="form-section-heading form-field-full">
           <span>01</span>
-          <div><strong>Contact details</strong><small>How we can reach you.</small></div>
+          <div><strong><HeadingText>Contact details</HeadingText></strong><small>How we can reach you.</small></div>
         </div>
         <div className="form-field"><label htmlFor="firstName">First name *</label><input id="firstName" name="firstName" required maxLength={80} autoComplete="given-name" /></div>
         <div className="form-field"><label htmlFor="lastName">Last name *</label><input id="lastName" name="lastName" required maxLength={80} autoComplete="family-name" /></div>
@@ -81,7 +82,7 @@ export default function ApplicationForm({ roleKey, roleTitle, roleQuestion }: Ap
         <div className="form-field"><label htmlFor="profileUrl">LinkedIn, portfolio, or GitHub URL</label><input id="profileUrl" name="profileUrl" type="url" placeholder="https://" maxLength={500} /></div>
         <div className="form-section-heading form-field-full">
           <span>02</span>
-          <div><strong>Education & availability</strong><small>Start typing to see suggestions, or enter your own answer.</small></div>
+          <div><strong><HeadingText>Education & availability</HeadingText></strong><small>Start typing to see suggestions, or enter your own answer.</small></div>
         </div>
         <div className="form-field">
           <label htmlFor="school">School or educational program *</label>
@@ -102,7 +103,7 @@ export default function ApplicationForm({ roleKey, roleTitle, roleQuestion }: Ap
         <div className="form-field"><label htmlFor="availability">Weekly availability *</label><input id="availability" name="availability" placeholder="e.g. 10 hours" required maxLength={80} /></div>
         <div className="form-section-heading form-field-full">
           <span>03</span>
-          <div><strong>About you</strong><small>A few thoughtful answers are more useful than polished language.</small></div>
+          <div><strong><HeadingText>About you</HeadingText></strong><small>A few thoughtful answers are more useful than polished language.</small></div>
         </div>
         <fieldset className="form-choice-group form-field-full">
           <legend>Do you require visa or work sponsorship? *</legend>
@@ -114,7 +115,7 @@ export default function ApplicationForm({ roleKey, roleTitle, roleQuestion }: Ap
         <div className="form-field form-field-full"><label htmlFor="learningGoal">What do you hope to learn during this internship? *</label><textarea id="learningGoal" name="learningGoal" required minLength={20} maxLength={1500} /></div>
         <div className="form-section-heading form-field-full">
           <span>04</span>
-          <div><strong>Resume & consent</strong><small>Resume upload is optional.</small></div>
+          <div><strong><HeadingText>Resume & consent</HeadingText></strong><small>Resume upload is optional.</small></div>
         </div>
         <div className="form-field form-field-full">
           <span className="form-label">Resume (optional)</span>

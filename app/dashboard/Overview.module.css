@@ -99,7 +99,7 @@
   border-bottom: 1px solid var(--line-md);
 }
 
-.sectionHeader span { color: var(--t4); font: 650 9px var(--font-mono); letter-spacing: .07em; text-transform: uppercase; }
+.sectionHeader > div > span { color: var(--t4); font: 650 9px var(--font-mono); letter-spacing: .07em; text-transform: uppercase; }
 .sectionHeader h2 { margin: 5px 0 0; color: var(--t1); font-size: 15px; font-weight: 650; letter-spacing: -.02em; }
 .sectionHeader small { color: var(--t4); font: 500 9px var(--font-mono); }
 .reviewContent { padding: 12px; }

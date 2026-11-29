@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { checked, type pilotContext } from '@/lib/pilot/access'
 import { filterUrl } from '@/lib/pilot/feedback'
@@ -125,9 +126,7 @@ export default async function EvidencePlan({
       ]
       return (
         <article className="pilot-row" key={e.id}>
-          <h3>
-            {e.rating} / 5 {e.urgent && ' · Urgent'}
-          </h3>
+          <h3><HeadingText accent={`/ 5${e.urgent ? ' · Urgent' : ''}`}>{String(e.rating)}</HeadingText></h3>
           {e.details.map((t, i) => (
             <div key={i}>
               <strong>{t.name}</strong>
@@ -172,7 +171,7 @@ export default async function EvidencePlan({
         <small>
           {snap.location} · {b.is_test ? 'Test Playbook' : 'Tap Playbook'}
         </small>
-        <h1>{b.theme}</h1>
+        <h1><HeadingText>{b.theme}</HeadingText></h1>
         <p>
           {snap.evidence.length} supporting {snap.evidence.length === 1 ? 'visit' : 'visits'} at
           creation{b.added_evidence.length > 0 && ' · ' + b.added_evidence.length + ' added'}
@@ -184,7 +183,7 @@ export default async function EvidencePlan({
       <FeedbackTrend trend={trend} zone={snap.timezone} action={action} preview={b.is_test} />
       {notice && <p role="status">{notice}</p>}
       <section>
-        <h2>Supporting visits</h2>
+        <h2><HeadingText>Supporting visits</HeadingText></h2>
         <p>
           Customers reported{' '}
           {Array.from(
@@ -234,7 +233,7 @@ export default async function EvidencePlan({
         </details>
       </section>
       <section>
-        <h2>{s.route === 'facilities' ? 'Service simulation' : 'Owner action'}</h2>
+        <h2><HeadingText>{s.route === 'facilities' ? 'Service simulation' : 'Owner action'}</HeadingText></h2>
         {log.map((entry) => (
           <details key={entry.revision} className="evidence-decision">
             <summary>View details · {entry.detail.status}</summary>
@@ -265,9 +264,7 @@ export default async function EvidencePlan({
                   </p>
                   {(entry.detail.stage === 'selection' ? s.decisions : s.quotes)?.map((q) => (
                     <article className="pilot-row" key={q.id}>
-                      <h3>
-                        {q.name} · {money(q.totalCents)}
-                      </h3>
+                      <h3><HeadingText accent={`· ${money(q.totalCents)}`}>{q.name}</HeadingText></h3>
                       <p>Simulation · Written quote · {q.scope}</p>
                       <p>
                         Available {q.available} · {q.exclusions}

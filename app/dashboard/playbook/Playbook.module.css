@@ -777,7 +777,7 @@
   display: grid;
   gap: 3px;
 }
-.drawer > header span {
+.drawer > header > div > span {
   color: var(--faint);
   font-size: 9px;
   font-weight: 700;

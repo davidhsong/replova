@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -182,7 +183,7 @@ export default async function BillingPage() {
           {' › '}
           <span>Billing</span>
         </div>
-        <h1 className="t-h1" style={{ marginBottom: 4 }}>Billing</h1>
+        <h1 className="t-h1" style={{ marginBottom: 4 }}><HeadingText>Billing</HeadingText></h1>
         <p className="t-sm c-t3">{restaurant?.name ?? workspace.name}</p>
       </div>
 
@@ -196,9 +197,7 @@ export default async function BillingPage() {
           <div>
             <div className="t-eyebrow" style={{ marginBottom: 8 }}>Current plan</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 4 }}>
-              <h2>
-                {meta.label}
-              </h2>
+              <h2><HeadingText>{meta.label}</HeadingText></h2>
               {accessActive ? (
                 showingTrial
                   ? <span className="pill pill-accent">Free trial</span>
@@ -279,7 +278,7 @@ export default async function BillingPage() {
 
         {/* Plan ladder */}
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18, gap: 12 }}>
-          <h3>Change plan</h3>
+          <h3><HeadingText>Change plan</HeadingText></h3>
           <span className="t-xs c-t3">Stripe will prorate any change</span>
         </div>
 

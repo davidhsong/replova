@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
@@ -100,7 +101,7 @@ function VideoCard({ video, index }: { video: Video; index: number }) {
         <Thumbnail src={video.thumbnailUrl} title={video.title} />
         <div className="youtube-studio-video-copy">
           <div className="youtube-studio-video-title-row">
-            <h2>{video.title}</h2>
+            <h2><HeadingText>{video.title}</HeadingText></h2>
             {video.privacyStatus && video.privacyStatus !== 'public' && <span>{video.privacyStatus}</span>}
           </div>
           <p>{formatDate(video.publishedAt)}</p>
@@ -150,7 +151,7 @@ function PlaylistGrid({ playlists, allVideoCount }: { playlists: Playlist[]; all
     <div className="youtube-studio-playlist-grid">
       <Link href="/dashboard/youtube/videos" className="youtube-studio-playlist-card is-all-videos">
         <div className="youtube-studio-all-videos-art" aria-hidden="true"><span /><span /><span /></div>
-        <div><h2>All Videos</h2><p>{allVideoCount} indexed upload{allVideoCount === 1 ? '' : 's'}, including videos with no synced comments.</p></div>
+        <div><h2><HeadingText>All Videos</HeadingText></h2><p>{allVideoCount} indexed upload{allVideoCount === 1 ? '' : 's'}, including videos with no synced comments.</p></div>
       </Link>
       {playlists.map(playlist => (
         <Link
@@ -160,7 +161,7 @@ function PlaylistGrid({ playlists, allVideoCount }: { playlists: Playlist[]; all
         >
           <Thumbnail src={playlist.thumbnailUrl} title={playlist.title} kind="playlist" />
           <div>
-            <h2>{playlist.title}</h2>
+            <h2><HeadingText>{playlist.title}</HeadingText></h2>
             <p>
               {playlist.ownedVideoCount} owned video{playlist.ownedVideoCount === 1 ? '' : 's'} in playlist order
               {playlist.itemCount !== playlist.ownedVideoCount ? ` · ${playlist.itemCount} total items` : ''}
@@ -265,7 +266,7 @@ export default function YouTubeStudioClient({ mode, playlistId }: Props) {
     return (
       <div className="youtube-studio-blocked">
         <span className="t-eyebrow">YouTube content</span>
-        <h1>Connect your channel to continue</h1>
+        <h1><HeadingText accent="to continue">Connect your channel</HeadingText></h1>
         <p>{error ?? 'Authorize the YouTube channel you want to manage from Replova.'}</p>
         <div>
           <Link href="/dashboard/settings#youtube" className="btn btn-primary">Open YouTube Settings</Link>
@@ -291,7 +292,7 @@ export default function YouTubeStudioClient({ mode, playlistId }: Props) {
       <header className="page-header product-page-header youtube-studio-page-header">
         <div>
           <div className="t-eyebrow">YouTube / {mode === 'playlist' ? 'Playlists' : title}</div>
-          <h1>{title}</h1>
+          <h1><HeadingText>{title}</HeadingText></h1>
           <p>{description}</p>
         </div>
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => refresh()} disabled={syncing}>
@@ -346,12 +347,12 @@ export default function YouTubeStudioClient({ mode, playlistId }: Props) {
               </div>
             </section>
             <section className="youtube-studio-section-heading">
-              <div><span>Recent uploads</span><h2>Move from a video to its conversations</h2></div>
+              <div><span>Recent uploads</span><h2><HeadingText accent="to its conversations">Move from a video</HeadingText></h2></div>
               <Link href="/dashboard/youtube/videos">View all videos</Link>
             </section>
             <VideoGrid videos={data.videos.slice(0, 6)} />
             <section className="youtube-studio-section-heading">
-              <div><span>Content groups</span><h2>Playlists</h2></div>
+              <div><span>Content groups</span><h2><HeadingText>Playlists</HeadingText></h2></div>
               <Link href="/dashboard/youtube/playlists">View all playlists</Link>
             </section>
             <PlaylistGrid playlists={data.playlists.slice(0, 4)} allVideoCount={data.allVideoCount} />

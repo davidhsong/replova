@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useState, useEffect, useRef } from 'react'
 import { getSupabaseBrowser } from '@/lib/supabase'
 import { IconUpload, IconSend, IconRefresh } from '@/components/icons'
@@ -165,7 +166,7 @@ export default function ReviewRequestsPage() {
           {' › '}
           <span>Review requests</span>
         </div>
-        <h1 className="t-h1" style={{ marginBottom: 4 }}>Review requests</h1>
+        <h1 className="t-h1" style={{ marginBottom: 4 }}><HeadingText>Review requests</HeadingText></h1>
         <p className="t-sm c-t3">Email recent customers and ask them to leave a Google review.</p>
       </div>
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import { demoDataset, demoProducts, isDemoProduct, type DemoProduct } from '@/lib/homeDemo'
@@ -38,16 +39,16 @@ function ProductOverview({ product }: { product: DemoProduct }) {
   const average = rows.reduce((sum, row) => sum + row.rating, 0) / rows.length
   return <>
     <div className="demo-bar">Demo workspace / Replova {product}</div>
-    <div className="demo-body"><small>{sample.source}</small><h2>{sample.title}</h2>
+    <div className="demo-body"><small>{sample.source}</small><h2><HeadingText>{sample.title}</HeadingText></h2>
       <p className={styles.description}>{sample.description}</p>
       <div className="demo-metrics">
         <div><small>Responses</small><b>{rows.length}</b></div>
         <div><small>Avg. rating</small><b>{average.toFixed(1)} <em>/ 5</em></b></div>
         <div><small>Themes</small><b>{themes.length}</b></div>
       </div>
-      <h3>Feedback themes</h3>
+      <h3><HeadingText>Feedback themes</HeadingText></h3>
       <div className={styles.themes}>{themes.map(theme => <span key={theme}>{theme} · {rows.filter(row => row.theme === theme).length}</span>)}</div>
-      <h3>Recent feedback</h3>
+      <h3><HeadingText>Recent feedback</HeadingText></h3>
       {rows.map(row => <div className="demo-line" key={row.comment}><b>{row.rating}/5</b>{row.comment}</div>)}
     </div>
   </>
@@ -84,7 +85,7 @@ export function FeedbackDashboard() {
     }}>
     {signedOut ? <div className={styles.signedOut}>
       <ReplovaLogo variant="icon" height={30} decorative />
-      <h2>Demo session ended</h2>
+      <h2><HeadingText>Demo session ended</HeadingText></h2>
       <button type="button" onClick={() => { select(preferred); setSignedOut(false) }}>Restart demo</button>
     </div> : <>
       <aside className={`demo-rail ${styles.sidebar}`}>
@@ -97,7 +98,7 @@ export function FeedbackDashboard() {
         </div>
       </aside>
       <div id="demo-work" className={`demo-work ${styles.work}`}>
-        {settings ? <div className={styles.settings}><h2>Demo settings</h2>
+        {settings ? <div className={styles.settings}><h2><HeadingText>Demo settings</HeadingText></h2>
           <ProductPicker label="Starting product" value={preferred} onSelect={name => {
             setPreference(name)
             try { localStorage.setItem(preferenceKey, name) } catch { /* The preference still applies to this demo. */ }

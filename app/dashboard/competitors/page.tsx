@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { IconRefresh, IconSearch, IconTrash } from '@/components/icons'
 
@@ -189,13 +190,13 @@ export default function CompetitorsPage() {
       <>
         <header className="page-header product-page-header">
           <div className="t-eyebrow">Workspace / Competitors</div>
-          <h1>Competitors</h1>
+          <h1><HeadingText>Competitors</HeadingText></h1>
           <p>Compare your Google rating with nearby businesses.</p>
         </header>
         <div className="page-body competitor-page-simple">
           <section className="simple-upgrade-block">
             <span>Growth feature</span>
-            <h2>See how your reputation compares.</h2>
+            <h2><HeadingText accent="your reputation compares">See how</HeadingText></h2>
             <p>Competitor tracking is available on Growth and Agency plans.</p>
             <a href="/dashboard/billing" className="btn btn-primary">View plans</a>
           </section>
@@ -208,7 +209,7 @@ export default function CompetitorsPage() {
     <>
       <header className="page-header product-page-header">
         <div className="t-eyebrow">Workspace / Competitors</div>
-        <h1>Competitors</h1>
+        <h1><HeadingText>Competitors</HeadingText></h1>
         <p>{loading ? 'Loading…' : `${competitors.length} of ${limit} businesses tracked`}</p>
       </header>
 
@@ -281,7 +282,7 @@ export default function CompetitorsPage() {
           </div>
         ) : !loading ? (
           <div className="simple-empty-state">
-            <h2>No competitors yet</h2>
+            <h2><HeadingText>No competitors yet</HeadingText></h2>
             <p>Search above to add a nearby business.</p>
           </div>
         ) : (

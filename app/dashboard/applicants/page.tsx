@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import ApplicantsClient from './ApplicantsClient'
@@ -32,7 +33,7 @@ export default async function ApplicantsPage() {
           <span aria-hidden="true">›</span>
           <span>Applicants</span>
         </div>
-        <h1 className="t-h1">Applicant pipeline</h1>
+        <h1 className="t-h1"><HeadingText>Applicant pipeline</HeadingText></h1>
         <p className="t-sm c-t3">Review every website application, record decisions, and keep the hiring process in one place.</p>
       </div>
       <div className="page-body applicant-page-body">

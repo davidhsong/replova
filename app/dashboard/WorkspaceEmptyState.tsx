@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import AutoDismissBanner from './AutoDismissBanner'
 
@@ -17,7 +18,7 @@ export default function WorkspaceEmptyState({
             {' / '}
             <span>Reviews</span>
           </div>
-          <h1 className="t-h1">{workspaceName}</h1>
+          <h1 className="t-h1"><HeadingText>{workspaceName}</HeadingText></h1>
           <p className="t-sm c-t3">No locations connected</p>
         </div>
         <span className="workspace-empty-status"><span aria-hidden="true" />Setup ready</span>
@@ -33,7 +34,7 @@ export default function WorkspaceEmptyState({
         <section className="workspace-empty-hero" aria-labelledby="workspace-empty-title">
           <div className="workspace-empty-copy">
             <p className="t-eyebrow">Review center</p>
-            <h2 id="workspace-empty-title">Bring your Google reviews into one place.</h2>
+            <h2 id="workspace-empty-title"><HeadingText accent="into one place">Bring your Google reviews</HeadingText></h2>
             <p>
               Your workspace is active without a public listing. When you are ready, add a
               location or continue directly into the guided Google Business Profile setup.

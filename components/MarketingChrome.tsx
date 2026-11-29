@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import { productLinks, industryLinks } from '@/lib/marketingNavigation'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -142,7 +143,7 @@ export function MarketingFooter({ tapHome = false, industry }: { tapHome?: boole
         </div>
         {footerGroups.map(group => (
           <div className="lp-footer-group" key={group.title}>
-            <strong>{group.title}</strong>
+            <strong><HeadingText>{group.title}</HeadingText></strong>
             {group.links.map(([label, href]) => href === '/demo' ? <DemoCta key={label} industry={industry} /> : <Link key={label} href={tapHome && href.startsWith('/#') ? href.slice(1) : href}>{label}</Link>)}
           </div>
         ))}

@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
@@ -148,7 +149,7 @@ export default async function DashboardPage({
       <header className={styles.header}>
         <div>
           <div className={styles.eyebrow}><span>Workspace</span><span aria-hidden="true">›</span><span>Review center</span></div>
-          <h1>{restaurant.name}</h1>
+          <h1><HeadingText>{restaurant.name}</HeadingText></h1>
           <p>Review operations · Auto-syncs every 6 hours</p>
         </div>
         <div className={styles.monitoring}><span aria-hidden="true" />Monitoring</div>
@@ -211,7 +212,7 @@ export default async function DashboardPage({
             <header className={styles.sectionHeader}>
               <div>
                 <span>Review inbox</span>
-                <h2>Customer feedback and replies</h2>
+                <h2><HeadingText accent="and replies">Customer feedback</HeadingText></h2>
               </div>
               <small>Latest {reviews.length} records</small>
             </header>
@@ -233,7 +234,7 @@ export default async function DashboardPage({
             <header className={styles.sectionHeader}>
               <div>
                 <span>Operations</span>
-                <h2 id="queue-health-title">Queue health</h2>
+                <h2 id="queue-health-title"><HeadingText>Queue health</HeadingText></h2>
               </div>
             </header>
             <div className={styles.rateBlock}>

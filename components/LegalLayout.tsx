@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import type { ReactNode } from 'react'
 import { MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
 
@@ -25,7 +26,7 @@ export default function LegalLayout({ page, title, kicker, sections }: Props) {
       <main id="main-content" className="legal-page-main">
         <header className="legal-page-header">
           <div className="hero-category">{kicker}</div>
-          <h1>{title}</h1>
+          <h1><HeadingText>{title}</HeadingText></h1>
         </header>
 
         <nav className="legal-tabs" aria-label="Policy pages">
@@ -41,7 +42,7 @@ export default function LegalLayout({ page, title, kicker, sections }: Props) {
             <section key={section.heading} className="legal-section">
               <div className="legal-section-index">§{(index + 1).toString().padStart(2, '0')}</div>
               <div>
-                <h2>{section.heading}</h2>
+                <h2><HeadingText>{section.heading}</HeadingText></h2>
                 <div className="legal-section-content">{section.content}</div>
               </div>
             </section>

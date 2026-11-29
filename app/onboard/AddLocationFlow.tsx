@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
@@ -81,9 +82,7 @@ export default function AddLocationFlow({ connectAfterAdd }: { connectAfterAdd: 
 
       <section className="location-onboarding-content" aria-labelledby="location-title">
         <p className="t-eyebrow">Optional setup</p>
-        <h1 id="location-title">
-          {connectAfterAdd ? 'Choose the location to connect' : 'Add a business location'}
-        </h1>
+        <h1 id="location-title"><HeadingText>{connectAfterAdd ? 'Choose the location to connect' : 'Add a business location'}</HeadingText></h1>
         <p>
           Search Google Places for the location you manage. Adding it does not connect Google
           or publish anything; authorization remains a separate step.
@@ -127,7 +126,7 @@ export default function AddLocationFlow({ connectAfterAdd }: { connectAfterAdd: 
           <div className="location-confirmation">
             <div>
               <p className="t-eyebrow">Confirm location</p>
-              <h2>{result.name}</h2>
+              <h2><HeadingText>{result.name}</HeadingText></h2>
               <p>{result.address}</p>
             </div>
             {error && <p className="account-onboarding-error" role="alert">{error}</p>}

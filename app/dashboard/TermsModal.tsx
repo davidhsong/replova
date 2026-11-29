@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useState } from 'react'
 import type { Plan } from '@/lib/planLimits'
 
@@ -102,9 +103,7 @@ export default function TermsModal({ plan, trialEndDate }: Props) {
                 <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
               </svg>
             </div>
-            <h2 id="terms-modal-title" style={{ fontSize: 18, fontWeight: 800, color: 'var(--t1)', letterSpacing: '-0.025em', marginBottom: 6 }}>
-              Welcome to Replova {meta.label}
-            </h2>
+            <h2 id="terms-modal-title" style={{ fontSize: 18, fontWeight: 800, color: 'var(--t1)', letterSpacing: '-0.025em', marginBottom: 6 }}><HeadingText accent={meta.label}>Welcome to Replova</HeadingText></h2>
             <p style={{ fontSize: 13, color: 'var(--t3)', lineHeight: 1.6 }}>
               Your 30-day free trial starts now.{' '}
               <span style={{ color: 'var(--t2)', fontWeight: 500 }}>No charge until {trialEndDate}.</span>

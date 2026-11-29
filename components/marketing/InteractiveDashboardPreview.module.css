@@ -398,7 +398,7 @@
 .panel { min-width: 0; overflow: hidden; border: 1px solid var(--preview-line); border-radius: 8px; background: var(--preview-surface); }
 .panelHeader { min-height: 50px; padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--preview-line); }
 .panelHeader > div { min-width: 0; }
-.panelHeader span { color: var(--preview-faint); font: 650 7.5px/1 var(--font-mono); letter-spacing: .065em; text-transform: uppercase; }
+.panelHeader > div > span { color: var(--preview-faint); font: 650 7.5px/1 var(--font-mono); letter-spacing: .065em; text-transform: uppercase; }
 .panelHeader h3 { margin: 4px 0 0; color: var(--preview-text); font-size: 12px; font-weight: 650; letter-spacing: -.018em; }
 .panelHeader small { color: var(--preview-faint); font-size: 8px; }
 .panelHeader em { padding: 4px 6px; border: 1px solid #e6d8b7; border-radius: 5px; background: #fff9e9; color: #8b671c; font-size: 7.5px; font-style: normal; font-weight: 650; }
@@ -517,7 +517,7 @@
 .procedureList button > span { color: #9b9b96; font-size: 7px; }
 .documentReader { max-width: 640px; width: 100%; margin: 0 auto; padding: 24px 30px; background: var(--preview-surface); }
 .documentReader > header { padding-bottom: 18px; display: flex; justify-content: space-between; gap: 20px; border-bottom: 1px solid #e4e4e1; }
-.documentReader header span, .documentReader section > span, .documentReader footer > span { color: #8b8b85; font: 650 7px var(--font-mono); letter-spacing: .07em; text-transform: uppercase; }
+.documentReader header > div > span, .documentReader section > span, .documentReader footer > span { color: #8b8b85; font: 650 7px var(--font-mono); letter-spacing: .07em; text-transform: uppercase; }
 .documentReader h3 { margin: 8px 0 5px; font-size: 23px; line-height: 1; letter-spacing: -.04em; }
 .documentReader header p { margin: 0; color: #93938e; font-size: 7.5px; }
 .documentReader header button { width: 27px; height: 27px; border: 1px solid #deded9; border-radius: 5px; background: #fff; cursor: pointer; }

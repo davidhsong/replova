@@ -1,4 +1,5 @@
 'use client'
+import { HeadingText } from '@/components/HeadingText'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { flowCounts, flowLabels, flowParent, type FlowKey, type LeafCounts } from '@/lib/pilot/flow'
 import styles from './FeedbackFlow.module.css'
@@ -208,7 +209,7 @@ export default function FeedbackFlow({ leaves, base }: { leaves: LeafCounts; bas
   }
   return (
     <section id="feedback-flow" ref={card} className={styles.card} aria-labelledby="flow-title">
-      <h2 id="flow-title">Feedback flow</h2>
+      <h2 id="flow-title"><HeadingText>Feedback flow</HeadingText></h2>
       {counts.total ? (
         <>
           <p>Follow each submission from arrival to outcome. Select a count to see its visits.</p>

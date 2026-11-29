@@ -21,9 +21,7 @@ export default function NotFound() {
       <main id="main-content" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
         <div className="fade-up" style={{ textAlign: 'center', maxWidth: 400 }}>
           <p className="t-mono c-t2" style={{ fontSize: 13, marginBottom: 8 }}>Error 404</p>
-          <h1 className="t-serif" style={{ marginBottom: 14 }}>
-            We couldn&apos;t find<br />that page.
-          </h1>
+          <h1 className="t-serif" style={{ marginBottom: 14 }}><span className="heading-text">We couldn&apos;t find<br /><span className="heading-accent">that page</span></span></h1>
           <p className="t-sm c-t2" style={{ marginBottom: 28 }}>
             The page you&apos;re looking for doesn&apos;t exist or has moved.
           </p>

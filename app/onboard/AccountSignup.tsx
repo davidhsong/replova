@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -58,7 +59,7 @@ export default function AccountSignup() {
       <div className="account-onboarding-grid">
         <section className="account-onboarding-intro" aria-labelledby="signup-title">
           <p className="t-eyebrow">Create your Replova account</p>
-          <h1 id="signup-title">Create your business workspace.</h1>
+          <h1 id="signup-title"><HeadingText accent="your business workspace">Create</HeadingText></h1>
           <p className="account-onboarding-lead">
             Start with your email and business name. You can set up Tap without a Google listing.
           </p>
@@ -73,7 +74,7 @@ export default function AccountSignup() {
           {state === 'sent' ? (
             <div className="account-onboarding-success" aria-live="polite">
               <p className="t-eyebrow">Verification sent</p>
-              <h2>Check your inbox</h2>
+              <h2><HeadingText accent="your inbox">Check</HeadingText></h2>
               <p>
                 We sent a secure link to <strong>{email.trim().toLowerCase()}</strong>.
                 Open the newest message to continue and name your workspace.
@@ -90,7 +91,7 @@ export default function AccountSignup() {
             <form onSubmit={handleSubmit}>
               <div className="account-onboarding-form-heading">
                 <p className="t-eyebrow">Step 1 of 2</p>
-                <h2>Create your account</h2>
+                <h2><HeadingText accent="your account">Create</HeadingText></h2>
                 <p>We will email you a one-time verification link. No password required.</p>
               </div>
               <div className="account-onboarding-field">

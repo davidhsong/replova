@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import FeedbackFlow from '@/components/dashboard/FeedbackFlow'
 import { flowKey, flowLabels, flowParent } from '@/lib/pilot/flow'
 import Link from 'next/link'
@@ -56,7 +57,7 @@ export default async function FeedbackContent({
         <small>
           {demo && 'Demo workspace · '}{l.name} · {l.pilot_timezone}
         </small>
-        <h1>{q.test === '1' ? 'Test feedback' : 'Feedback'}</h1>
+        <h1><HeadingText>{q.test === '1' ? 'Test feedback' : 'Feedback'}</HeadingText></h1>
         <p>
           {q.test === '1'
             ? 'These submissions are excluded from location metrics.'
@@ -119,7 +120,7 @@ export default async function FeedbackContent({
       </form>
       <FeedbackFlow leaves={data.leaves} base={url(query, { flow: undefined, page: undefined })} />
       <section>
-        <h2>Ranked issues</h2>
+        <h2><HeadingText>Ranked issues</HeadingText></h2>
         <p>
           {data.total} submissions in this period. Each visit counts once per issue and may mention
           several issues.
@@ -146,7 +147,7 @@ export default async function FeedbackContent({
         {group && flowParent[group] && (
           <small>{flowLabels[flowParent[group]!] + ' → ' + flowLabels[group]}</small>
         )}
-        <h2>{group ? flowLabels[group] : label || 'Feedback inbox'}</h2>
+        <h2><HeadingText>{group ? flowLabels[group] : label || 'Feedback inbox'}</HeadingText></h2>
         <p>
           {data.matches} matching submissions · {start} to {end} · {l.name}
         </p>
@@ -197,9 +198,7 @@ export default async function FeedbackContent({
               {new Date(r.created_at).toLocaleString('en-US', { timeZone: l.pilot_timezone })} · Tap
               placard ? {r.placement || 'Location placard'}
             </small>
-            <h3>
-              {r.rating} / 5 {r.urgent ? ' · Urgent' : ''}
-            </h3>
+            <h3><HeadingText accent={`/ 5${r.urgent ? ' · Urgent' : ''}`}>{String(r.rating)}</HeadingText></h3>
             <p>{r.comment || 'Rating only'}</p>
             <small>
               {r.analysis_status === 'ready'

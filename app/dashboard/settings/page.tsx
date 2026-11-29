@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -455,7 +456,7 @@ export default function SettingsPage() {
     <>
       <header className="page-header product-page-header">
         <div className="t-eyebrow">Workspace / Settings</div>
-        <h1>Settings</h1>
+        <h1><HeadingText>Settings</HeadingText></h1>
         <p>Connect your primary Google Business Profile integration and manage optional channels.</p>
       </header>
 
@@ -467,7 +468,7 @@ export default function SettingsPage() {
           <div className="simple-section-heading">
             <div>
               <span>02</span>
-              <h2>YouTube</h2>
+              <h2><HeadingText>YouTube</HeadingText></h2>
               <p>Secondary integration for developer testing and optional channel comment management.</p>
             </div>
           </div>
@@ -659,7 +660,7 @@ export default function SettingsPage() {
           <div className="simple-section-heading">
             <div>
               <span>03</span>
-              <h2>Reply automation</h2>
+              <h2><HeadingText>Reply automation</HeadingText></h2>
               <p>Keep replies manual, or automatically send safe high-rating responses.</p>
             </div>
           </div>
@@ -701,7 +702,7 @@ export default function SettingsPage() {
           <div className="simple-section-heading">
             <div>
               <span>{hasRestaurant === false ? '03' : '04'}</span>
-              <h2>Account</h2>
+              <h2><HeadingText>Account</HeadingText></h2>
               <p>{email || 'Signed-in account'}</p>
             </div>
             <button type="button" className="btn btn-quiet btn-sm" onClick={signOut}><IconSignOut s={13} /> Sign out</button>

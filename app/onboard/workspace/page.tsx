@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -37,7 +38,7 @@ export default async function WorkspaceOnboardingPage() {
       <div className="workspace-onboarding-grid">
         <section className="workspace-onboarding-copy" aria-labelledby="workspace-title">
           <p className="t-eyebrow">Email verified</p>
-          <h1 id="workspace-title">Name your business workspace</h1>
+          <h1 id="workspace-title"><HeadingText accent="your business workspace">Name</HeadingText></h1>
           <p>
             Use the business name you recognize across your locations. You’ll choose a location when you review its feedback or open a Playbook.
           </p>
@@ -51,7 +52,7 @@ export default async function WorkspaceOnboardingPage() {
             <>
               <div className="account-onboarding-form-heading">
                 <p className="t-eyebrow">Step 2 of 2</p>
-                <h2>Business workspace</h2>
+                <h2><HeadingText>Business workspace</HeadingText></h2>
                 <p>No address or public listing is required.</p>
               </div>
               <WorkspaceSetupForm />
@@ -59,7 +60,7 @@ export default async function WorkspaceOnboardingPage() {
           ) : (
             <div className="account-onboarding-success">
               <p className="t-eyebrow">Verification required</p>
-              <h2>Open your email link first</h2>
+              <h2><HeadingText accent="email link first">Open your</HeadingText></h2>
               <p>This session is not verified. Request a fresh link and try again.</p>
               <Link href="/onboard" className="btn btn-primary">Return to signup</Link>
             </div>

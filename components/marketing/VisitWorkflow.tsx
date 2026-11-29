@@ -1,3 +1,4 @@
+import { HeadingText } from '@/components/HeadingText'
 import Image from 'next/image'
 import dot from '@/app/products/replova-dot/replova-dot.png'
 import tap from '@/app/products/replova-tap/replova-tap.png'
@@ -28,7 +29,7 @@ export function VisitWorkflow() {
       <li><SampleForm /></li>
       <li className={styles.analysis}>
         <small>Replova AI</small>
-        <h3>Feedback themes</h3>
+        <h3><HeadingText>Feedback themes</HeadingText></h3>
         <p>Group similar comments to see what customers value and what needs attention.</p>
       </li>
       <li><IllustrativeChart /></li>
