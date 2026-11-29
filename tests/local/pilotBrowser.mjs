@@ -59,7 +59,6 @@ export async function rehearse({ origin, cron, session, service, client }) {
       .getByRole('link', { name: 'Preview and test form' })
       .getAttribute('href')
     assert.ok(link)
-    await client.query('insert into tap_analysis_locations(location_id) select location_id from tap_placards where id=$1', [link.split('?')[0].split('/').pop()])
     await font(page, 'button')
     console.log(
       'Desktop workspace created a location, generated a QR and opened its test destination',

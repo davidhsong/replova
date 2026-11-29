@@ -1,7 +1,7 @@
 import { HeadingText } from '@/components/HeadingText'
 import PlacementReport from '@/components/dashboard/PlacementReport'
 import FeedbackFlow from '@/components/dashboard/FeedbackFlow'
-import { flowKey, flowLabels, flowParent } from '@/lib/pilot/flow'
+import { flowKey, flowLabels, flowParent, reportedThemes } from '@/lib/pilot/flow'
 import Link from 'next/link'
 import { getPlanLimits, type Plan } from '@/lib/planLimits'
 import { checked } from '@/lib/pilot/access'
@@ -27,7 +27,7 @@ export default async function FeedbackContent({
     admin.from('tap_placards').select('id,placement,device_name').eq('location_id', l.id).order('created_at'),
     admin
       .from('tap_analysis_locations')
-      .select('enabled_from,remaining_claims')
+      .select('enabled,enabled_from,remaining_claims')
       .eq('location_id', l.id)
       .maybeSingle(),
     demo || q.test === '1' ? null : placementData(admin,l,q),
@@ -38,7 +38,8 @@ export default async function FeedbackContent({
   }
   const scope = checked(activation)
   const scheduled = (createdAt: string) =>
-    scope && scope.remaining_claims !== 0 && Date.parse(createdAt) >= Date.parse(scope.enabled_from)
+    scope?.enabled && scope.remaining_claims !== 0 && Date.parse(createdAt) >= Date.parse(scope.enabled_from)
+  const themeSummary = reportedThemes(data.ranked.length, data.leaves, !!scope?.enabled, scope?.remaining_claims === 0)
   const issueUrl = (theme: string) =>
     url(
       { ...q, location: l.id, start, end },
@@ -142,12 +143,12 @@ export default async function FeedbackContent({
             <meter aria-label={theme} value={n} max={data.total} />
           </Link>
         ))}
+        {!scope?.enabled && !demo && <p>Analysis is off. <Link href="/dashboard/settings#feedback">Manage feedback settings</Link></p>}
         {!data.ranked.length && (
           <p>
             {data.total
-              ? 'Themes appear after comments have been analyzed.'
-              : 'No submissions match these filters.'}{' '}
-            <Link href="/dashboard/tap">Set up your Tap</Link>
+              ? themeSummary === 0 ? 'No issue themes were identified.' : themeSummary === 'Analysis is off' ? 'Comments are saved for this location.' : themeSummary
+              : 'No submissions match these filters.'}
           </p>
         )}
       </section>
@@ -217,6 +218,7 @@ export default async function FeedbackContent({
                   ]
                     .filter(Boolean)
                     .join(' · ')
+                : !scope?.enabled ? 'Saved · analysis is off'
                 : r.analysis_status === 'working' &&
                     scope &&
                     Date.parse(r.created_at) >= Date.parse(scope.enabled_from)

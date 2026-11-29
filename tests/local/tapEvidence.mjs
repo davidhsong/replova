@@ -62,7 +62,7 @@ export async function evidenceRehearsal({
       "insert into tap_placards(location_id,placement) values($1,'Welcome counter') returning id",
       [l.id],
     )
-    await sql('insert into tap_analysis_locations(location_id,remaining_claims) values($1,8)', [
+    await sql('update tap_analysis_locations set remaining_claims=8 where location_id=$1', [
       l.id,
     ])
     const site = { id: l.id, placard: p.id, visits: [] }

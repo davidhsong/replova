@@ -1,15 +1,16 @@
 'use client'
 
 import { HeadingText } from '@/components/HeadingText'
-import { useState } from 'react'
-import { renameWorkspace } from './workspaceAction'
+import { useState, useTransition } from 'react'
+import { renameWorkspace, setFeedbackAnalysis } from './workspaceAction'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { IconSignOut } from '@/components/icons'
 import GoogleBusinessWorkspaceSettings from '@/components/settings/GoogleBusinessWorkspaceSettings'
 import { getSupabaseBrowser } from '@/lib/supabase'
 
-function Toggle({ on, onChange, disabled = false }: {
+function Toggle({ on, onChange, disabled = false, label }: {
+  label: string
   on: boolean
   onChange: (value: boolean) => void
   disabled?: boolean
@@ -19,6 +20,7 @@ function Toggle({ on, onChange, disabled = false }: {
       type="button"
       className="simple-toggle"
       role="switch"
+      aria-label={label}
       aria-checked={on}
       disabled={disabled}
       data-on={on}
@@ -30,13 +32,15 @@ function Toggle({ on, onChange, disabled = false }: {
 }
 
 type ReplySettings = {auto_reply_enabled: boolean; auto_reply_delay_hours: number}
-type SettingsProps = {email:string; workspaceName:string; integrations:boolean; provider:boolean; initial:ReplySettings | null}
+type SettingsProps = {email:string; workspaceName:string; integrations:boolean; provider:boolean; initial:ReplySettings | null; feedback: { id: string; name: string; enabled: boolean; exhausted: boolean } | null}
 
-export default function SettingsControls({ email, workspaceName, integrations, provider, initial }: SettingsProps) {
+export default function SettingsControls({ email, workspaceName, integrations, provider, initial, feedback }: SettingsProps) {
   const router = useRouter()
   const [savingSettings, setSavingSettings] = useState(false)
   const [settingsResult, setSettingsResult] = useState<{ ok: boolean; message: string } | null>(null)
   const [replySettings, setReplySettings] = useState(initial ?? {auto_reply_enabled:false,auto_reply_delay_hours:2})
+  const [savingAnalysis, startAnalysisUpdate] = useTransition()
+  const [analysisMessage, setAnalysisMessage] = useState('')
 
   async function saveReplySettings() {
     setSavingSettings(true)
@@ -92,6 +96,29 @@ export default function SettingsControls({ email, workspaceName, integrations, p
         {provider && <Link href="/dashboard/settings/providers" className="btn btn-quiet">Provider integrations</Link>}
         {integrations && <GoogleBusinessWorkspaceSettings />}
 
+        <section id="feedback" className="simple-settings-section">
+          <h2>Feedback</h2>
+          {feedback ? <>
+            <div className="simple-setting-row">
+              <div><strong>Automatically analyze written feedback</strong>
+                <span>{feedback.name} · {feedback.enabled ? 'On' : 'Off'}. Turning this on processes eligible saved comments and new feedback.</span>
+              </div>
+              <Toggle label="Automatically analyze written feedback" on={feedback.enabled} disabled={savingAnalysis}
+                onChange={enabled => startAnalysisUpdate(async () => {
+                  setAnalysisMessage('')
+                  try {
+                    await setFeedbackAnalysis(feedback.id, enabled)
+                    setAnalysisMessage('Feedback setting saved.')
+                  } catch {
+                    setAnalysisMessage('Could not save this setting. Refresh and try again.')
+                  }
+                })} />
+            </div>
+            {feedback.enabled && feedback.exhausted && <p>The analysis allowance for this location has been reached.</p>}
+            <span role="status">{savingAnalysis ? 'Saving…' : analysisMessage}</span>
+          </> : <p>Add or select an active workspace location to manage automatic analysis.</p>}
+        </section>
+
         {initial !== null && <section className="simple-settings-section">
           <div className="simple-section-heading">
             <div>
@@ -105,6 +132,7 @@ export default function SettingsControls({ email, workspaceName, integrations, p
               <div className="simple-setting-row">
                 <div><strong>Auto-reply</strong><span>Only positive 4- and 5-star reviews.</span></div>
                 <Toggle
+                  label="Auto-reply"
                   on={replySettings.auto_reply_enabled}
                   onChange={value => setReplySettings(current => ({ ...current, auto_reply_enabled: value }))}
                   disabled={savingSettings}

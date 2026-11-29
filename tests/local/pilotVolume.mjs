@@ -118,9 +118,10 @@ export async function benchmark({ origin, cron, client }) {
     assert.equal(r.status, 200)
     return r.json()
   }
+  await sql('update tap_analysis_locations set enabled=false')
   await open(hot.placard)
   await tick()
-  await sql('insert into tap_analysis_locations(location_id) values($1)', [hot.location])
+  await sql('update tap_analysis_locations set enabled=true,enabled_from=now() where location_id=$1', [hot.location])
   if (process.argv.includes('--excluded-backlog')) {
     // Make all historical visits outside the one enabled site due before the new arrival.
     const changed = await client.query("update tap_feedback set analysis_status='failed', attempts=1,next_attempt=created_at where location_id<>$1", [hot.location])
@@ -138,7 +139,7 @@ export async function benchmark({ origin, cron, client }) {
       claimMs:plan['QUERY PLAN'][0]['Execution Time'], firstTickMs:Math.round(now()-start) }))
     return
   }
-  await sql('insert into tap_analysis_locations(location_id) values($1)', [quiet.location])
+  await sql('update tap_analysis_locations set enabled=true,enabled_from=now() where location_id=$1', [quiet.location])
   if (process.argv.includes('--stream')) {
     const arrivals = []
     for (let minute = 0; minute < 2; minute++) {

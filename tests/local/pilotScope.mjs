@@ -13,13 +13,14 @@ export async function scopedAnalysis({ origin, cron, client, session, scopedCall
     return { id:loc.id, url:origin+'/t/'+placard.id }
   }
   const a1 = await site(a,'A1'), a2 = await site(a,'A2'), b1 = await site({id:wb.id,account_id:b.id},'B1')
+  await sql('update tap_analysis_locations set enabled=false where location_id=any($1)', [[a1.id,a2.id,b1.id]])
   const tick = async () => {
     const response = await fetch(origin+'/api/cron/pilot',{headers:{Authorization:'Bearer '+cron}})
     assert.equal(response.status,200)
     return (await response.json()).claimed
   }
-  const activate = () => sql('insert into tap_analysis_locations(location_id,remaining_claims) values($1,2)',[a1.id])
-  const pause = () => sql('delete from tap_analysis_locations where location_id=$1',[a1.id])
+  const activate = () => sql('update tap_analysis_locations set enabled=true,enabled_from=now(),remaining_claims=2 where location_id=$1',[a1.id])
+  const pause = () => sql('update tap_analysis_locations set enabled=false where location_id=$1',[a1.id])
   const browser = await chromium.launch()
   try {
     const phone = await browser.newContext({javaScriptEnabled:false,viewport:{width:360,height:640}})
@@ -61,7 +62,7 @@ export async function scopedAnalysis({ origin, cron, client, session, scopedCall
     await sql('select tap_retry_analysis($1,$2)',[a1.id,id])
     assert.equal(await tick(),1)
     assert.deepEqual(scopedCalls,[written,written])
-    assert.equal((await sql('select remaining_claims from tap_analysis_locations'))[0].remaining_claims,0)
+    assert.equal((await sql('select remaining_claims from tap_analysis_locations where location_id=$1',[a1.id]))[0].remaining_claims,0)
     const [ready] = await sql('select analysis_status,attempts,sentiment from tap_feedback where id=$1',[control])
     assert.deepEqual(ready,{analysis_status:'ready',attempts:0,sentiment:null})
     assert.equal((await sql('select attempts from tap_feedback where id=$1',[old]))[0].attempts,0)

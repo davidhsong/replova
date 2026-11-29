@@ -12,6 +12,14 @@ export const flowLabels = {
 export type FlowKey = keyof typeof flowLabels
 type Leaf = Exclude<FlowKey, 'total' | 'written' | 'issue'>
 export type LeafCounts = Partial<Record<Leaf, number>>
+export function reportedThemes(count: number, leaves: LeafCounts, enabled: boolean, exhausted: boolean) {
+  if (count) return count
+  if (!enabled) return 'Analysis is off'
+  if (leaves.pending) return 'Analysis pending'
+  if (leaves.unavailable) return exhausted ? 'Analysis allowance reached' : 'Analysis unavailable'
+  if (!leaves.clear && !leaves.urgent && !leaves.other) return 'No written feedback'
+  return 0
+}
 export function flowKey(value?: string): FlowKey | null {
   return value && Object.hasOwn(flowLabels, value) ? (value as FlowKey) : null
 }

@@ -3,6 +3,7 @@ import layout from '@/components/dashboard/shell/Overview.module.css'
 import Link from 'next/link'
 import { checked, pilotContext } from '@/lib/pilot/access'
 import { rankPlacements } from '@/lib/pilot/placements'
+import { reportedThemes } from '@/lib/pilot/flow'
 import { period, filterUrl, placementData } from '@/lib/pilot/feedback'
 import { statusText, type Book } from '@/lib/pilot/workflow'
 import { Setup } from './PilotSetup'
@@ -10,7 +11,7 @@ export default async function PilotOverview() {
   const ctx = await pilotContext()
   const l = ctx.location
   if (!l) return <Setup name={ctx.workspace.name} />
-  const [{ data, start, end }, books, urgent, placards, contributions] = await Promise.all([
+  const [{ data, start, end }, books, urgent, placards, contributions, scope] = await Promise.all([
     period(ctx, {}),
     ctx.admin
       .from('issue_playbooks')
@@ -35,7 +36,9 @@ export default async function PilotOverview() {
       .is('revoked_at', null)
       .limit(1),
     placementData(ctx.admin,l,{}),
+    ctx.admin.from('tap_analysis_locations').select('enabled,remaining_claims').eq('location_id',l.id).maybeSingle(),
   ])
+  const analysis = checked(scope)
   const items = checked(books) ?? [],
     alerts = checked(urgent) ?? [],
     top = data.ranked[0],
@@ -92,10 +95,11 @@ export default async function PilotOverview() {
         </section>
         <MetricTable rows={[
           ['Customer submissions', data.total],
-          ['Reported themes', data.ranked.length],
+          ['Reported themes', reportedThemes(data.ranked.length, data.leaves, !!analysis?.enabled, analysis?.remaining_claims === 0)],
           ['Recent ratings shown', data.rows.length],
         ]} />
       </div>
+      {!analysis?.enabled && <Link href="/dashboard/settings#feedback">Analysis is off · Manage feedback settings</Link>}
       <section className={layout.list}>
         <h2 className={layout.sectionTitle}>Playbook activity</h2>
         {items.map((b) => (
