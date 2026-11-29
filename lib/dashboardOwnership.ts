@@ -1,4 +1,4 @@
-﻿import 'server-only'
+import 'server-only'
 import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -16,11 +16,22 @@ export const dashboardOwnership = cache(async () => {
   const account = await getAccountForAuthUser(admin,user)
   if (!account || account.auth_user_id !== user.id) redirect('/onboard/workspace')
   const [owned, sites] = await Promise.all([
-    admin.from('business_workspaces').select('id,name').eq('account_id',account.id).eq('status','active').order('created_at'),
+    admin.from('business_workspaces').select('id,name,status').eq('account_id',account.id).order('created_at'),
     admin.from('restaurants').select('id,name,active,created_at,pilot_timezone,workspace_id').eq('owner_email',account.owner_email).order('created_at'),
   ])
   if (owned.error || sites.error) throw new Error('Unable to load this workspace.')
-  const restaurants=sites.data, workspaces=owned.data
+  const restaurants=sites.data
+  let workspaces=owned.data.filter(row=>row.status === 'active')
+  if (!owned.data.length) {
+    const created = await admin.rpc('provision_replova_account_workspace', {
+      p_auth_user_id:user.id, p_verified_email:user.email, p_workspace_name:'My workspace',
+    })
+    if (created.error) throw new Error('Unable to initialize the workspace.')
+    const verified = await admin.from('business_workspaces').select('id,name,status')
+      .eq('account_id',account.id).eq('status','active').order('created_at')
+    if (verified.error) throw new Error('Unable to load the new workspace.')
+    workspaces = verified.data
+  }
   const activeId=jar.get(ACTIVE_LOCATION_COOKIE)?.value
   const selectedLocation=restaurants.find(s=>s.active && s.id===activeId) ?? restaurants.find(s=>s.active)
   const workspace=workspaces.find(w=>w.id===selectedLocation?.workspace_id) ?? workspaces[0]

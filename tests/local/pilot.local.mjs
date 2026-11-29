@@ -387,7 +387,10 @@ net.Socket.prototype.connect=function(...args){
   }
   if (profile) {
     await profileNavigation({origin,session,client,trips})
-    if(process.argv.includes('--workspace-checks')) await (await import('./workspaceRelease.mjs')).checkWorkspace({origin,session,secondSession,client,modelCalls,scopedCalls})
+    if (process.argv.includes('--workspace-checks')) {
+      await (await import('./workspaceRelease.mjs')).checkWorkspace({origin,session,secondSession,client,modelCalls,scopedCalls})
+      await checkPublicNavigation(origin)
+    }
   }
   else if (usageRun) await verifyUsage({ origin, session, client, modelCalls, cron })
   else if (demoAudit) {

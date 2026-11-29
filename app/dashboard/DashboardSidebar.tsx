@@ -192,9 +192,6 @@ export default function DashboardSidebar({
               <Link href="/dashboard/review-requests">Review requests</Link>
             </>
           )}
-
-
-          <Link href="/dashboard/settings?section=google-business">Integrations</Link>
         </div>}
       </nav>
 
