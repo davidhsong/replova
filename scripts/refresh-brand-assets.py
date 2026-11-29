@@ -69,24 +69,30 @@ def refresh_favicon():
         paint.line((x, 0, x, size - 1), fill=(round(6*t), round(23*t), round(55*t), 255))
     mask = Image.new("L", master.size)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, size-1, size-1), radius=10*scale, fill=255)
+    background = master.copy()
     master.putalpha(mask)
-    arrow = symbol("white").crop(ALPHA.getbbox())
+    source = (BRAND / "logos/logo-icon-dark.svg").read_text()
+    encoded = re.search(r'data:image/png;base64,([^"]+)', source).group(1)
+    arrow = Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGBA")
+    arrow = arrow.crop(arrow.getchannel("A").getbbox())
     arrow.thumbnail((36*scale, 36*scale), Image.Resampling.LANCZOS)
     master.alpha_composite(arrow, ((size-arrow.width)//2, (size-arrow.height)//2))
-    master = master.resize((64, 64), Image.Resampling.LANCZOS)
+    background.alpha_composite(arrow, ((size-arrow.width)//2, (size-arrow.height)//2))
+    for pixels in (48, 192, 512):
+        master.resize((pixels, pixels), Image.Resampling.LANCZOS).save(BRAND / f"icon-{pixels}.png")
+    background.save(BRAND / "icon-maskable-512.png")
+    background.resize((180, 180), Image.Resampling.LANCZOS).save(PUBLIC.parent / "app/apple-icon.png")
     master.save(BRAND / "favicon-master.png")
-    master.save(PUBLIC.parent / "app/favicon.ico", sizes=[(16,16), (32,32), (48,48), (64,64)])
+    master.save(PUBLIC / "favicon.ico", sizes=[(16,16), (32,32), (48,48), (64,64)])
 
 
 def refresh_icons():
-    app = PUBLIC.parent / "app"
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
            f'<rect width="100" height="100" rx="16" fill="{TILE}"/>{image_tag("white", 18, 18, 64)}</svg>')
     (PUBLIC / "replova-mark.svg").write_bytes(svg.encode())
-    for path in [*BRAND.glob("icon-*.png"), app / "apple-icon.png",
-                 BRAND / "social/logo-social.png", BRAND / "social/linkedin-logo.png"]:
+    for path in [BRAND / "social/logo-social.png", BRAND / "social/linkedin-logo.png"]:
         size = Image.open(path).width
-        square(size, 0.54 if "maskable" in path.name else 0.64, TILE).save(path)
+        square(size, 0.64, TILE).save(path)
     refresh_favicon()
     for name, background in [("replova-logo", "white"), ("replova-logo-transparent", (0, 0, 0, 0))]:
         square(1254, 0.61, background, "black").save(PUBLIC / (name + ".png"))

@@ -1,5 +1,8 @@
 import 'server-only'
 
+import { createHash, randomUUID } from 'node:crypto'
+import { getSupabaseAdmin } from './supabase'
+import { calculateCost, notifyBudget } from './apiBudget'
 import OpenAI from 'openai'
 
 export const OPENAI_MODEL = process.env.OPENAI_MODEL?.trim() || 'gpt-6-luna'
@@ -9,7 +12,7 @@ let client: OpenAI | null = null
 export function getOpenAI(): OpenAI {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) throw new Error('OpenAI is not configured')
-  if (!client) client = new OpenAI({ apiKey })
+  if (!client) client = new OpenAI({ apiKey, maxRetries: 0, timeout: 45_000 })
   return client
 }
 
@@ -17,62 +20,120 @@ type JsonSchema = Record<string, unknown>
 export type ModelReceipt = {
   model: string
   requestId: string | null
-  inputTokens: number
-  outputTokens: number
+  inputTokens: number | null
+  outputTokens: number | null
   modelCallMs: number
 }
 
-export async function createStructuredResponse<T>({
-  name,
-  instructions,
-  input,
-  schema,
-  maxOutputTokens,
-  signal,
-  maxRetries,
-  onModelResponse,
-}: {
+// Input ceilings in UTF-8 bytes. No feature exposes tools or a model-driven loop.
+const inputLimits: Record<string, number> = {
+  auto_reply: 12_000, review_reply_variants: 12_000, review_analysis: 34_000,
+  local_feedback: 16_000, demo_feedback_answer: 40_000, weekly_action_items: 40_000,
+  competitor_selection: 80_000, feedback_operations_analysis: 90_000,
+  playbook_improvement_proposals: 170_000, youtube_comment_reply: 45_000,
+  youtube_comment_classification_and_draft: 45_000,
+}
+
+type JobOptions = {
+  scope: string
+  operation?: string
+  rate?: { limit: number; seconds: number }
   name: string
   instructions: string
   input: string
   schema: JsonSchema
   maxOutputTokens: number
   signal?: AbortSignal
-  maxRetries?: number
   onModelResponse?: (receipt: ModelReceipt) => void
-}) {
-  const start = performance.now()
-  const response = await getOpenAI().responses.create({
-    model: OPENAI_MODEL,
-    instructions,
-    input,
-    max_output_tokens: maxOutputTokens,
-    reasoning: { effort: 'low' },
-    store: false,
-    text: {
-      format: {
-        type: 'json_schema',
-        name,
-        strict: true,
-        schema,
-      },
-    },
-  }, { signal, ...(maxRetries !== undefined && { maxRetries }) })
+}
 
-  onModelResponse?.({
-    model: response.model,
-    requestId: response._request_id ?? null,
-    inputTokens: response.usage?.input_tokens ?? 0,
-    outputTokens: response.usage?.output_tokens ?? 0,
-    modelCallMs: Math.round(performance.now() - start),
-  })
-  if (!response.output_text) throw new Error('OpenAI returned an empty response')
-
-  return {
-    data: JSON.parse(response.output_text) as T,
-    model: response.model,
-    requestId: response._request_id,
-    inputTokens: response.usage?.input_tokens ?? 0,
-    outputTokens: response.usage?.output_tokens ?? 0,
+export async function createStructuredResponse<T>(options: JobOptions) {
+  const { name, scope, instructions, input, schema, maxOutputTokens, signal } = options
+  const client = getOpenAI()
+  const payload = {
+    model: OPENAI_MODEL, instructions, input, max_output_tokens: maxOutputTokens,
+    reasoning: { effort: 'low' as const }, store: false,
+    text: { format: { type: 'json_schema' as const, name, strict: true, schema } },
   }
+  const encoded = JSON.stringify(payload)
+  if (!scope || !inputLimits[name] || Buffer.byteLength(input) > inputLimits[name] ||
+    Buffer.byteLength(encoded) > 180_000 || maxOutputTokens > 3000)
+    throw new Error('Invalid model request size or scope')
+  const job = createHash('sha256').update(JSON.stringify([scope, name, encoded])).digest('hex')
+  const admin = getSupabaseAdmin()
+  signal?.throwIfAborted()
+  const lease = randomUUID()
+  const prepared = await admin.rpc('model_prepare', { p_job: job, p_feature: name, p_lease: lease })
+  if (prepared.error) throw new Error('Model job unavailable')
+  const { data: claim, error } = prepared.data === 'prepared_here' ? await admin.rpc('model_claim', {
+    p_job: job, p_lease: lease, p_model: OPENAI_MODEL, p_operation: options.operation ?? name,
+    p_reserve: calculateCost(OPENAI_MODEL, Buffer.byteLength(encoded) + 128, maxOutputTokens),
+    p_limit: options.rate?.limit ?? null, p_window_seconds: options.rate?.seconds ?? null,
+  }) : prepared
+  if (error) throw new Error('Model reservation unavailable')
+  const decode = (text: string, receipt: ModelReceipt) => {
+    options.onModelResponse?.(receipt)
+    let data: T
+    try { data = JSON.parse(text) as T }
+    catch { throw new Error('Model returned invalid JSON') }
+    return { ...receipt, data, jobKey: job }
+  }
+  if (claim !== 'dispatch') {
+    if (claim === 'limit' || claim === 'budget') throw Object.assign(new Error('Model limit reached'), { status: 429 })
+    // Join a concurrent caller using DB reads only. A lost outbound response stays unresolved.
+    const until = Date.now() + 40_000
+    for (;;) {
+      const { data, error } = await admin.from('model_jobs')
+        .select('result,created_at,output_text,api_usage_log(model,request_id,input_tokens,output_tokens,duration_ms)')
+        .eq('job_key', job).single()
+      if (error || !data) throw new Error('Model receipt unavailable')
+      if (data.result === 'complete') {
+        const row = Array.isArray(data.api_usage_log) ? data.api_usage_log[0] : data.api_usage_log
+        return decode(data.output_text, { model: row.model, requestId: row.request_id,
+          inputTokens: row.input_tokens, outputTokens: row.output_tokens, modelCallMs: row.duration_ms })
+      }
+      if (!['unknown', 'prepared'].includes(data.result) || Date.now() - Date.parse(data.created_at) > 50_000)
+        throw new Error('Model job requires review before another attempt')
+      if (Date.now() >= until) throw Object.assign(new Error('Generation is still in progress'), { status: 409 })
+      signal?.throwIfAborted()
+      await new Promise(resolve => setTimeout(resolve, 600))
+    }
+  }
+  const start = performance.now()
+  let requestId: string | null = null
+  let model = OPENAI_MODEL
+  let inputTokens: number | null = null
+  let outputTokens: number | null = null
+  let output: string | null = null
+  let result = 'uncertain'
+  let failure: Error | undefined
+  try {
+    const response = await client.responses.create(payload, { signal, maxRetries: 0 })
+    requestId = response._request_id ?? null
+    model = response.model ?? OPENAI_MODEL
+    inputTokens = response.usage?.input_tokens ?? null
+    outputTokens = response.usage?.output_tokens ?? null
+    output = response.output_text
+    result = response.status === 'completed' && output ? 'complete' : 'incomplete'
+  } catch (err) {
+    const status = err instanceof OpenAI.APIError ? err.status : undefined
+    requestId = err instanceof OpenAI.APIError ? err.requestID ?? null : null
+    if (status && [400,401,403,404,422,429].includes(status)) result = 'rejected'
+    if (status === 429) result = 'rate_limited'
+    failure = Object.assign(new Error('Model request failed'), { status, request_id: requestId })
+  }
+  const modelCallMs = Math.round(performance.now()-start)
+  const finish = () => admin.rpc('model_finish', {
+    p_job: job, p_lease: lease, p_result: result, p_text: output, p_request: requestId, p_model: model,
+    p_input: inputTokens, p_output: outputTokens, p_ms: modelCallMs,
+    p_cost: inputTokens === null || outputTokens === null ? null : calculateCost(model,inputTokens,outputTokens),
+  })
+  // Retry only the idempotent receipt write. Never call the model to recover a save failure.
+  let saved = await finish()
+  if (saved.error) saved = await finish()
+  if (saved.error) throw new Error('Model receipt pending reconciliation')
+  await notifyBudget(saved.data).catch(() => console.error('Model budget notification failed'))
+  if (failure) throw failure
+  if (result !== 'complete' || !output) throw new Error('Model returned an incomplete response')
+  return decode(output, { model, requestId, inputTokens, outputTokens, modelCallMs })
 }

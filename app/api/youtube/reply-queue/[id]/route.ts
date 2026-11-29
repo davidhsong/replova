@@ -224,6 +224,7 @@ export async function PATCH(
 
     if (previousDraft) {
       const result = await generateYouTubeReplyWithContext({
+        scope: claimed.id,
         channelTitle: connection.channel_title ?? 'your YouTube channel',
         author: claimed.author_display_name ?? 'Viewer',
         commentText: claimed.comment_text,
@@ -237,6 +238,7 @@ export async function PATCH(
       manualReviewReason = result.manualReviewReason
     } else {
       const decision = await classifyAndGenerateYouTubeDraft({
+        scope: claimed.id,
         channelTitle: connection.channel_title ?? 'your YouTube channel',
         author: claimed.author_display_name ?? 'Viewer',
         commentText: claimed.comment_text,

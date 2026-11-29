@@ -71,7 +71,6 @@ export async function queueReplyForReview(reviewId: string): Promise<{ queueId: 
     .from('reply_queue')
     .select('id')
     .eq('review_id', review.id)
-    .eq('sent', false)
     .limit(1)
     .maybeSingle<{ id: string }>()
   if (existingQueue) return { queueId: existingQueue.id }
@@ -87,6 +86,7 @@ export async function queueReplyForReview(reviewId: string): Promise<{ queueId: 
     }>()
 
   const generatedReply = await generateSingleReply({
+    scope: `${restaurant.id}:${review.id}`,
     restaurantName: restaurant.name,
     author: review.author ?? 'Guest',
     rating: review.rating ?? 3,
@@ -109,23 +109,12 @@ export async function queueReplyForReview(reviewId: string): Promise<{ queueId: 
     scheduledSendAt = sendAt.toISOString()
   }
 
-  const { data: queued, error: insertErr } = await admin
-    .from('reply_queue')
-    .insert({
-      review_id: review.id,
-      restaurant_id: restaurant.id,
-      generated_reply: generatedReply,
-      edited_reply: null,
-      scheduled_send_at: scheduledSendAt,
-      sent: false,
-      approved: null,
-    })
-    .select('id')
-    .single<{ id: string }>()
+  const { data: queueId, error } = await admin.rpc('save_review_queue', {
+    p_review: review.id, p_restaurant: restaurant.id, p_reply: generatedReply, p_scheduled: scheduledSendAt,
+  })
+  if (error || !queueId) throw new Error('Failed to save reply queue entry')
+  return { queueId }
 
-  if (insertErr || !queued) throw new Error(`Failed to insert reply_queue: ${insertErr?.message}`)
-
-  return { queueId: queued.id }
 }
 
 // ─── Process due queue entries ─────────────────────────────────────────────

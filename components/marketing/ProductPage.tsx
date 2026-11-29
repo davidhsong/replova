@@ -1,5 +1,5 @@
+import { DemoCta } from './IndustryBooking'
 import Image, { type StaticImageData } from 'next/image'
-import Link from 'next/link'
 import { MarketingPage, PageHero } from './MarketingPage'
 import './product.css'
 
@@ -28,7 +28,7 @@ export function ProductPage({ name, description, status, photo, sectionTitle, fi
           sizes="(max-width: 608px) calc(100vw - 66px), 540px" loading="eager" />
       </div>
     )}>
-      <Link className="btn btn-primary btn-lg" href="/demo">Request a demo</Link>
+      <DemoCta />
     </PageHero>
     <section className="lp-container story-section">
       <div className="section-intro editorial-copy"><h2 id={firstStep ? 'how-it-works' : undefined}>{sectionTitle}</h2></div>

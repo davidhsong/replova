@@ -30,6 +30,10 @@ export type Operation = 'discover' | 'outreach' | 'quotes' | 'book' | 'cancel' |
 export type Action = {
   op: Operation
   key: string
+  dispatches?: number
+  lookups?: number
+  deadline?: number
+  nextAttempt?: number
   version: number
   constraints?: Limits
   provider?: string
@@ -139,9 +143,9 @@ export function stepIndex(s: RunState) {
 }
 export function statusText(s: RunState & { nextAction?: string }) {
   if (s.nextAction) return s.nextAction
+  if (s.issue) return s.issue
   if (s.pending && s.paused) return 'Paused · checking the last provider action'
   if (s.paused) return 'Paused by owner'
-  if (s.issue) return s.issue
   if (s.resolved) return 'Fix verified'
   if (s.pending) return 'Checking provider activity'
   if (s.change) return s.change === 'cancel' ? 'Cancellation requested' : 'Reschedule requested'

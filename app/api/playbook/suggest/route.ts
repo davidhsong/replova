@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { recordUsage } from '@/lib/apiBudget'
 import { analyzePlaybookImprovements } from '@/lib/playbookAI'
 import { authorizePlaybookRequest } from '@/lib/playbookAccess'
 import {
@@ -73,19 +72,20 @@ export async function POST(request: NextRequest) {
     }
 
     const analysis = await analyzePlaybookImprovements({
+      scope: runKey,
       feedback,
       procedures: proceduresResult.data ?? [],
       roles: rolesResult.data ?? [],
       people: peopleResult.data ?? [],
     })
-    const { data: proposalIds, error: createError } = await admin.rpc('playbook_create_ai_proposals', {
+    const { data: proposalIds, error: createError } = await admin.rpc('model_save_proposals', {
+      p_job: analysis.jobKey,
       p_workspace_id: workspace.id,
       p_actor_id: user.id,
       p_model: analysis.model,
       p_proposals: analysis.proposals,
     })
     if (createError) throw createError
-    await recordUsage(analysis.model, 'playbook_improvement_analysis', analysis.inputTokens, analysis.outputTokens)
 
     return NextResponse.json(
       { proposalIds, count: analysis.proposals.length },

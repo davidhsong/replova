@@ -1,5 +1,5 @@
 .flow {
-  --gap: clamp(28px, 3vw, 48px);
+  --gap: clamp(48px, 4.5vw, 72px);
   --wire: #a5a199;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, .95fr) minmax(0, 1.7fr) minmax(0, 1.6fr) minmax(0, 1fr);
@@ -67,7 +67,7 @@
 .bars { height: 96px; display: flex; align-items: flex-end; gap: 5px; border-bottom: 1px solid var(--wire); }
 .bars i { flex: 1; background: #183955; transform-origin: center bottom; }
 .chart figcaption { margin-top: 10px; }
-@media (max-width: 1099px) {
+@media (max-width: 1239px) {
   .flow { --gap: 50px; grid-template-columns: minmax(0, 1fr); max-width: 350px; margin-inline: auto; }
   .flow > li:not(:last-child)::after {
     top: calc(100% + 5px);

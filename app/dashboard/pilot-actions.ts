@@ -272,6 +272,11 @@ export async function changeRun(locationId: string, id: string, f: FormData) {
   } else if (action === 'resume' && s.authorized) {
     next.paused = false
     next.issue = undefined
+    if (s.issue && s.pending) {
+      next.pending = { ...s.pending, lookups: 0, deadline: undefined, nextAttempt: undefined }
+    } else if (s.issue && s.retry) {
+      next.retry = { ...s.retry, dispatches: 0, lookups: 0, deadline: undefined, nextAttempt: undefined }
+    }
     reason = 'Owner resumed automation'
     if (!s.appointment || s.change) due = 0
   } else if (
@@ -312,7 +317,7 @@ export async function changeRun(locationId: string, id: string, f: FormData) {
     next.internalDone = false
     reason = 'Owner reopened the issue'
   } else fail(path, 'This action is unavailable at the current step.')
-  if (s.pending) due = 60000
+  if (next.pending) due = next.issue ? null : Math.max(0, (next.pending.nextAttempt ?? Date.now()) - Date.now())
   if (
     !(await transition(
       b,

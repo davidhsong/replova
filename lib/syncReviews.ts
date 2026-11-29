@@ -239,13 +239,14 @@ export async function syncRestaurantReviews(restaurantId: string): Promise<SyncR
       (inserted ?? []).map(row =>
         limit(async () => {
           try {
-            const success = await generateWithRetry({
+            const success = await generateReplies({
+              scope: `${restaurantId}:${row.id}`,
               restaurantName: restaurant.name,
               author: row.author ?? '',
               rating: row.rating ?? 0,
               reviewText: row.review_text ?? '',
               persona,
-            })
+            }).catch(() => null)
 
             if (success) {
               const { error: draftUpdateError } = await admin
@@ -262,13 +263,9 @@ export async function syncRestaurantReviews(restaurantId: string): Promise<SyncR
 
               if (settings?.auto_reply_enabled && (row.rating ?? 0) >= 4 && row.google_review_name) {
                 const delayHours = settings.auto_reply_delay_hours ?? 2
-                const { error: queueError } = await admin.from('reply_queue').insert({
-                  review_id: row.id,
-                  restaurant_id: restaurantId,
-                  generated_reply: success.warm,
-                  scheduled_send_at: new Date(Date.now() + delayHours * 60 * 60 * 1000).toISOString(),
-                  sent: false,
-                  approved: null,
+                const { error: queueError } = await admin.rpc('save_review_queue', {
+                  p_review: row.id, p_restaurant: restaurantId, p_reply: success.warm,
+                  p_scheduled: new Date(Date.now() + delayHours * 60 * 60 * 1000).toISOString(),
                 })
                 if (queueError) throw queueError
               }
@@ -297,26 +294,4 @@ export async function syncRestaurantReviews(restaurantId: string): Promise<SyncR
     repliesGenerated,
     draftsFailed,
   }
-}
-
-async function generateWithRetry(
-  params: Parameters<typeof generateReplies>[0],
-  maxAttempts = 3
-): Promise<Awaited<ReturnType<typeof generateReplies>> | null> {
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await generateReplies(params)
-    } catch (err) {
-      const isRateLimit =
-        err instanceof Error && (err.message.includes('429') || err.message.toLowerCase().includes('rate'))
-      if (attempt < maxAttempts) {
-        // Exponential backoff: 2s, 4s, 8s, with extra delay for rate limit errors
-        const delay = (isRateLimit ? 4000 : 2000) * Math.pow(2, attempt - 1)
-        await new Promise(res => setTimeout(res, delay))
-      } else {
-        console.error(`generateReplies failed after ${maxAttempts} attempts:`, err)
-      }
-    }
-  }
-  return null
 }

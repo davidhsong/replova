@@ -112,6 +112,7 @@ function harness() {
   const update = (state: RunState) => {
     book = { ...book, state, revision: book.revision + 1 }
   }
+  let clock = Date.now()
   const tick = async (adapter: ProviderAdapter = testAdapter) =>
     executeRun(
       book,
@@ -123,14 +124,23 @@ function harness() {
         events.push(d)
         return true
       },
+      () => clock,
     )
   return {
     get book() {
       return book
     },
     events,
+    advanceTime: (ms: number) => { clock += ms },
     update,
-    tick,
+    tick: async (adapter?: ProviderAdapter) => {
+      clock = Math.max(clock, book.state.pending?.nextAttempt ?? book.state.retry?.nextAttempt ?? 0)
+      await tick(adapter)
+    },
+    overlapping: async (adapter: ProviderAdapter) => {
+      clock = Math.max(clock, book.state.pending?.nextAttempt ?? book.state.retry?.nextAttempt ?? 0)
+      await Promise.all([tick(adapter), tick(adapter)])
+    },
   }
 }
 test('research, written outreach, no eligible quote, budget rerank, booking and appointment changes', async () => {
@@ -267,4 +277,43 @@ test('live channel requires a selected pilot and verified capabilities, then rec
   const action = { op: 'outreach' as const, key, version: 1, provider: 'verified-provider' }
   assert.deepEqual(await liveAdapter.execute(book, action), receipt)
   assert.deepEqual(await liveAdapter.lookup(book, action), receipt)
+})
+
+test('overlapping ticks and restarted discovery stop at three transient calls or one permanent failure', async () => {
+  for (const status of [503, 403]) {
+    const h = harness()
+    let sends = 0
+    const adapter = { ...testAdapter, execute: async () => {
+      sends++
+      throw Object.assign(new Error('Discovery error'), { status })
+    }, lookup: async () => { throw new Error('Unexpected lookup') } }
+    for (let n = 0; n < 12; n++) await h.overlapping(adapter)
+    const events = h.events.length
+    h.advanceTime(7 * 86400000)
+    await h.tick(adapter)
+    assert.equal(sends, status === 403 ? 1 : 3)
+    assert.equal(events, h.events.length)
+    assert.match(h.book.state.issue!, /resume/)
+  }
+})
+
+test('a timed-out booking retains its key after pause, five lookups, and a week of ticks', async () => {
+  const h = harness()
+  h.update(reviseLimits(h.book.state, { ...limits, maxCents: 20000 }).next)
+  for (let i = 0; i < 4; i++) await h.tick()
+  let sends = 0, lookups = 0
+  const adapter: ProviderAdapter = { ...testAdapter,
+    execute: async (_book, action) => { assert.equal(action.op, 'book'); sends++; throw new Error('Timeout') },
+    lookup: async () => { lookups++; return 'pending' },
+  }
+  await h.overlapping(adapter)
+  const key = h.book.state.pending!.key
+  h.update({ ...h.book.state, paused: true })
+  for (let i = 0; i < 14; i++) await h.overlapping(adapter)
+  h.advanceTime(7 * 86400000)
+  await h.tick(adapter)
+  assert.equal(sends, 1)
+  assert.equal(lookups, 5)
+  assert.equal(h.book.state.pending!.key, key)
+  assert.match(h.book.state.issue!, /unresolved/)
 })

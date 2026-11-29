@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { checkPublicNavigation } from './publicNavigation.mjs'
 import { checkDemoBooking } from './websiteAuditBooking.mjs'
 import { rehearse } from './pilotBrowser.mjs'
+import { verifyUsage } from './usage.mjs'
 import { rehearseFlow } from './feedbackFlow.mjs'
 import { evidenceRehearsal } from './tapEvidence.mjs'
 import { benchmark } from './pilotVolume.mjs'
@@ -54,8 +55,11 @@ const pg = new Embedded({
   autoRehydrateSymlinks: true,
 })
 const children = []
+const restContainer = 'replova-fixture-' + randomUUID()
+const restImage = process.env.PILOT_POSTGREST_IMAGE
 let client, proxy, fd
 async function close() {
+  if (restImage) spawnSync('docker', ['stop', restContainer], { windowsHide: true, stdio: 'ignore' })
   for (const child of children.reverse()) {
     if (child.exitCode !== null || !child.pid) continue
     if (process.platform === 'win32')
@@ -138,9 +142,10 @@ async function run() {
   fd = openSync(path.join(lab, 'services.log'), 'w')
   children.push(
     spawn(
-      process.env.POSTGREST_BIN ||
+      restImage ? 'docker' : process.env.POSTGREST_BIN ||
         path.join(tools, 'bin', process.platform === 'win32' ? 'postgrest.exe' : 'postgrest'),
-      [],
+      restImage ? ['run', '--rm', '--name', restContainer, '-p', '127.0.0.1:3675:3675',
+        ...['PGRST_DB_URI','PGRST_DB_SCHEMAS','PGRST_DB_ANON_ROLE','PGRST_JWT_SECRET','PGRST_SERVER_PORT','PGRST_SERVER_HOST'].flatMap(name => ['-e',name]),restImage] : [],
       {
         windowsHide: true,
         stdio: ['ignore', fd, fd],
@@ -152,12 +157,12 @@ async function run() {
                 ';' +
                 process.env.PATH
               : process.env.PATH,
-          PGRST_DB_URI: 'postgres://postgres:' + password + '@127.0.0.1:' + databasePort + '/postgres',
+          PGRST_DB_URI: 'postgres://postgres:' + password + '@' + (restImage ? 'host.docker.internal' : '127.0.0.1') + ':' + databasePort + '/postgres',
           PGRST_DB_SCHEMAS: 'public',
           PGRST_DB_ANON_ROLE: 'anon',
           PGRST_JWT_SECRET: secret,
           PGRST_SERVER_PORT: '3675',
-          PGRST_SERVER_HOST: '127.0.0.1',
+          PGRST_SERVER_HOST: restImage ? '0.0.0.0' : '127.0.0.1',
         },
       },
     ),
@@ -167,6 +172,8 @@ async function run() {
   const replayIndex = process.argv.indexOf('--replay-analysis')
   const replay = replayIndex >= 0 ? sentimentReplay(process.argv[replayIndex + 1]) : null
   const sentiment = process.argv.includes('--comment-sentiment') ? commentSentimentCheck() : null
+  const usageRun = process.argv.includes('--usage')
+  const modelCalls = []
   const failedOnce = new Set()
   const scopedCalls = []
   const flowRun=process.argv.includes('--flow')
@@ -191,6 +198,17 @@ async function run() {
         let body = ''
         for await (const c of req) body += c
         const request = JSON.parse(body)
+        if (usageRun) {
+          const feature = request.text.format.name
+          modelCalls.push(feature)
+          await delay(250)
+          const result = feature === 'auto_reply' ? { reply: 'Thank you for visiting us.' } : { answer: 'Sample answer.' }
+          res.setHeader('Content-Type', 'application/json')
+          res.setHeader('x-request-id', 'req_fixture_' + modelCalls.length)
+          return res.end(JSON.stringify({ id: 'resp_fixture', object: 'response', status: 'completed', model: request.model,
+            output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(result) }] }],
+            usage: { input_tokens: 12, output_tokens: 9 } }))
+        }
         const input = JSON.parse(request.input)
         if (evidenceRun || process.argv.includes('--scoped-analysis')) scopedCalls.push(input.comment)
         if (volume) await delay(100)
@@ -211,7 +229,7 @@ async function run() {
         res.setHeader('content-type', 'application/json')
         return res.end(
           JSON.stringify({
-            id: 'sample',
+            id: 'sample', model: request.model,
             object: 'response',
             status: 'completed',
             output: [
@@ -362,7 +380,8 @@ net.Socket.prototype.connect=function(...args){
     } catch {}
     await delay(500)
   }
-  if (demoAudit) {
+  if (usageRun) await verifyUsage({ origin, session, client, modelCalls, cron })
+  else if (demoAudit) {
     await checkDemoBooking(origin)
     await checkPublicNavigation(origin)
   }

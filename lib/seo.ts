@@ -2,9 +2,9 @@ import type { Metadata } from 'next'
 
 export const SITE_NAME = 'Replova'
 export const SITE_URL = 'https://www.replova.app'
-export const SITE_TITLE = 'Replova | Turn feedback into action'
+export const SITE_TITLE = 'Replova | In-Person Customer Feedback'
 export const SITE_DESCRIPTION =
-  'Collect private customer feedback with Replova Tap, see recurring issues at each location, and track the fix with a Playbook.'
+  'Replova Dot and Tap collect private feedback by location. Track fixes in Playbooks. Replova AI is being built to draft Google review replies and spot trends.'
 
 // Preview cards should fetch artwork from the deployment being reviewed.
 export const BRAND_ORIGIN = process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL
@@ -34,14 +34,18 @@ export function createPageMetadata({
 }: PageMetadataOptions): Metadata {
   const socialTitle = absoluteTitle ? title : `${SITE_NAME} | ${title}`
 
+  // Next normalizes an origin-only URL against metadataBase by dropping its slash.
+  // The homepage supplies an already absolute canonical. Subpages inherit metadataBase.
+  const canonical = path === '/' ? `${SITE_URL}/` : path
   return {
+    ...(path === '/' && { metadataBase: null }),
     title: tabTitle ?? (absoluteTitle ? { absolute: title } : title),
     description,
-    alternates: { canonical: path },
+    alternates: { canonical },
     openGraph: {
       type: 'website',
       locale: 'en_US',
-      url: path,
+      url: canonical,
       siteName: SITE_NAME,
       images: [SITE_SHARE_IMAGE],
       title: socialTitle,

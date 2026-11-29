@@ -119,6 +119,7 @@ export async function POST(request: NextRequest) {
     })
     const knowledgeContext = selectRelevantReplyKnowledge({ knowledge, commentText: text, videoId })
     const result = await generateYouTubeReplyWithContext({
+      scope: `${connection.id}:${commentId}`,
       channelTitle: connection.channel_title ?? 'your YouTube channel',
       author: author || 'Viewer',
       commentText: text,

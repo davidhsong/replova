@@ -28,6 +28,10 @@ export const metadata: Metadata = {
     "customer feedback", "NFC feedback", "QR feedback", "business playbooks",
   ],
   metadataBase: new URL(SITE_URL),
+  icons: { icon: [
+    { url: "/favicon.ico", type: "image/x-icon", sizes: "16x16 32x32 48x48 64x64" },
+    { url: "/brand/icon-192.png", type: "image/png", sizes: "192x192" },
+  ], apple: { url: "/apple-icon.png", type: "image/png", sizes: "180x180" } },
   manifest: "/manifest.webmanifest",
   openGraph: {
     type: "website",

@@ -1,7 +1,6 @@
 import type { PlaceSearchResult } from './places'
 import { GENERIC_PLACE_TYPES } from './places'
-import { recordUsage } from './apiBudget'
-import { createStructuredResponse, OPENAI_MODEL } from './openai'
+import { createStructuredResponse } from './openai'
 
 export interface DiscoveredCompetitor {
   placeId: string
@@ -22,7 +21,7 @@ function formatTypes(types: string[]): string {
 }
 
 export async function discoverCompetitors(
-  restaurant: { name: string; businessType: string | null },
+  restaurant: { id: string; name: string; businessType: string | null },
   candidates: PlaceSearchResult[],
   maxResults: number
 ): Promise<DiscoveredCompetitor[]> {
@@ -45,10 +44,10 @@ export async function discoverCompetitors(
     : ''
 
   try {
-    const { data, inputTokens, outputTokens } = await createStructuredResponse<{
+    const { data } = await createStructuredResponse<{
       competitors: DiscoveredCompetitor[]
     }>({
-      name: 'competitor_selection',
+      name: 'competitor_selection', scope: restaurant.id, operation: 'competitor_discovery',
       maxOutputTokens: 2048,
       instructions: 'You are a local business market analyst. Identify the most relevant competitors from nearby options. A competitor is a place a customer would choose instead for a similar product or service. Rank direct competitors before indirect substitutes.',
       input: `My business:
@@ -84,7 +83,6 @@ Rank them: direct competitors first (same type, similar positioning), then indir
       },
     })
 
-    await recordUsage(OPENAI_MODEL, 'competitor_discovery', inputTokens, outputTokens)
     const parsed: unknown = data.competitors
     const allowedIds = new Set(candidates.map(candidate => candidate.placeId))
     if (Array.isArray(parsed)) {

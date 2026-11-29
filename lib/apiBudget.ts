@@ -1,4 +1,3 @@
-import { getSupabaseAdmin } from './supabase'
 import { Resend } from 'resend'
 import { getEmailLogoUrl } from './emailBrand'
 
@@ -25,39 +24,16 @@ export function calculateCost(model: string, inputTokens: number, outputTokens: 
   return costs.input * inputTokens + costs.output * outputTokens
 }
 
-export async function recordUsage(
-  model: string,
-  operation: string,
-  inputTokens: number,
-  outputTokens: number
-): Promise<void> {
-  const cost = calculateCost(model, inputTokens, outputTokens)
-  const admin = getSupabaseAdmin()
+type BudgetAlert = {
+  new_spent_usd: number; budget_usd: number
+  crossed_50: boolean; crossed_75: boolean; crossed_100: boolean
+}
 
-  await Promise.all([
-    (async () => {
-    try {
-      const { error } = await admin.from('api_usage_log')
-        .insert({ model, operation, input_tokens: inputTokens, output_tokens: outputTokens, cost_usd: cost })
-      if (error) throw error
-    } catch (err) { console.error('[apiBudget] log insert failed:', err) }
-    })(),
-
-    // Atomically increment spend and check thresholds.
-    (async () => {
-    try {
-      const { data, error } = await admin.rpc('increment_api_spend', { amount: cost })
-      if (error || !data?.[0]) { console.error('[apiBudget] increment failed:', error); return }
-      const row = data[0] as {
-        new_spent_usd: number; budget_usd: number
-        crossed_50: boolean; crossed_75: boolean; crossed_100: boolean
-      }
-      if (row.crossed_50)  await sendAlert(50,  row.new_spent_usd, row.budget_usd)
-      if (row.crossed_75)  await sendAlert(75,  row.new_spent_usd, row.budget_usd)
-      if (row.crossed_100) await sendAlert(100, row.new_spent_usd, row.budget_usd)
-    } catch (err) { console.error('[apiBudget] increment failed:', err) }
-    })(),
-  ])
+export async function notifyBudget(alert: BudgetAlert | null) {
+  if (!alert) return
+  if (alert.crossed_50) await sendAlert(50, alert.new_spent_usd, alert.budget_usd)
+  if (alert.crossed_75) await sendAlert(75, alert.new_spent_usd, alert.budget_usd)
+  if (alert.crossed_100) await sendAlert(100, alert.new_spent_usd, alert.budget_usd)
 }
 
 async function sendAlert(percent: number, spent: number, budget: number): Promise<void> {

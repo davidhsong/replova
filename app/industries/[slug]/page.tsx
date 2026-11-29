@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { HomeFaq } from '@/components/marketing/HomeFaq'
 import { ResearchProof } from '@/components/marketing/ResearchProof'
 import { ExampleFrame, MarketingPage, PageHero } from '@/components/marketing/MarketingPage'
-import { IndustryDemoLink, IndustryPageView } from '@/components/marketing/IndustryBooking'
+import { DemoCta, IndustryPageView } from '@/components/marketing/IndustryBooking'
 import { getIndustrySolution, industrySolutions } from '@/lib/industrySolutions'
 import { createPageMetadata } from '@/lib/seo'
 import { industryPhotos } from './industryPhotos'
@@ -42,7 +42,7 @@ export default async function IndustryPage({ params }: Props) {
   return <MarketingPage industry={slug}>
     <IndustryPageView industry={slug} />
     <PageHero label={<><Link href="/industries">Industries</Link> / {name}</>} title={headline} lead={lede}>
-      <IndustryDemoLink industry={slug} className="btn btn-primary btn-lg">Request a demo</IndustryDemoLink>
+      <DemoCta industry={slug} />
     </PageHero>
     {'gallery' in industry ? <PlacementPhotos {...industryPhotos[industry.gallery]} /> : <section className="lp-container story-section" aria-label={name + ' feedback example'}>
       <div className="story-grid">

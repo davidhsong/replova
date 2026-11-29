@@ -1,6 +1,5 @@
 import { getSupabaseAdmin } from '@/lib/supabase'
-import { recordUsage } from '@/lib/apiBudget'
-import { createStructuredResponse, OPENAI_MODEL } from '@/lib/openai'
+import { createStructuredResponse } from '@/lib/openai'
 
 export interface SentimentResult {
   score: number
@@ -24,14 +23,15 @@ function fallbackFromRating(rating: number): SentimentResult {
 
 export async function analyzeSentiment(
   reviewText: string,
-  rating: number
+  rating: number,
+  scope: string
 ): Promise<SentimentResult> {
   if (!reviewText || !reviewText.trim()) {
     return fallbackFromRating(rating)
   }
 
   try {
-    const { data, inputTokens, outputTokens } = await createStructuredResponse<{
+    const { data } = await createStructuredResponse<{
       score: number
       label: SentimentResult['label']
       summary: string
@@ -39,11 +39,11 @@ export async function analyzeSentiment(
       staffMentions: string[]
       itemMentions: string[]
     }>({
-      name: 'review_analysis',
+      name: 'review_analysis', scope, operation: 'sentiment',
       maxOutputTokens: 512,
       instructions:
         'Analyze customer reviews for any type of local business. Identify the overall sentiment, concise operational themes, named staff, and specific products or services. Keep the summary to one sentence.',
-      input: `Rating: ${rating}/5 stars. Review: ${reviewText}`,
+      input: `Rating: ${rating}/5 stars. Review: ${reviewText.slice(0, 8000)}`,
       schema: {
         type: 'object',
         properties: {
@@ -58,8 +58,6 @@ export async function analyzeSentiment(
         additionalProperties: false,
       },
     })
-
-    await recordUsage(OPENAI_MODEL, 'sentiment', inputTokens, outputTokens)
 
     if (
       typeof data.score !== 'number' ||
@@ -109,7 +107,7 @@ export async function analyzeAndSaveReview(reviewId: string): Promise<SentimentR
     }
   }
 
-  const result = await analyzeSentiment(review.review_text, review.rating)
+  const result = await analyzeSentiment(review.review_text, review.rating, reviewId)
 
   const { error: updateError } = await admin
     .from('reviews')

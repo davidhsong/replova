@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { recordUsage } from '@/lib/apiBudget'
 import { createDemoFeedbackEntries, FEEDBACK_DEMO_DATASET_VERSION } from '@/lib/feedbackDemo'
 import { analyzePlaybookImprovements } from '@/lib/playbookAI'
 import { authorizePlaybookRequest } from '@/lib/playbookAccess'
@@ -60,8 +59,9 @@ export async function POST(request: NextRequest) {
         { status: 429, headers: { 'Retry-After': '600' } },
       )
     }
-    const feedbackEntries = createDemoFeedbackEntries()
+    const feedbackEntries = createDemoFeedbackEntries(new Date('2026-01-01T12:00:00Z'))
     const analysis = await analyzePlaybookImprovements({
+      scope: runKey,
       feedback: feedbackEntries.map(entry => ({
         id: entry.id,
         rating: entry.rating,
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
       people,
       demo: true,
     })
-    await recordUsage(analysis.model, 'playbook_demo_improvement_analysis', analysis.inputTokens, analysis.outputTokens)
+
     return NextResponse.json(
       { proposals: analysis.proposals, model: analysis.model },
       { headers: { 'Cache-Control': 'private, no-store' } },

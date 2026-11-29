@@ -1,9 +1,8 @@
-import { recordUsage } from '@/lib/apiBudget'
 import { Resend } from 'resend'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { BASE_URL } from '@/lib/baseUrl'
 import { getEmailLogoUrl } from '@/lib/emailBrand'
-import { createStructuredResponse, OPENAI_MODEL } from '@/lib/openai'
+import { createStructuredResponse } from '@/lib/openai'
 
 export interface DigestData {
   restaurantName: string
@@ -59,6 +58,7 @@ function topN<T extends string>(items: T[], n: number): T[] {
 }
 
 async function generateActionItems(opts: {
+  scope: string
   avgRating: number | null
   ratingDelta: number | null
   negativeCount: number
@@ -67,8 +67,8 @@ async function generateActionItems(opts: {
   unrepliedCount: number
 }): Promise<string[]> {
   try {
-    const { data, inputTokens, outputTokens } = await createStructuredResponse<{ items: string[] }>({
-      name: 'weekly_action_items',
+    const { data } = await createStructuredResponse<{ items: string[] }>({
+      name: 'weekly_action_items', scope: opts.scope, operation: 'weekly_digest',
       maxOutputTokens: 256,
       instructions:
         'You are a reputation advisor for local businesses. ' +
@@ -100,7 +100,6 @@ async function generateActionItems(opts: {
         additionalProperties: false,
       },
     })
-    await recordUsage(OPENAI_MODEL, 'weekly_digest', inputTokens, outputTokens)
 
     if (Array.isArray(data.items) && data.items.every(x => typeof x === 'string')) return data.items
   } catch {
@@ -228,6 +227,7 @@ export async function buildDigestData(restaurantId: string): Promise<DigestData>
   const reviewRequestsClickedThisWeek = requestsRes.count ?? 0
 
   const actionItems = await generateActionItems({
+    scope: `${restaurantId}:${weekStart.toISOString()}`,
     avgRating: avgRatingThisWeek,
     ratingDelta,
     negativeCount,

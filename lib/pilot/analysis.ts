@@ -50,7 +50,7 @@ export async function analyzeNext() {
 
 export async function analyzeClaimed(
   row: ClaimedFeedback,
-  maxRetries?: number,
+  _maxRetries?: number,
   onModelResponse?: (receipt: ModelReceipt) => void,
 ) {
   const admin = getSupabaseAdmin()
@@ -69,7 +69,7 @@ export async function analyzeClaimed(
         input: JSON.stringify({ comment: row.comment }),
         maxOutputTokens: 800,
         signal: AbortSignal.timeout(30000),
-        maxRetries,
+        scope: row.id,
         onModelResponse(value) {
           receipt = value
           onModelResponse?.(value)

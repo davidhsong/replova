@@ -257,6 +257,7 @@ export async function POST(request: NextRequest) {
           videoId: item.video_id,
         })
         const decision = await classifyAndGenerateYouTubeDraft({
+          scope: item.id,
           channelTitle: connection.channel_title ?? 'your YouTube channel',
           author: item.author_display_name ?? 'Viewer',
           commentText: item.comment_text,

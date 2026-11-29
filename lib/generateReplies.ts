@@ -1,8 +1,8 @@
-import { recordUsage } from './apiBudget'
-import { createStructuredResponse, OPENAI_MODEL } from './openai'
+import { createStructuredResponse } from './openai'
 import { NATURAL_REPLY_STYLE, validateReplyOutput } from './replyStyle'
 
 interface GenerateRepliesParams {
+  scope: string
   restaurantName: string
   author: string
   rating: number
@@ -29,7 +29,8 @@ export async function generateReplies(params: GenerateRepliesParams): Promise<Re
   const reviewText = sanitize(params.reviewText, 2000)
   const personaLine = params.persona ? `\nWrite in this voice: ${sanitize(params.persona, 300)}` : ''
 
-  const { data, inputTokens, outputTokens } = await createStructuredResponse<ReplyVariants>({
+  const { data } = await createStructuredResponse<ReplyVariants>({
+    scope: params.scope, operation: 'reply_draft',
     name: 'review_reply_variants',
     maxOutputTokens: 800,
     instructions: `You are an expert in customer communication and online reputation management.
@@ -71,8 +72,6 @@ Brief: concise and genuine, under 40 words.`,
       additionalProperties: false,
     },
   })
-
-  await recordUsage(OPENAI_MODEL, 'reply_draft', inputTokens, outputTokens)
 
   if (typeof data.professional !== 'string' || typeof data.warm !== 'string' || typeof data.brief !== 'string') {
     throw new Error('OpenAI response missing required reply fields')

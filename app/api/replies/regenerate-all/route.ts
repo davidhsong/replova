@@ -6,7 +6,7 @@ import { generateReplies } from '@/lib/generateReplies'
 import { ACTIVE_LOCATION_COOKIE } from '@/lib/activeLocation'
 import pLimit from 'p-limit'
 
-export async function POST() {
+export async function POST(request: Request) {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
@@ -77,6 +77,7 @@ export async function POST() {
     return NextResponse.json({ regenerated: 0 })
   }
 
+  const intent = request.headers.get('Idempotency-Key')?.slice(0, 80) || crypto.randomUUID()
   const limit = pLimit(5)
   let regenerated = 0
   let failed = 0
@@ -86,6 +87,7 @@ export async function POST() {
       limit(async () => {
         try {
           const variants = await generateReplies({
+            scope: `${restaurantId}:${review.id}:${intent}`,
             restaurantName,
             author: review.author ?? 'Guest',
             rating: review.rating ?? 5,

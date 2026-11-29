@@ -10,7 +10,7 @@ export function MarketingPage({ children, industry }: { children: ReactNode; ind
 }
 
 export function PageHero({ label, title, status, lead, children, media }: {
-  label?: ReactNode; title: ReactNode; status?: string; lead: string; children?: ReactNode; media?: ReactNode
+  label?: ReactNode; title: ReactNode; status?: string; lead: ReactNode; children?: ReactNode; media?: ReactNode
 }) {
   return <section className="lp-hero-centered">
     {label && <div className="hero-category">{label}</div>}

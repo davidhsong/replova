@@ -167,7 +167,7 @@ export async function sendNegativeReviewAlert(reviewId: string): Promise<void> {
 
   const { data: settings } = await admin
     .from('restaurant_settings')
-    .select('notify_negative_reviews, negative_threshold, recovery_offer_enabled, recovery_offer_text')
+    .select('notify_negative_reviews, negative_threshold, recovery_offer_enabled, recovery_offer_text, reply_persona')
     .eq('restaurant_id', review.restaurant_id)
     .maybeSingle()
 
@@ -177,8 +177,10 @@ export async function sendNegativeReviewAlert(reviewId: string): Promise<void> {
   if ((review.rating ?? 0) > threshold) return
 
   const suggestedReply = review.reply_draft_2 ?? (await generateReplies({
+      scope: `${restaurant.id}:${review.id}`,
       restaurantName: restaurant.name,
-      author: review.author ?? 'Anonymous',
+      author: review.author ?? '',
+      persona: settings?.reply_persona,
       rating: review.rating ?? 0,
       reviewText: review.review_text ?? '',
     })).warm

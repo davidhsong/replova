@@ -30,27 +30,19 @@ try {
   const grid = page.locator('.research-proof-grid')
   await page.mouse.move(0, 50)
   await grid.evaluate(el => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 110, behavior: 'instant' }))
-  const gap = await grid.boundingBox()
-  const center = { x: gap.x + gap.width / 2, y: gap.y + gap.height / 2 }
   const plaques = grid.locator('a')
   assert.equal(await plaques.count(), 4)
+  const positions = () => plaques.evaluateAll(links => links.map(link => {
+    const box = link.getBoundingClientRect()
+    return [box.left + scrollX, box.top + scrollY, box.width, box.height]
+  }))
+  const before = await positions()
   for (const link of await plaques.all()) {
-    const url = await link.getAttribute('href')
     await link.hover()
-    await page.waitForFunction(({ x, y, href }) => {
-      const top = document.querySelector('.research-proof-grid [data-top]')
-      const rect = top?.getBoundingClientRect()
-      return top?.href === href && Math.abs(rect.x + rect.width / 2 - x) < 0.5
-        && Math.abs(rect.y + rect.height / 2 - y) < 0.5
-    }, { ...center, href: url })
-    await page.mouse.move(center.x, center.y, { steps: 12 })
-    assert.equal(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('a').href, center), url)
-    assert.equal((await grid.boundingBox()).height, gap.height)
-    await page.mouse.move(0, 50)
-    await page.waitForFunction(() => [...document.querySelectorAll('.research-slot a')]
-      .every(a => getComputedStyle(a).transform === 'none'))
+    await page.waitForTimeout(350)
+    assert.deepEqual(await positions(), before)
   }
-  console.log('Passed product-scoped replies and all four deck selections.')
+  console.log('Verified product-scoped replies and stationary research links.')
 } finally {
   await browser.close()
 }

@@ -85,6 +85,15 @@ export async function POST(req: NextRequest) {
     .eq('active', true)
   const alreadyTracked = new Set((existing ?? []).map(c => c.google_place_id))
 
+  if (body.initial === true) {
+    const setup = await admin.from('competitor_discovery_setup').upsert(
+      { restaurant_id: restaurant.id, place_id: restaurant.place_id },
+      { onConflict: 'restaurant_id,place_id', ignoreDuplicates: true },
+    ).select('restaurant_id')
+    if (setup.error) return NextResponse.json({ error: 'Unable to start discovery.' }, { status: 503 })
+    if (!setup.data?.length) return NextResponse.json({ added: 0 })
+  }
+
   // 1. Get up to 20 nearby candidates from Google Places
   const candidates = await findNearbyCompetitors(
     restaurant.place_id,
@@ -99,7 +108,7 @@ export async function POST(req: NextRequest) {
 
   // 2. Use OpenAI to intelligently rank and select the best competitors.
   const selected = await discoverCompetitors(
-    { name: restaurant.name, businessType: restaurant.cuisine_type },
+    { id: restaurant.id, name: restaurant.name, businessType: restaurant.cuisine_type },
     fresh,
     slotsLeft
   )

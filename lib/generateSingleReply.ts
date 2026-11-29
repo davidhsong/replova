@@ -1,8 +1,8 @@
-import { recordUsage } from './apiBudget'
-import { getOpenAI, OPENAI_MODEL } from './openai'
+import { createStructuredResponse } from './openai'
 import { NATURAL_REPLY_STYLE, validateReplyOutput } from './replyStyle'
 
 interface GenerateSingleReplyParams {
+  scope: string
   restaurantName: string
   author: string
   rating: number
@@ -33,20 +33,12 @@ Keep replies under 150 words.
 Never offer discounts or mention competitor names.
 ${personaLine ? `${personaLine}\n` : ''}${NATURAL_REPLY_STYLE}`
 
-  const response = await getOpenAI().responses.create({
-    model: OPENAI_MODEL,
+  const { data } = await createStructuredResponse<{ reply: string }>({
+    name: 'auto_reply', scope: params.scope,
     instructions: systemPrompt,
     input: `Review by ${author}, ${rating} stars: ${reviewText}`,
-    max_output_tokens: 300,
-    reasoning: { effort: 'low' },
-    store: false,
+    maxOutputTokens: 300,
+    schema: { type: 'object', additionalProperties: false, required: ['reply'], properties: { reply: { type: 'string' } } },
   })
-
-  await recordUsage(
-    OPENAI_MODEL,
-    'auto_reply',
-    response.usage?.input_tokens ?? 0,
-    response.usage?.output_tokens ?? 0
-  )
-  return validateReplyOutput(response.output_text, 1000)
+  return validateReplyOutput(data.reply, 1000)
 }

@@ -48,7 +48,9 @@ export async function POST(req: NextRequest) {
     const { queueId } = await queueReplyForReview(reviewId)
     return NextResponse.json({ success: true, queueId })
   } catch (err) {
-    console.error('queueReplyForReview failed:', err)
+    if (err instanceof Error && 'status' in err && err.status === 409)
+      return NextResponse.json({ error: 'This review already has a generation in progress.' }, { status: 409 })
+    console.error('Reply queue generation or delivery failed')
     return NextResponse.json({ error: 'Failed to generate reply' }, { status: 500 })
   }
 }

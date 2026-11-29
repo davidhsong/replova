@@ -123,7 +123,7 @@ async function gateway(path: string, options: RequestInit = {}) {
       ...options.headers,
     },
   })
-  if (!res.ok) throw new Error('Provider gateway unavailable')
+  if (!res.ok) throw Object.assign(new Error('Provider gateway unavailable'), { status: res.status })
   return res.json()
 }
 

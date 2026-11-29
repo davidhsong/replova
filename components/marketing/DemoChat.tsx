@@ -6,7 +6,7 @@ import type { DemoProduct } from '@/lib/homeDemo'
 import styles from './FeedbackDashboard.module.css'
 
 const questions = ['Which themes repeat?', 'What’s working well?', 'What should I improve first?']
-type Turn = { question: string; answer?: string; error?: string }
+type Turn = { id: string; question: string; answer?: string; error?: string }
 const emptyThreads: Record<DemoProduct, Turn[]> = { Dot: [], Tap: [], AI: [] }
 
 export function DemoChat({ product }: { product: DemoProduct }) {
@@ -31,23 +31,24 @@ export function DemoChat({ product }: { product: DemoProduct }) {
     if (!question || requests.current.has(product)) return
     const controller = new AbortController()
     requests.current.set(product, controller)
+    const id = (retry && last?.id) || crypto.randomUUID()
     const previous = retry ? turns.slice(0, -1) : turns
     function update(turn: Turn) {
       setThreads(current => ({ ...current, [product]: [...previous, turn] }))
     }
-    update({ question })
+    update({ id, question })
     if (!retry && text === drafts[product]) setDrafts(current => ({ ...current, [product]: '' }))
     try {
       const response = await fetch('/api/demo/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
-        body: JSON.stringify({ product, question, history: previous.filter(turn => turn.answer).slice(-4)
+        body: JSON.stringify({ turnId: id, product, question, history: previous.filter(turn => turn.answer).slice(-4)
           .map(turn => ({ question: turn.question, answer: turn.answer!.slice(0, 1600) })) }),
       })
       const result = await response.json()
       if (!response.ok || !result.answer) throw new Error(result.error || 'The demo chat service is unavailable.')
-      update({ question, answer: result.answer })
+      update({ id, question, answer: result.answer })
     } catch (error) {
-      if (!controller.signal.aborted) update({ question, error: error instanceof Error ? error.message : 'Unable to reach demo chat.' })
+      if (!controller.signal.aborted) update({ id, question, error: error instanceof Error ? error.message : 'Unable to reach demo chat.' })
     } finally {
       requests.current.delete(product)
     }

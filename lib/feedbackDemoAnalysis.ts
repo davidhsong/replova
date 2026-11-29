@@ -62,13 +62,13 @@ const analysisSchema = {
   additionalProperties: false,
 } as const
 
-export async function analyzeFeedbackDemo(entries: DemoFeedbackEntry[]) {
+export async function analyzeFeedbackDemo(entries: DemoFeedbackEntry[], scope: string, operation: string) {
   if (entries.length < 3 || entries.length > 60) {
     throw new Error('Feedback demo analysis requires between 3 and 60 entries.')
   }
 
   const { data, inputTokens, outputTokens } = await createStructuredResponse<RawFeedbackAnalysis>({
-    name: 'feedback_operations_analysis',
+    name: 'feedback_operations_analysis', scope, operation, rate: { limit: 4, seconds: 600 },
     maxOutputTokens: 2400,
     instructions:
       'You are an operations analyst for an independent local auto repair and detailing business. ' +

@@ -1,5 +1,4 @@
-import { recordUsage } from './apiBudget'
-import { createStructuredResponse, OPENAI_MODEL } from './openai'
+import { createStructuredResponse } from './openai'
 import { NATURAL_REPLY_STYLE, validateReplyOutput } from './replyStyle'
 import {
   knowledgePromptData,
@@ -17,6 +16,7 @@ type GenerateYouTubeReplyParams = {
   author: string
   commentText: string
   previousDraft?: string
+  scope: string
   usageOperation: string
   signal?: AbortSignal
   knowledgeContext?: SelectedReplyKnowledge
@@ -55,11 +55,12 @@ This is a regeneration request. Write a genuine alternative to the previous draf
     : ''
 
   const context = params.knowledgeContext
-  const { data, inputTokens, outputTokens } = await createStructuredResponse<{
+  const { data } = await createStructuredResponse<{
     reply: string
     requires_manual_review: boolean
     manual_review_reason: string
   }>({
+    scope: `${params.usageOperation}:${params.scope}`, operation: params.usageOperation, rate: { limit: 10, seconds: 3600 },
     name: 'youtube_comment_reply',
     maxOutputTokens: 180,
     instructions: `You write replies to public YouTube comments on behalf of ${channelTitle}.
@@ -96,8 +97,6 @@ ${NATURAL_REPLY_STYLE}${regenerationInstructions}`,
     signal: params.signal,
   })
 
-  await recordUsage(OPENAI_MODEL, params.usageOperation, inputTokens, outputTokens)
-
   const review = resolveKnowledgeManualReview({
     category: params.knownCategory,
     modelRequiresReview: data.requires_manual_review,
@@ -122,13 +121,14 @@ export async function classifyAndGenerateYouTubeDraft(
   const author = sanitize(params.author, 100) || 'Viewer'
   const commentText = sanitize(params.commentText, 2000)
 
-  const { data, inputTokens, outputTokens } = await createStructuredResponse<{
+  const { data } = await createStructuredResponse<{
     category: string
     confidence: number
     reply: string
     requires_manual_review: boolean
     manual_review_reason: string
   }>({
+    scope: `${params.usageOperation}:${params.scope}`, operation: params.usageOperation, rate: { limit: 10, seconds: 3600 },
     name: 'youtube_comment_classification_and_draft',
     maxOutputTokens: 220,
     instructions: `Classify a public YouTube comment and, when appropriate, write one reply on behalf of ${channelTitle}.
@@ -178,8 +178,6 @@ ${NATURAL_REPLY_STYLE}`,
     },
     signal: params.signal,
   })
-
-  await recordUsage(OPENAI_MODEL, params.usageOperation, inputTokens, outputTokens)
 
   const decision = normalizeYouTubeDraftDecision({
     category: data.category,

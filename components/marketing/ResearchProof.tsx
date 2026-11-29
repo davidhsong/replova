@@ -2,7 +2,6 @@ import Image from 'next/image'
 import { useId } from 'react'
 import { reviewStudies, type ReviewStudy } from '@/lib/reviewStudies'
 import { Eyebrow } from './Eyebrow'
-import { ResearchDeck } from './ResearchDeck'
 
 export function ResearchPlaque({ study, sizes = 'auto, (max-width: 620px) calc(100vw - 48px), min(55vw, 595px)' }: {
   study: ReviewStudy
@@ -32,7 +31,7 @@ export function ResearchProof({ institutions }: { institutions?: ReviewStudy['in
         <h2 className="research-proof-heading split-heading" id="research-proof-title">
           {institutions ? 'Published research on customer reviews' : <><span>published research on</span>{' '}<span>customer reviews</span></>}
         </h2>
-        <ResearchDeck>
+        <div className="research-proof-grid">
           {reviewStudies.filter(study => !institutions || institutions.includes(study.institution)).map(study => (
             <ResearchPlaque
               key={study.id}
@@ -40,7 +39,7 @@ export function ResearchProof({ institutions }: { institutions?: ReviewStudy['in
               sizes="auto, (max-width: 809px) calc(100vw - 48px), (max-width: 929px) calc(100vw - 56px), min(calc(50vw - 33px), 595px)"
             />
           ))}
-        </ResearchDeck>
+        </div>
       </div>
     </section>
   )

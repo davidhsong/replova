@@ -256,6 +256,7 @@ export async function draftYouTubePendingComments({
         videoId: item.video_id,
       })
       const decision = await classifyAndGenerateYouTubeDraft({
+        scope: item.id,
         channelTitle: connection.channelTitle ?? 'your YouTube channel',
         author: item.author_display_name ?? 'Viewer',
         commentText: item.comment_text,

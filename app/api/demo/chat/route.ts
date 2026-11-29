@@ -2,7 +2,6 @@ import { isSameOriginRequest } from '@/lib/accountOnboarding'
 import { demoDataset, isDemoProduct } from '@/lib/homeDemo'
 import { createStructuredResponse } from '@/lib/openai'
 import { reservePlaybookAIRun } from '@/lib/playbookRateLimit'
-import { recordUsage } from '@/lib/apiBudget'
 import { getSupabaseAdmin } from '@/lib/supabase'
 
 export const maxDuration = 60
@@ -20,6 +19,7 @@ export async function POST(request: Request) {
   if (!isDemoProduct(product) || typeof body.question !== 'string'
     || !body.question.trim() || body.question.length > 500) return failure('Enter a question of up to 500 characters.', 400)
 
+  if (typeof body.turnId !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.turnId)) return failure('Invalid chat turn.', 400)
   const question = body.question.trim()
   const history = body.history ?? []
   if (!Array.isArray(history) || history.length > 4 || history.some(turn =>
@@ -44,9 +44,9 @@ export async function POST(request: Request) {
       schema: { type: 'object', properties: { answer: { type: 'string' } }, required: ['answer'], additionalProperties: false },
       maxOutputTokens: 600,
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(45000)]),
-      maxRetries: 0,
+      scope: `${address}:${body.turnId}`, operation: 'homepage_demo_chat',
     })
-    await recordUsage(result.model, 'homepage_demo_chat', result.inputTokens, result.outputTokens)
+
     return Response.json({ answer: result.data.answer }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined

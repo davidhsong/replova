@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { Metadata } from 'next'
 import { DemoCta } from '@/components/marketing/IndustryBooking'
 import { MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
@@ -7,13 +8,11 @@ import { FeedbackDashboard } from '@/components/marketing/FeedbackDashboard'
 import { PageHero } from '@/components/marketing/MarketingPage'
 import { ResearchProof } from '@/components/marketing/ResearchProof'
 import { Eyebrow } from '@/components/marketing/Eyebrow'
-import { createPageMetadata, SITE_TITLE, SITE_URL, BRAND_ORIGIN } from '@/lib/seo'
-
-const description = 'Collect private ratings and optional comments with a Replova Tap placard. Review feedback for each location and track improvements in a Playbook.'
+import { createPageMetadata, SITE_TITLE, SITE_URL, BRAND_ORIGIN, SITE_DESCRIPTION } from '@/lib/seo'
 
 export const metadata: Metadata = createPageMetadata({
   title: SITE_TITLE,
-  description,
+  description: SITE_DESCRIPTION,
   path: '/',
   absoluteTitle: true,
 })
@@ -24,8 +23,9 @@ const structuredData = {
     {
       '@type': 'Organization',
       '@id': `${SITE_URL}/#organization`,
+      sameAs: ['https://www.linkedin.com/company/replova/', 'https://x.com/Replova'],
       name: 'Replova',
-      url: SITE_URL,
+      url: `${SITE_URL}/`,
       logo: {
         '@type': 'ImageObject',
         url: `${BRAND_ORIGIN}/brand/social/logo-social.png?v=arrow2`,
@@ -37,9 +37,9 @@ const structuredData = {
     {
       '@type': 'WebSite',
       '@id': `${SITE_URL}/#website`,
-      url: SITE_URL,
+      url: `${SITE_URL}/`,
       name: 'Replova',
-      description,
+      description: SITE_DESCRIPTION,
       publisher: { '@id': `${SITE_URL}/#organization` },
       inLanguage: 'en-US',
     },
@@ -88,7 +88,7 @@ function VisitStory() {
     <section id="platform" className="lp-container story-section">
       <div className="section-intro" id="sample-feedback">
         <Eyebrow>How Replova works</Eyebrow>
-        <h2 className="split-heading"><span>replova</span>{' '}<span>workflow</span></h2>
+        <h2 className="split-heading split-inline"><span>replova</span>{' '}<span>workflow</span></h2>
       </div>
       <VisitWorkflow />
     </section>
@@ -109,7 +109,7 @@ export default function Home() {
         <PageHero
           label="Private feedback for local businesses"
           title={<><span>turn every feedback into</span>{' '}<span>your next advantage</span></>}
-          lead="Customers tap or scan to share how their visit went. See what keeps coming up and give someone a clear next step."
+          lead={<>The <Link href="/products/replova-dot">Dot sticker</Link> and <Link href="/products/replova-tap">Tap placard</Link> collect private customer feedback by location. Track recurring issues and fixes in Playbooks. <Link href="/products/replova-ai">Replova AI</Link> is in development for Google review replies and trends.</>}
           media={<FeedbackDashboard />}
         >
           <DemoCta />
@@ -120,7 +120,7 @@ export default function Home() {
 
         <section className="security-section">
           <div className="lp-inner security-card">
-            <div className="section-intro"><Eyebrow>Security by design</Eyebrow><h2>Your customer feedback stays protected.</h2><p>Customers can send a rating from their phone. Your team signs in to read it.</p></div>
+            <div className="section-intro"><Eyebrow>Security by design</Eyebrow><h2 className="split-heading split-stacked"><span>Your customer feedback</span>{' '}<span>stays protected</span></h2><p>Customers can send a rating from their phone. Your team signs in to read it.</p></div>
             <div className="security-grid">
               <article><span className="security-icon security-icon-stroke"><SessionAccessIcon /></span><strong>Session-based access</strong><p>Passwordless sign-in and server-side authorization checks.</p></article>
               <article><span className="security-icon security-icon-brand"><GoogleIcon /></span><strong>Optional Google connection</strong><p>Connect a Business Profile separately if you use Google review tools.</p></article>
@@ -135,7 +135,7 @@ export default function Home() {
         <section className="final-cta">
           <header className="section-intro">
             <Eyebrow>Demo</Eyebrow>
-            <h2>See Replova in action.</h2>
+            <h2 className="split-heading split-inline"><span>See Replova</span>{' '}<span>in action</span></h2>
             <DemoCta />
           </header>
         </section>

@@ -3,13 +3,11 @@ import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAccountForAuthUser } from '@/lib/accountAccess'
 import { isSameOriginRequest } from '@/lib/accountOnboarding'
-import { recordUsage } from '@/lib/apiBudget'
 import {
   createDemoFeedbackEntries,
   FEEDBACK_DEMO_DATASET_VERSION,
 } from '@/lib/feedbackDemo'
 import { analyzeFeedbackDemo } from '@/lib/feedbackDemoAnalysis'
-import { OPENAI_MODEL } from '@/lib/openai'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { createClient } from '@/utils/supabase/server'
 
@@ -107,8 +105,7 @@ export async function POST(request: NextRequest) {
   activeRuns.add(user.id)
   try {
     const entries = createDemoFeedbackEntries()
-    const { analysis, inputTokens, outputTokens } = await analyzeFeedbackDemo(entries)
-    await recordUsage(OPENAI_MODEL, operation, inputTokens, outputTokens)
+    const { analysis } = await analyzeFeedbackDemo(entries, `${workspaceId}:${FEEDBACK_DEMO_DATASET_VERSION}`, operation)
 
     return NextResponse.json(
       { analysis, datasetVersion: FEEDBACK_DEMO_DATASET_VERSION },

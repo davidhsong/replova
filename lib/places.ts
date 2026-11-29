@@ -73,8 +73,7 @@ function getApiKey(): string {
 
 async function parseGoogleResponse<T>(res: Response, operation: string): Promise<T> {
   if (!res.ok) {
-    const body = await res.json().catch(() => null) as { error?: { message?: string } } | null
-    throw new Error(`${operation} failed: ${body?.error?.message ?? `Google returned HTTP ${res.status}`}`)
+    throw Object.assign(new Error(`${operation} failed with HTTP ${res.status}`), { status: res.status })
   }
   return res.json() as Promise<T>
 }
@@ -98,6 +97,7 @@ async function textSearch(
   }
 
   const res = await fetch(`${PLACES_BASE_URL}/places:searchText`, {
+    signal: AbortSignal.timeout(12000),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -157,6 +157,7 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetailsResu
   ].join(',')
 
   const res = await fetch(`${PLACES_BASE_URL}/places/${encodeURIComponent(placeId)}`, {
+    signal: AbortSignal.timeout(12000),
     headers: {
       'X-Goog-Api-Key': getApiKey(),
       'X-Goog-FieldMask': fields,
@@ -236,6 +237,7 @@ export async function getPlaceReviews(placeId: string): Promise<PlaceReviewsResu
   if (!placeId.trim()) throw new Error('Google Place ID is required')
 
   const res = await fetch(`${PLACES_BASE_URL}/places/${encodeURIComponent(placeId)}`, {
+    signal: AbortSignal.timeout(12000),
     headers: {
       'X-Goog-Api-Key': getApiKey(),
       'X-Goog-FieldMask': 'displayName,rating,userRatingCount,reviews',

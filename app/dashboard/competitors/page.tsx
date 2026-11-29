@@ -53,7 +53,7 @@ export default function CompetitorsPage() {
       fetch(`/api/competitors/comparison?restaurantId=${restaurantId}`),
     ])
 
-    let count = 0
+    let count: number | null = null
     if (competitorResponse.ok) {
       const list = await competitorResponse.json() as Competitor[]
       setCompetitors(list)
@@ -63,20 +63,27 @@ export default function CompetitorsPage() {
     return count
   }, [])
 
-  const discoverNearby = useCallback(async (restaurantId: string) => {
-    if (autoDiscovering) return
+  const discoveryPending = useRef(false)
+  const discoverNearby = useCallback(async (restaurantId: string, initial = false) => {
+    if (discoveryPending.current) return
+    discoveryPending.current = true
     setAutoDiscovering(true)
     try {
       const response = await fetch('/api/competitors/auto-discover', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ restaurantId }),
+        body: JSON.stringify({ restaurantId, initial }),
       })
-      if (response.ok) await loadData(restaurantId)
+      if (!response.ok) throw new Error('Unable to discover nearby competitors. Try again or search by name.')
+      setError(null)
+      await loadData(restaurantId)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Unable to discover nearby competitors.')
     } finally {
+      discoveryPending.current = false
       setAutoDiscovering(false)
     }
-  }, [autoDiscovering, loadData])
+  }, [loadData])
 
   useEffect(() => {
     void (async () => {
@@ -87,7 +94,7 @@ export default function CompetitorsPage() {
         setRestaurant(current)
         if (current.plan !== 'starter') {
           const count = await loadData(current.id)
-          if (count === 0) await discoverNearby(current.id)
+          if (count === 0) await discoverNearby(current.id, true)
         }
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : 'Unable to load competitors.')
@@ -95,9 +102,7 @@ export default function CompetitorsPage() {
         setLoading(false)
       }
     })()
-  // Initial workspace load only. Discovery is guarded internally.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [discoverNearby, loadData])
 
   useEffect(() => {
     function closeDropdown(event: MouseEvent) {
@@ -222,6 +227,10 @@ export default function CompetitorsPage() {
             {searchLoading && <span className="spin"><IconRefresh s={13} /></span>}
           </div>
 
+          <button type="button" className="btn btn-secondary" disabled={!restaurant || atLimit || autoDiscovering}
+            onClick={() => restaurant && void discoverNearby(restaurant.id)}>
+            {autoDiscovering ? 'Discovering…' : 'Auto-discover nearby'}
+          </button>
           {showDropdown && (
             <div className="competitor-search-results">
               {searchResults.map(result => {

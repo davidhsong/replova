@@ -16,7 +16,7 @@ export default async function Issue({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ notice?: string }>
+  searchParams: Promise<{ notice?: string; before?: string }>
 }) {
   const { id } = await params
   const ctx = await pilotContext(),
@@ -41,13 +41,10 @@ export default async function Issue({
     snap = b.snapshot,
     step = stepIndex(s),
     today = localDay(l.pilot_timezone)
-  const log = checked(
-    await ctx.admin
-      .from('issue_activity')
-      .select('id,created_at,detail')
-      .eq('run_id', id)
-      .order('revision', { ascending: false }),
-  )
+  const before = Number((await searchParams).before)
+  const history = ctx.admin.from('issue_activity').select('id,revision,created_at,detail').eq('run_id', id)
+  if (Number.isSafeInteger(before) && before > 0) history.lt('revision', before)
+  const log = checked(await history.order('revision', { ascending: false }).limit(26))
   const trend = checked(await ctx.admin.rpc('tap_feedback_trend', {p_location:l.id,p_run:id}))
   const action = b.is_test && s.appointment ? 'A simulated appointment was booked.'
     : s.appointment ? 'An appointment was booked. Service completion is unconfirmed.'
@@ -168,7 +165,7 @@ export default async function Issue({
   )
   return (
     <main className="pilot" id="main-content">
-      {(s.pending ||
+      {((s.pending && !s.issue) ||
         (s.authorized && !s.issue && !s.paused && !s.resolved && (!s.appointment || s.change))) && (
         <RunRefresh revision={b.revision} />
       )}
@@ -374,10 +371,10 @@ export default async function Issue({
         </div>
         {s.kind !== 'internal' && <div className="pilot-desktop-compare">{compare}</div>}
       </div>
-      <details>
+      <details open={before > 0 || undefined}>
         <summary>View details and provider activity</summary>
         {!log?.length && <p>No actions recorded yet.</p>}
-        {log?.map((a) => (
+        {log?.slice(0, 25).map((a) => (
           <article className="pilot-row" key={a.id}>
             <small>
               {new Date(a.created_at).toLocaleString('en-US', { timeZone: snap.timezone })}
@@ -393,6 +390,8 @@ export default async function Issue({
             </details>
           </article>
         ))}
+        {log && log.length > 25 && <Link href={`?before=${log[24].revision}`}>Older activity</Link>}
+        {before > 0 && <Link href={`/dashboard/playbooks/${id}`}>Latest activity</Link>}
       </details>
       <div className="pilot-links">
         <Link href="/dashboard/playbooks">All Playbooks</Link>

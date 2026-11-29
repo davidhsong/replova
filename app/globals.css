@@ -1419,16 +1419,11 @@ textarea.field { padding: 10px 12px; height: auto; min-height: 80px; resize: ver
 .research-plaque { display: block; min-width: 0; }
 .research-plaque:focus-visible { outline: 3px solid var(--replova-ink); outline-offset: 4px; }
 .research-plaque img { display: block; width: 100%; max-width: 100%; height: auto; }
-.research-slot { min-width: 0; }
-.research-proof-grid { isolation: isolate; }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .research-slot .research-plaque { position: relative; transition: transform 300ms cubic-bezier(.22,.68,.22,1); }
-  .research-proof-grid[data-stacked] .research-plaque {
-    transform: translate(var(--deck-x), var(--deck-y));
-    pointer-events: none;
-    z-index: var(--deck-z);
-  }
-  .research-proof-grid[data-stacked] .research-plaque[data-top] { pointer-events: auto; z-index: 10; }
+@media (hover: hover) and (pointer: fine) {
+  .research-plaque:hover { box-shadow: 0 3px 12px #0002; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .research-plaque { transition: box-shadow 150ms ease; }
 }
 .section-intro > h2 { max-width: 630px; margin: 11px 0 0; font-size: var(--home-display-size); line-height: var(--home-display-line); letter-spacing: var(--home-display-tracking); font-weight: var(--home-display-weight); text-wrap: balance; }
 .section-intro > p { max-width: 480px; margin: 14px 0 0; color: var(--t2); font-size: 12px; line-height: 1.6; }

@@ -87,6 +87,12 @@ function applyReceipt(b: Book, a: Action, r: Receipt): RunState {
   }
   return s
 }
+const minute = 60_000
+const dispatchLimit = 3
+const lookupLimit = 5
+const operationWindow = 60 * minute
+const backoff = (count: number) => minute * 2 ** Math.min(count - 1, 4)
+
 export async function executeRun(
   initial: Book,
   adapter: ProviderAdapter,
@@ -97,144 +103,108 @@ export async function executeRun(
     detail: Record<string, unknown>,
     delay?: number | null,
   ) => Promise<boolean>,
+  now = Date.now,
 ) {
   let b = initial
-  let a = b.state.pending
+  const pending = b.state.pending
+  if (b.state.issue) return
+  const next = pending ?? nextOperation(b.state, localDay(b.snapshot.timezone))
+  if (!next) {
+    await transition(b, b.state, { status: 'Waiting for owner' })
+    return
+  }
+  const retry = b.state.retry
+  const previous = pending ?? (retry?.version === b.state.version && retry?.op === next.op &&
+    retry?.provider === next.provider && retry?.quote?.id === next.quote?.id ? retry : undefined)
+  const a: Action & { dispatches: number; lookups: number; deadline: number } = {
+    ...next,
+    version: b.state.version!,
+    constraints: b.state.limits,
+    key: randomUUID(),
+    ...previous,
+    dispatches: previous?.dispatches ?? (pending ? 1 : 0),
+    lookups: previous?.lookups ?? 0,
+    deadline: previous?.deadline ?? now() + operationWindow,
+  }
+  const stop = async (uncertain: boolean, issue: string) => {
+    await transition(b, {
+      ...b.state, pending: uncertain ? a : undefined, retry: uncertain ? undefined : a, issue,
+    }, { status: issue, operation: a.op, key: a.key })
+  }
+  const unresolved = 'Provider outcome unresolved. Check the provider reference, then resume to check the same action.'
+  const failed = 'Provider work stopped. Check the integration and authorized limits, then resume.'
+  if (now() < (a.nextAttempt ?? 0)) return
+  if (now() >= a.deadline || (pending ? a.lookups >= lookupLimit : a.dispatches >= dispatchLimit)) {
+    await stop(Boolean(pending), pending ? unresolved : failed)
+    return
+  }
+
+  // Reserve the call before contacting even the capabilities or status endpoint.
+  if (pending) a.lookups++
+  else a.dispatches++
+  const delay = backoff(pending ? a.lookups : a.dispatches)
+  a.nextAttempt = now() + Math.max(minute, delay)
+  if (!await transition(b, { ...b.state, pending: a, retry: undefined },
+    pending ? { status: 'Checking existing action', key: a.key, attempt: a.lookups }
+      : { status: 'Prepared provider action', request: outbound(b, a), attempt: a.dispatches },
+    a.nextAttempt - now())) return
+  const claimed = await read(b.id)
+  if (!claimed || claimed.revision !== initial.revision + 1 || claimed.state.pending?.key !== a.key) return
+  b = claimed
+  let submitted = Boolean(pending)
+  const schedule = async (uncertain: boolean, status: string, wait: number) => {
+    if (now() >= a.deadline || (uncertain ? a.lookups >= lookupLimit : a.dispatches >= dispatchLimit)) {
+      await stop(uncertain, uncertain ? unresolved : failed)
+      return
+    }
+    a.nextAttempt = Math.min(a.deadline, now() + wait)
+    await transition(b, { ...b.state, pending: uncertain ? a : undefined, retry: uncertain ? undefined : a },
+      { status, operation: a.op, key: a.key }, b.state.paused && !uncertain ? null : a.nextAttempt - now())
+  }
   try {
     let receipt: Receipt
-    if (a) {
+    if (pending) {
       const result = await adapter.lookup(b, a)
-      if (result === 'pending') {
-        await transition(
-          b,
-          b.state,
-          { status: 'Awaiting provider reconciliation', key: a.key },
-          60000,
-        )
-        return
-      }
+      if (result === 'pending') return await schedule(true, 'Awaiting provider reconciliation', delay)
       if (result === 'absent') {
-        // The adapter certifies the original action cannot still commit.
-        await transition(
-          b,
-          { ...b.state, pending: undefined, retry: a },
-          { status: 'Confirmed no external action', key: a.key },
-          b.state.paused ? null : 0,
-        )
-        return
+        if (a.op !== 'discover' && a.op !== 'quotes')
+          return await stop(false, 'Provider confirmed no external action. Review the provider record and resume to retry.')
+        return await schedule(false, 'Confirmed no external action', delay)
       }
       receipt = result
     } else {
-      const next = nextOperation(b.state, localDay(b.snapshot.timezone))
-      if (!next) {
-        await transition(
-          b,
-          {
-            ...b.state,
-            issue:
-              b.state.issue ??
-              (b.state.quotesComplete && !b.state.appointment && !b.state.paused
-                ? 'Review quote eligibility and authorization.'
-                : undefined),
-          },
-          { status: 'Waiting for owner' },
-        )
-        return
-      }
-      await adapter.check(next.op, b)
-      a = {
-        ...next,
-        version: b.state.version!,
-        constraints: b.state.limits,
-        key:
-          b.state.retry?.version === b.state.version &&
-          b.state.retry?.op === next.op &&
-          b.state.retry?.provider === next.provider &&
-          b.state.retry?.quote?.id === next.quote?.id
-            ? b.state.retry.key
-            : randomUUID(),
-      }
-      const payload = outbound(b, a)
-      if (
-        !(await transition(
-          b,
-          {
-            ...b.state,
-            pending: a,
-            retry: undefined,
-            comparison:
-              a.op === 'book'
-                ? b.state.limits?.preference === 'price'
-                  ? 'Lowest eligible all-in price within the service window.'
-                  : 'Earliest eligible visit within the all-in budget.'
-                : b.state.comparison,
-          },
-          { status: 'Prepared provider action', request: payload },
-          60000,
-        ))
-      )
-        return
+      await adapter.check(a.op, b)
       const current = await read(b.id)
       if (!current || current.state.pending?.key !== a.key) return
+      if (current.state.pending.dispatches !== a.dispatches || current.state.pending.lookups !== a.lookups) return
       b = current
-      if (
-        b.state.paused ||
-        !b.state.authorized ||
-        b.state.version !== a.version ||
-        (a.op === 'book' &&
-          rankedQuotes(b.state, localDay(b.snapshot.timezone))[0]?.id !== a.quote?.id)
-      ) {
-        await transition(
-          b,
-          { ...b.state, pending: undefined },
-          { status: 'Authorization changed before dispatch' },
-          b.state.paused ? null : 0,
-        )
+      if (b.state.paused || !b.state.authorized || b.state.version !== a.version ||
+        (a.op === 'book' && rankedQuotes(b.state, localDay(b.snapshot.timezone))[0]?.id !== a.quote?.id)) {
+        await transition(b, { ...b.state, pending: undefined }, { status: 'Authorization changed before dispatch' }, b.state.paused ? null : 0)
         return
       }
+      submitted = true
       receipt = await adapter.execute(b, a)
     }
     validateReceipt(a, receipt)
     const current = await read(b.id)
     if (!current || current.state.pending?.key !== a.key) return
-    const state = applyReceipt(current, a, receipt)
-    const due =
-      state.paused || state.issue || state.appointment || !state.authorized
-        ? null
-        : a.op === 'quotes' && !receipt.complete
-          ? 300000
-          : 0
-    await transition(
-      current,
-      state,
-      { status: 'Provider result recorded', operation: a.op, key: a.key, receipt },
-      due,
-    )
+    b = current
+    const state = applyReceipt(b, a, receipt)
+    let due: number | null = state.paused || state.issue || state.appointment || !state.authorized ? null : 0
+    if (a.op === 'quotes' && !receipt.complete) {
+      // A fresh poll needs a fresh gateway key, but shares the original polling budget.
+      state.retry = { ...a, key: randomUUID(), nextAttempt: now() + 5 * minute }
+      if (due !== null) due = 5 * minute
+    }
+    await transition(b, state, { status: 'Provider result recorded', operation: a.op, key: a.key, receipt }, due)
   } catch (error) {
-    const current = await read(b.id)
-    if (!current || current.revision !== b.revision) return
-    const op = a?.op ?? nextOperation(b.state, localDay(b.snapshot.timezone))?.op
-    if (error instanceof IncompleteResearch) {
-      await transition(
-        current,
-        { ...current.state, pending: undefined, issue: error.message },
-        { status: error.message, operation: op },
-      )
-      return
-    }
-    if (current.state.pending) {
-      await transition(
-        current,
-        current.state,
-        { status: 'Outcome uncertain. Checking existing action before retry.', operation: op },
-        60000,
-      )
-    } else {
-      const issue =
-        error instanceof IntegrationNeeded
-          ? `${op}: ${error.message}`
-          : `${op}: provider connection unavailable. Check the integration and resume.`
-      await transition(current, { ...current.state, issue }, { status: issue })
-    }
+    if (!pending && (error instanceof IncompleteResearch || error instanceof IntegrationNeeded))
+      return await stop(false, error.message)
+    const uncertain = submitted && (pending || (a.op !== 'discover' && a.op !== 'quotes'))
+    if (!uncertain && error instanceof Error && 'status' in error && typeof error.status === 'number' &&
+      error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status))
+      return await stop(false, failed)
+    await schedule(Boolean(uncertain), uncertain ? 'Outcome uncertain. Checking existing action before retry.' : 'Provider read failed. Retry scheduled.', delay)
   }
 }
