@@ -3,7 +3,7 @@
 import { productLinks, industryLinks } from '@/lib/marketingNavigation'
 import { NavItemIcon, type NavIconName } from './NavItemIcon'
 import { NavDestination } from './NavDestination'
-import { IndustryDemoLink } from './IndustryBooking'
+import { DemoCta } from './IndustryBooking'
 import { trackIndustry } from './industryAnalytics'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
@@ -181,7 +181,7 @@ export function MobileMarketingNav({ tapHome = false, industry }: { tapHome?: bo
             <Link className="mobile-marketing-menu-signin" href="/signin" tabIndex={open ? 0 : -1} onClick={() => closeMenu()}>Sign in</Link>
           </nav>
           <div className="mobile-marketing-menu-actions">
-            <IndustryDemoLink industry={industry} tabIndex={open ? 0 : -1} onClick={() => closeMenu()}>Request a demo</IndustryDemoLink>
+            <DemoCta industry={industry} tabIndex={open ? 0 : -1} onClick={() => closeMenu()} />
           </div>
         </aside>
       </div>

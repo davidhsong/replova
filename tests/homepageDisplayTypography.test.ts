@@ -6,9 +6,8 @@ import test from 'node:test'
 const repoRoot = process.cwd()
 
 test('homepage display headings share the hero typography', async () => {
-  const [globalStyles, showcaseStyles, faqStyles] = await Promise.all([
+  const [globalStyles, faqStyles] = await Promise.all([
     readFile(path.join(repoRoot, 'app', 'globals.css'), 'utf8'),
-    readFile(path.join(repoRoot, 'components', 'marketing', 'ProductShowcase.module.css'), 'utf8'),
     readFile(path.join(repoRoot, 'components', 'marketing', 'HomeFaq.module.css'), 'utf8'),
   ])
 
@@ -24,9 +23,7 @@ test('homepage display headings share the hero typography', async () => {
     assert.match(declaration, /font-weight: var\(--home-display-weight\)/, `${selector} should use the shared weight`)
   }
 
-  for (const stylesheet of [showcaseStyles, faqStyles]) {
-    const declaration = stylesheet.match(/\.heading h2 \{([^}]+)\}/)?.[1] ?? ''
-    assert.match(declaration, /font-size: var\(--home-display-size\)/)
-    assert.match(declaration, /font-weight: var\(--home-display-weight\)/)
-  }
+  const faqHeading = faqStyles.match(/\.heading h2 \{([^}]+)\}/)?.[1] ?? ''
+  assert.match(faqHeading, /font-size: var\(--home-display-size\)/)
+  assert.match(faqHeading, /font-weight: var\(--home-display-weight\)/)
 })

@@ -30,13 +30,14 @@ export async function reservePlaybookAIRun(
   userId: string,
   workspaceId: string,
   mode: 'real' | 'demo',
+  limit = LIMIT,
 ) {
   const hash = createHash('sha256').update(`${userId}:${workspaceId}`).digest('hex').slice(0, 32)
   const operation = `playbook_ai_limit_${mode}_${hash}`
   const { data, error } = await admin.rpc('playbook_reserve_ai_run', {
     p_operation: operation,
     p_window_start: new Date(Date.now() - WINDOW_MS).toISOString(),
-    p_limit: LIMIT,
+    p_limit: limit,
   })
   if (!error) return Boolean(data)
 
@@ -53,7 +54,7 @@ export async function reservePlaybookAIRun(
     .eq('operation', operation)
     .gte('created_at', windowStart)
   if (countError) throw countError
-  if ((count ?? 0) >= LIMIT) return false
+  if ((count ?? 0) >= limit) return false
 
   const { error: reservationError } = await admin.from('api_usage_log').insert({
     model: 'rate-limit-reservation',

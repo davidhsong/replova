@@ -4,7 +4,7 @@ import io
 import re
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
 BRAND = PUBLIC / "brand"
@@ -58,19 +58,36 @@ def refresh_lockups():
         path.write_bytes(svg.encode())
 
 
+def refresh_favicon():
+    # Use the ink bounds of the approved mark, including its notch.
+    scale = 8
+    size = 64 * scale
+    master = Image.new("RGBA", (size, size))
+    paint = ImageDraw.Draw(master)
+    for x in range(size):
+        t = x / (size - 1)
+        paint.line((x, 0, x, size - 1), fill=(round(6*t), round(23*t), round(55*t), 255))
+    mask = Image.new("L", master.size)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size-1, size-1), radius=10*scale, fill=255)
+    master.putalpha(mask)
+    arrow = symbol("white").crop(ALPHA.getbbox())
+    arrow.thumbnail((36*scale, 36*scale), Image.Resampling.LANCZOS)
+    master.alpha_composite(arrow, ((size-arrow.width)//2, (size-arrow.height)//2))
+    master = master.resize((64, 64), Image.Resampling.LANCZOS)
+    master.save(BRAND / "favicon-master.png")
+    master.save(PUBLIC.parent / "app/favicon.ico", sizes=[(16,16), (32,32), (48,48), (64,64)])
+
+
 def refresh_icons():
     app = PUBLIC.parent / "app"
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
            f'<rect width="100" height="100" rx="16" fill="{TILE}"/>{image_tag("white", 18, 18, 64)}</svg>')
-    for path in (app / "icon.svg", PUBLIC / "replova-mark.svg"):
-        path.write_bytes(svg.encode())
+    (PUBLIC / "replova-mark.svg").write_bytes(svg.encode())
     for path in [*BRAND.glob("icon-*.png"), app / "apple-icon.png",
                  BRAND / "social/logo-social.png", BRAND / "social/linkedin-logo.png"]:
         size = Image.open(path).width
         square(size, 0.54 if "maskable" in path.name else 0.64, TILE).save(path)
-    sizes = [16, 32, 48, 64, 128, 256]
-    frames = [square(size, 0.64, TILE) for size in sizes]
-    frames[-1].save(app / "favicon.ico", sizes=[f.size for f in frames], append_images=frames[:-1])
+    refresh_favicon()
     for name, background in [("replova-logo", "white"), ("replova-logo-transparent", (0, 0, 0, 0))]:
         square(1254, 0.61, background, "black").save(PUBLIC / (name + ".png"))
 

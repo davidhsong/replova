@@ -4,7 +4,12 @@
 .marketing-shell.tap-home .btn-primary { background: var(--t1); color: white; }
 .marketing-shell.tap-home .btn-primary:hover:not(:disabled) { background: #2a2a2a; }
 .marketing-shell.tap-home .lp-demo-cta:hover:not(:disabled) { background: var(--t1); }
-.tap-home :is(#platform, #sample-feedback, #intelligence) { scroll-margin-top: 90px; }
+.tap-home :is(#platform, #sample-feedback) { scroll-margin-top: 90px; }
+.homepage .split-heading > span { display: block; color: #000; }
+.homepage .split-heading > span:last-child { color: #666; }
+@media (max-width: 600px) {
+  .homepage .split-heading > span { font-size: min(8.4vw, 1em); }
+}
 .homepage .marketing-eyebrow { justify-content: center; }
 .homepage .lp-hero-centered > h1 span:first-child { color: #000; }
 .homepage .lp-hero-centered > h1 span:last-child { color: #666; }
@@ -17,4 +22,9 @@
   text-align: center;
 }
 .homepage .final-cta { text-align: center; }
-.homepage .final-cta .lp-demo-cta { width: fit-content; height: 44px; margin-top: 20px; }
+.marketing-shell.tap-home :is(.lp-account, .homepage, .mobile-marketing-menu-actions) .btn.lp-demo-cta {
+  width: fit-content; min-width: 135px; height: 44px; padding: 0 10px;
+  border-radius: 10px; font: 400 14px/1.3 Arial, Helvetica, sans-serif;
+}
+.marketing-shell.tap-home .lp-demo-cta:focus-visible { outline: 2px solid #183955; outline-offset: 3px; }
+.homepage .final-cta .lp-demo-cta { margin-top: 20px; }

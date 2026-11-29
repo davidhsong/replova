@@ -1,15 +1,71 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
-import { FeatureIcon, features, visits, issue, task } from './VisitSample'
+import { demoDataset, demoProducts, isDemoProduct, type DemoProduct } from '@/lib/homeDemo'
+import { DemoChat } from './DemoChat'
+import styles from './FeedbackDashboard.module.css'
+
+const preferenceKey = 'replova.homeDemo.startingProduct'
+function readPreference(): DemoProduct {
+  try {
+    const value = localStorage.getItem(preferenceKey)
+    if (isDemoProduct(value)) return value
+  } catch { /* Storage can be disabled in a private session. */ }
+  return 'Dot'
+}
+function subscribePreference(listener: () => void) {
+  window.addEventListener('storage', listener)
+  return () => window.removeEventListener('storage', listener)
+}
+
+function ProductPicker({ label, value, onSelect }: {
+  label: string; value: DemoProduct; onSelect: (product: DemoProduct) => void
+}) {
+  return <label className={styles.picker}>{label}
+    <select value={value} onChange={event => {
+      if (isDemoProduct(event.target.value)) onSelect(event.target.value)
+    }}>
+      {demoProducts.map(name => <option value={name} key={name}>Replova {name}</option>)}
+    </select>
+  </label>
+}
+
+function ProductOverview({ product }: { product: DemoProduct }) {
+  const sample = demoDataset[product]
+  const rows = sample.observations
+  const themes = Array.from(new Set(rows.map(item => item.theme)))
+  const average = rows.reduce((sum, row) => sum + row.rating, 0) / rows.length
+  return <>
+    <div className="demo-bar">Demo workspace / Replova {product}</div>
+    <div className="demo-body"><small>{sample.source}</small><h2>{sample.title}</h2>
+      <p className={styles.description}>{sample.description}</p>
+      <div className="demo-metrics">
+        <div><small>Responses</small><b>{rows.length}</b></div>
+        <div><small>Avg. rating</small><b>{average.toFixed(1)} <em>/ 5</em></b></div>
+        <div><small>Themes</small><b>{themes.length}</b></div>
+      </div>
+      <h3>Feedback themes</h3>
+      <div className={styles.themes}>{themes.map(theme => <span key={theme}>{theme} · {rows.filter(row => row.theme === theme).length}</span>)}</div>
+      <h3>Recent feedback</h3>
+      {rows.map(row => <div className="demo-line" key={row.comment}><b>{row.rating}/5</b>{row.comment}</div>)}
+    </div>
+  </>
+}
 
 export function FeedbackDashboard() {
+  const stored = useSyncExternalStore(subscribePreference, readPreference, (): DemoProduct => 'Dot')
+  const [preference, setPreference] = useState<DemoProduct | null>(null)
+  const preferred = preference ?? stored
+  const [selected, select] = useState<DemoProduct | null>(null)
+  const product = selected ?? preferred
+  const [settings, setSettings] = useState(false)
+  const [signedOut, setSignedOut] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = frame.current
     if (!el) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!window.matchMedia('(min-width: 810px) and (prefers-reduced-motion: no-preference)').matches) return
     el.dataset.enter = 'waiting'
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -20,14 +76,36 @@ export function FeedbackDashboard() {
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  return <div ref={frame} className="feedback-demo" aria-label="Sample Downtown feedback dashboard">
-    <aside className="demo-rail"><ReplovaLogo variant="primary" surface="light" height={18} placement="navbar" decorative />
-      <strong>Workspace</strong><span>Overview</span>{features.map(f => <span key={f.id}><FeatureIcon id={f.id}/>{f.label}</span>)}</aside>
-    <div className="demo-work"><div className="demo-bar">Workspace　›　Downtown</div>
-      <div className="demo-body"><small>Location overview</small><h2>Downtown</h2><div className="demo-tabs">Feedback summary　 /　 Last six visits</div>
-      <div className="demo-metrics"><div><small>Private visits</small><b>6</b></div><div><small>Average rating</small><b>4.0 <em>/ 5</em></b></div><div><small>Open Playbooks</small><b>1</b></div></div>
-      <section className="demo-issue"><small>Recurring issue</small><h3>{issue}</h3><div className="visit-bars">{visits.map((v,i) => <i key={i} data-issue={i < 2} />)}</div><p>Two visits mention arrival · Four other visits</p></section>
-      <h3>Recent feedback</h3>{visits.slice(0,3).map(v => <div className="demo-line" key={v.comment}><b>{v.rating}/5</b>{v.comment}</div>)}</div>
-    </div><aside className="demo-detail"><div className="demo-bar">Issue details</div><section><small>Selected comments</small>{visits.slice(0,2).map(v => <blockquote key={v.comment}>“{v.comment}”</blockquote>)}<small>Related Playbook</small><h3>{task}</h3><p>Shift lead · Open</p></section><footer>Sample data</footer></aside>
+  return <div ref={frame} className="feedback-demo" aria-label="Interactive product demo"
+    onAnimationEnd={event => {
+      if (event.target === event.currentTarget && event.animationName === 'demo-columns') {
+        event.currentTarget.dataset.enter = 'done'
+      }
+    }}>
+    {signedOut ? <div className={styles.signedOut}>
+      <ReplovaLogo variant="icon" height={30} decorative />
+      <h2>Demo session ended</h2>
+      <button type="button" onClick={() => { select(preferred); setSignedOut(false) }}>Restart demo</button>
+    </div> : <>
+      <aside className={`demo-rail ${styles.sidebar}`}>
+        <ReplovaLogo height={24} />
+        <ProductPicker label="Product" value={product} onSelect={name => { select(name); setSettings(false) }} />
+        <div className={styles.profile}><strong>Demo guest</strong>
+          <button type="button" aria-expanded={settings} aria-controls="demo-work"
+            onClick={() => { select(product); setSettings(!settings) }}>Settings</button>
+          <button type="button" onClick={() => { setSettings(false); setSignedOut(true) }}>Sign out</button>
+        </div>
+      </aside>
+      <div id="demo-work" className={`demo-work ${styles.work}`}>
+        {settings ? <div className={styles.settings}><h2>Demo settings</h2>
+          <ProductPicker label="Starting product" value={preferred} onSelect={name => {
+            setPreference(name)
+            try { localStorage.setItem(preferenceKey, name) } catch { /* The preference still applies to this demo. */ }
+          }} />
+          <button type="button" onClick={() => setSettings(false)}>Done</button>
+        </div> : <ProductOverview product={product} />}
+      </div>
+      <DemoChat product={product} />
+    </>}
   </div>
 }

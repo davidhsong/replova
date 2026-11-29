@@ -17,3 +17,14 @@ export function IndustryDemoLink({ industry, className, children, ...props }: {
     {children}
   </Link>
 }
+
+export function DemoCta(props: { industry?: string; tabIndex?: number; onClick?: () => void }) {
+  return (
+    <IndustryDemoLink {...props} className="btn btn-primary lp-demo-cta">
+      <span className="lp-demo-label">
+        <span>Request a demo</span>
+        <span aria-hidden="true">Request a demo</span>
+      </span>
+    </IndustryDemoLink>
+  )
+}

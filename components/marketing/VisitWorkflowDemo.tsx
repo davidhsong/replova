@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
-import { visits } from './VisitSample'
 import styles from './VisitWorkflow.module.css'
 
 export function SampleForm() {
   const [sent, setSent] = useState(false)
   return (
-    <div role="form" className={styles.form} aria-label="Downtown sample feedback form"
+    <div role="form" className={styles.form} aria-label="Demo feedback form"
       onChange={() => setSent(false)}>
       <ReplovaLogo height={24} />
       <fieldset>
@@ -16,7 +15,7 @@ export function SampleForm() {
         <div className={styles.ratings}>
           {[1, 2, 3, 4, 5].map(value => (
             <label key={value}>
-              <input type="radio" name="rating" value={value} defaultChecked={value === visits[0].rating}
+              <input type="radio" name="rating" value={value}
                 aria-label={`${value} out of 5`} />
               <span>{value}</span>
             </label>
@@ -24,10 +23,10 @@ export function SampleForm() {
         </div>
       </fieldset>
       <label>Comment (optional)
-        <textarea rows={3} defaultValue={visits[0].comment} />
+        <textarea rows={3} placeholder="Share your experience…" />
       </label>
       <button type="button" onClick={() => setSent(true)}>Send feedback</button>
-      <small role="status">{sent ? 'Sample feedback received.' : 'Sample data · Downtown'}</small>
+      <small role="status">{sent ? 'Demo feedback received.' : 'Demo form'}</small>
     </div>
   )
 }
@@ -51,7 +50,7 @@ export function IllustrativeChart() {
       <div className={styles.bars} ref={bars} role="img" aria-label="Six illustrative bars increasing from left to right">
         {[23, 36, 48, 62, 79, 100].map(height => <i key={height} style={{ height: height + '%' }} />)}
       </div>
-      <figcaption>Illustrative trend</figcaption>
+      <figcaption>Feedback trends</figcaption>
     </figure>
   )
 }

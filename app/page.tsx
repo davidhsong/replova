@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { DemoCta, MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
+import { DemoCta } from '@/components/marketing/IndustryBooking'
+import { MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
 import { VisitWorkflow } from '@/components/marketing/VisitWorkflow'
 import { HomeFaq } from '@/components/marketing/HomeFaq'
 import { FeedbackDashboard } from '@/components/marketing/FeedbackDashboard'
 import { PageHero } from '@/components/marketing/MarketingPage'
 import { ResearchProof } from '@/components/marketing/ResearchProof'
 import { Eyebrow } from '@/components/marketing/Eyebrow'
-import { ProductShowcase } from '@/components/marketing/ProductShowcase'
 import { createPageMetadata, SITE_TITLE, SITE_URL, BRAND_ORIGIN } from '@/lib/seo'
 
 const description = 'Collect private ratings and optional comments with a Replova Tap placard. Review feedback for each location and track improvements in a Playbook.'
@@ -89,8 +88,7 @@ function VisitStory() {
     <section id="platform" className="lp-container story-section">
       <div className="section-intro" id="sample-feedback">
         <Eyebrow>How Replova works</Eyebrow>
-        <h2>What the customer sends. What the owner sees.</h2>
-        <p>Follow a sample visit at a fictional Downtown location.</p>
+        <h2 className="split-heading"><span>replova</span>{' '}<span>workflow</span></h2>
       </div>
       <VisitWorkflow />
     </section>
@@ -114,13 +112,11 @@ export default function Home() {
           lead="Customers tap or scan to share how their visit went. See what keeps coming up and give someone a clear next step."
           media={<FeedbackDashboard />}
         >
-          <Link href="/demo" className="btn btn-primary btn-lg">Request a demo</Link>
+          <DemoCta />
         </PageHero>
 
         <ResearchProof />
         <VisitStory />
-
-        <ProductShowcase />
 
         <section className="security-section">
           <div className="lp-inner security-card">

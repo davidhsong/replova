@@ -2,7 +2,7 @@ import { productLinks, industryLinks } from '@/lib/marketingNavigation'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { FooterSocials } from './marketing/FooterSocials'
-import { IndustryDemoLink } from './marketing/IndustryBooking'
+import { DemoCta, IndustryDemoLink } from './marketing/IndustryBooking'
 import { NavItemIcon, type NavIconName } from './marketing/NavItemIcon'
 import './marketing/marketing.css'
 import { NavDestination } from './marketing/NavDestination'
@@ -63,17 +63,6 @@ function XIcon() {
     <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23Zm-1.16 17.52h1.83L7.08 4.13H5.11l11.97 15.64Z" />
     </svg>
-  )
-}
-
-export function DemoCta({ industry }: { industry?: string }) {
-  return (
-    <IndustryDemoLink industry={industry} className="btn btn-primary lp-demo-cta">
-      <span className="lp-demo-label">
-        <span>Request a demo</span>
-        <span aria-hidden="true">Request a demo</span>
-      </span>
-    </IndustryDemoLink>
   )
 }
 
