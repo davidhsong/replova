@@ -86,7 +86,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - `/dashboard/tap` manages revocable placards, local time zones, QR downloads and test links.
 - `/t/[placard]` serves a script-free customer form. A separate ten-minute encounter is consumed atomically. Revoking a placard also closes its open forms.
-- `/dashboard/feedback` filters location-scoped submissions, shows analysis status and lets owners correct themes. Automatic analysis starts enabled for active workspace locations. Owners can pause or resume it in Settings ? Feedback without resetting a location?s allowance. Each submission counts once per theme. Keep test visits out of customer metrics.
+- `/dashboard/feedback` filters location-scoped submissions, shows analysis status and lets owners correct themes. Automatic analysis starts enabled for active workspace locations. Owners can pause or resume it in Settings > Feedback without resetting a location's allowance. Each submission counts once per theme. Keep test visits out of customer metrics.
 - `/dashboard/playbooks` and its detail pages save issue evidence, authorization versions, provider activity, appointment confirmations and owner verification. `/dashboard/playbook` remains the existing procedure library.
 - Live dispatch requires the verified integration and owner constraints. Reconcile uncertain external outcomes before retrying. A committed appointment requires an explicit change request.
 - `/api/cron/pilot` handles analysis and provider jobs each minute. `/api/cron/pilot-quarter` saves previous-quarter plans daily. Both require the existing cron bearer secret.

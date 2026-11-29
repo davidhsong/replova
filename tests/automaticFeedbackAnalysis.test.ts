@@ -19,14 +19,14 @@ test('active workspace locations analyze saved feedback by default and respect p
     assert.ok(job)
     await db.query('update tap_analysis_locations set enabled=false where location_id=$1',[id])
     assert.equal((await claim()).rows.length,0)
-    assert.equal((await db.query('select tap_analysis_can_start($1,$2) as ok',[job.id,job.lease])).rows[0].ok,false)
+    assert.equal((await db.query<{ ok: boolean }>('select tap_analysis_can_start($1,$2) as ok',[job.id,job.lease])).rows[0].ok,false)
     await db.query('update tap_analysis_locations set enabled=true where location_id=$1',[id])
-    assert.equal((await db.query('select remaining_claims as n from tap_analysis_locations where location_id=$1',[id])).rows[0].n,1)
+    assert.equal((await db.query<{ n: number }>('select remaining_claims as n from tap_analysis_locations where location_id=$1',[id])).rows[0].n,1)
     assert.equal((await claim()).rows.length,1)
     assert.equal((await claim()).rows.length,0)
     await db.exec('reset role')
     await db.exec(fixture.replaceAll('7170de00','8270de00').replaceAll('flow-review@','second-flow@'))
-    assert.equal((await db.query('select count(*)::int as n from tap_enabled_analysis_locations')).rows[0].n,2)
+    assert.equal((await db.query<{ n: number }>('select count(*)::int as n from tap_enabled_analysis_locations')).rows[0].n,2)
   } finally { await db.close() }
 })
 

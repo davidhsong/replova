@@ -8,10 +8,9 @@ import { isUuid } from '@/lib/playbook'
 export async function setFeedbackAnalysis(locationId: string, enabled: boolean) {
   if (!isUuid(locationId) || typeof enabled !== 'boolean') throw new Error('Invalid feedback setting.')
   const { admin } = await pilotContext(locationId)
-  const updated = checked(await admin.from('tap_analysis_locations').update({ enabled })
+  checked(await admin.from('tap_analysis_locations').update({ enabled })
     .eq('location_id', locationId).select('enabled').single())
   revalidatePath('/dashboard', 'layout')
-  return updated.enabled as boolean
 }
 
 export async function renameWorkspace(form: FormData) {
