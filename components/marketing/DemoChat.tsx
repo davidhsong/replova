@@ -48,9 +48,10 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
       if (!response.ok || !result.answer) throw new Error(result.error || 'Chat is temporarily unavailable.')
       update({ id, question, answer: result.answer })
     } catch (error) {
-      if (!controller.signal.aborted) update({ id, question, error: error instanceof Error ? error.message : 'Unable to reach Replova.' })
+      const message = controller.signal.aborted ? 'Answer stopped.' : error instanceof Error ? error.message : 'Unable to reach Replova.'
+      update({ id, question, error: message })
     } finally {
-      requests.current.delete(product)
+      if (requests.current.get(product) === controller) requests.current.delete(product)
     }
   }
 
@@ -83,6 +84,7 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
             event.currentTarget.form?.requestSubmit()
           }
         }} maxLength={500} aria-label="Your question" placeholder="Ask a question…" />
+      {pending && <button className={styles.stop} type="button" aria-label="Stop answer" onClick={() => requests.current.get(product)?.abort()}>Stop</button>}
       <button disabled={pending || !drafts[product].trim()} type="submit" aria-label="Send question">↑</button>
     </form>
   </aside>

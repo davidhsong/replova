@@ -27,7 +27,7 @@ type Props = {
 }
 
 export default function WorkspaceFrame({ children, sidebar, workspaceName, product, pathname, plan, workspace, identity }: Props) {
-  const compact = useSyncExternalStore(subscribe, () => matchMedia(compactQuery).matches, () => true)
+  const compact = useSyncExternalStore(subscribe, () => matchMedia(compactQuery).matches, () => false)
   const [desktopChat, setDesktopChat] = useState(true)
   const [sheet, setSheet] = useState<'navigation' | 'chat' | null>(null)
   const [collapsed, setCollapsed] = useState(false)
@@ -103,7 +103,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, produ
         onNavigationCollapseToggle={() => setCollapsed(!collapsed)} onAssistantToggle={toggleChat} />
       <Content className={`${preview ? '' : 'main'} ${styles.contentFrame}`} id={preview ? 'demo-work' : 'main-content'}>{children}</Content>
     </section>
-    <div ref={panel} id="ask-replova-panel" data-part="assistant" className={styles.assistantSlot} data-open={chatOpen}
+    <div ref={panel} id="ask-replova-panel" data-part="assistant" className={styles.assistantSlot} data-open={chatOpen} data-sheet={sheet === 'chat'}
       role={compact && chatOpen ? 'dialog' : undefined} aria-modal={compact && chatOpen || undefined}
       aria-label="Ask Replova AI" tabIndex={-1} inert={!chatOpen} aria-hidden={!chatOpen}
       onKeyDown={event => {

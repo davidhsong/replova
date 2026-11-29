@@ -14,6 +14,12 @@
   --dash-border: #e5e7eb;
   --dash-surface: #fff;
   --dash-text-muted: #6a7282;
+  --replova-title:600 20px/28px 'Replova Inter',sans-serif;
+  --replova-panel-title:600 14px/20px 'Replova Inter',sans-serif;
+  --replova-display-tracking:-.025em;
+  --replova-prose:400 14px/20px 'Replova Inter',sans-serif;
+  --replova-ink:#101828;
+  --replova-body-face:'Replova Inter',sans-serif;
   --font-ui: 'Replova Inter', sans-serif;
   box-sizing: border-box;
   display: grid;
@@ -72,7 +78,8 @@
   .navigationSlot { left:0; width:min(270px,88vw); background:#f3f4f6; transform:translateX(-105%); }
   .navigationOpen { transform:none; }
   .assistantSlot { right:0; width:min(370px,100vw); margin:0; border-radius:12px 0 0 12px; transform:translateX(105%); }
-  .assistantSlot[data-open=true] { transform:translateX(0); }
+  .assistantSlot[data-open=true][data-sheet=true] { transform:translateX(0); }
+  .assistantSlot:not([data-sheet=true]) { transform:translateX(105%); opacity:0; pointer-events:none; }
   .assistantSlot > aside { width:100%; }
   .header { padding-inline:10px; }
 }

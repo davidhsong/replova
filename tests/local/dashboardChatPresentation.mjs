@@ -27,6 +27,13 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     const toggle = root.locator('button[aria-controls="ask-replova-panel"]')
     await panel.getByRole('heading',{name:'How can I help?'}).waitFor()
     assert.equal(await toggle.innerText(),'ask Replova AI')
+    if (signedIn) {
+      await page.waitForFunction(() => {
+        const p = document.querySelector('#ask-replova-panel').getBoundingClientRect()
+        return Math.abs(p.width - 310) < 1 && Math.abs(p.right - innerWidth + 8) < 1
+      })
+      assert.equal(await page.locator('main h1').first().evaluate(h => getComputedStyle(h).fontSize),'20px')
+    }
     if (output && signedIn) {
       await mkdir(output,{recursive:true})
       await page.screenshot({path:path.join(output,'signed-in.png')})
@@ -40,12 +47,13 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     await toggle.click()
     await panel.getByText(/The most frequent theme/).first().waitFor()
     assert.equal(calls,1)
-    delay = 0
+    delay = 100
     await input.fill('What should I improve?')
     await input.press('Shift+Enter')
     await input.pressSequentially('Explain why.')
     assert.equal(await input.inputValue(),'What should I improve?\nExplain why.')
     await input.press('Enter')
+    await input.evaluate(el => el.form.requestSubmit())
     await panel.getByText(/The most frequent theme/).nth(1).waitFor()
     assert.equal(calls,2)
     fail = true
@@ -72,6 +80,13 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     await toggle.click()
     assert.equal(await panel.getByText(/The most frequent theme/).count(),3)
     assert.equal(calls,4)
+    delay = 500
+    await input.fill('Stop this answer')
+    await input.press('Enter')
+    await panel.getByRole('button',{name:'Stop answer'}).click()
+    await panel.getByText('Answer stopped.',{exact:false}).waitFor()
+    assert.equal(await pending.count(),0)
+    assert.equal(calls,5)
     console.log('PASS',signedIn?'workspace':'homepage','preset, typed and button submit, 1.6s pending, fast answer, error/retry, retained conversation, mobile keyboard and reduced motion')
   } finally {
     await page.unroute('**'+endpoint)

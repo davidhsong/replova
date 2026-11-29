@@ -51,7 +51,7 @@ export default async function PilotOverview() {
         <section className={layout.card}>
           <h2 className={layout.sectionTitle}>Recent rating trend</h2>
           <FeedbackTrend ratings={data.rows.map(row => row.rating).reverse()} />
-          <h3>{alerts.length ? 'Urgent feedback' : top ? 'Most mentioned issue' : ready ? 'Your Tap is ready' : 'Collect your first visit'}</h3>
+          <h3>{alerts.length ? 'Urgent feedback' : top ? 'Most mentioned issue' : data.total ? 'Customer feedback' : ready ? 'Your Tap is ready' : 'Collect your first visit'}</h3>
           {alerts.map((a) => {
             const d = new Date(a.created_at).toLocaleDateString('en-CA', {
               timeZone: l.pilot_timezone,
@@ -73,7 +73,8 @@ export default async function PilotOverview() {
               <meter max={data.total} value={top.n} />
             </Link>
           )}
-          {!top && !alerts.length && (
+          {!top && !alerts.length && data.total > 0 && <p><Link href="/dashboard/feedback">Read the latest customer feedback</Link></p>}
+          {!top && !alerts.length && !data.total && (
             <>
               <p>
                 {ready
@@ -88,7 +89,7 @@ export default async function PilotOverview() {
         </section>
         <MetricTable rows={[
           ['Customer submissions', data.total],
-          ['Recurring themes', data.ranked.length],
+          ['Reported themes', data.ranked.length],
           ['Recent ratings shown', data.rows.length],
         ]} />
       </div>
