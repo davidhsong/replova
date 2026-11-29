@@ -17,7 +17,7 @@ test('homepage display headings share the hero typography', async () => {
   assert.match(globalStyles, /--home-display-line: 1\.05/)
   assert.match(globalStyles, /--home-display-tracking: -\.05em/)
 
-  for (const selector of ['.lp-hero-centered > h1', '.section-intro > h2', '.promise-card h2', '.marketing-shell .final-cta h2']) {
+  for (const selector of ['.lp-hero-centered > h1', '.section-intro > h2', '.marketing-shell .final-cta h2']) {
     const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const declaration = globalStyles.match(new RegExp(`${escapedSelector} \\{([^}]+)\\}`))?.[1] ?? ''
     assert.match(declaration, /font-size: var\(--home-display-size\)/, `${selector} should use the shared size`)

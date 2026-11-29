@@ -1,16 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowIcon, MarketingFooter, MarketingHeader, NavItemIcon } from '@/components/MarketingChrome'
+import { DemoCta, MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
 import { VisitWorkflow } from '@/components/marketing/VisitWorkflow'
 import { HomeFaq } from '@/components/marketing/HomeFaq'
 import { FeedbackDashboard } from '@/components/marketing/FeedbackDashboard'
 import { PageHero } from '@/components/marketing/MarketingPage'
 import { ResearchProof } from '@/components/marketing/ResearchProof'
-import { VisitSample } from '@/components/marketing/VisitSample'
 import { Eyebrow } from '@/components/marketing/Eyebrow'
 import { ProductShowcase } from '@/components/marketing/ProductShowcase'
-import { PromiseWorkflowVisual } from '@/components/marketing/PromiseWorkflowVisual'
-import { industryLinks } from '@/lib/marketingNavigation'
 import { createPageMetadata, SITE_TITLE, SITE_URL, BRAND_ORIGIN } from '@/lib/seo'
 
 const description = 'Collect private ratings and optional comments with a Replova Tap placard. Review feedback for each location and track improvements in a Playbook.'
@@ -49,8 +46,6 @@ const structuredData = {
     },
   ],
 }
-
-const industries = industryLinks.slice(0, 3)
 
 function SessionAccessIcon() {
   return (
@@ -115,7 +110,7 @@ export default function Home() {
       <main id="main-content" className="homepage">
         <PageHero
           label="Private feedback for local businesses"
-          title={<><span>Turn feedback</span>{' '}<span>into action.</span></>}
+          title={<><span>turn every feedback into</span>{' '}<span>your next advantage</span></>}
           lead="Customers tap or scan to share how their visit went. See what keeps coming up and give someone a clear next step."
           media={<FeedbackDashboard />}
         >
@@ -126,39 +121,6 @@ export default function Home() {
         <VisitStory />
 
         <ProductShowcase />
-
-        <section className="promise-section">
-          <header className="section-intro">
-            <Eyebrow>Our promise</Eyebrow>
-            <h2>You set the limits.</h2>
-          </header>
-          <div className="lp-inner promise-card">
-            <div>
-              <p>Read the visits behind an issue. Record the action your team will take, then come back to check the result.</p>
-              <span>Your team decides what happens next.</span>
-            </div>
-            <PromiseWorkflowVisual />
-          </div>
-        </section>
-
-        <section className="lp-container industries-section">
-          <div className="section-intro">
-            <Eyebrow>Industries</Eyebrow>
-            <h2>What customers notice at your location.</h2>
-          </div>
-          <div className="industry-grid">
-            {industries.map(([name, description, href, icon]) => (
-              <Link href={href} key={name} className="industry-card">
-                <div className="industry-card-heading">
-                  <span><NavItemIcon name={icon} /><h3>{name}</h3></span>
-                  <ArrowIcon diagonal />
-                </div>
-                <p>{description}</p>
-              </Link>
-            ))}
-          </div>
-          <Link className="industry-directory-link" href="/industries">All industries →</Link>
-        </section>
 
         <section className="security-section">
           <div className="lp-inner security-card">
@@ -178,16 +140,8 @@ export default function Home() {
           <header className="section-intro">
             <Eyebrow>Demo</Eyebrow>
             <h2>See Replova in action.</h2>
+            <DemoCta />
           </header>
-          <div className="final-cta-inner">
-            <div className="final-cta-copy">
-              <p>Walk through a location’s feedback inbox and see how to track a fix in a Playbook.</p>
-              <Link href="/demo" className="btn btn-primary btn-lg">Request a demo</Link>
-            </div>
-            <div className="final-cta-visual">
-              <VisitSample feature="inbox" />
-            </div>
-          </div>
         </section>
       </main>
       <MarketingFooter tapHome />

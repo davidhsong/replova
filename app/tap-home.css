@@ -6,12 +6,15 @@
 .marketing-shell.tap-home .lp-demo-cta:hover:not(:disabled) { background: var(--t1); }
 .tap-home :is(#platform, #sample-feedback, #intelligence) { scroll-margin-top: 90px; }
 .homepage .marketing-eyebrow { justify-content: center; }
+.homepage .lp-hero-centered > h1 span:first-child { color: #000; }
+.homepage .lp-hero-centered > h1 span:last-child { color: #666; }
+@media (max-width: 600px) {
+  .homepage .lp-hero-centered > h1 span { font-size: min(8.4vw, 1em); }
+}
 .homepage .marketing-eyebrow + h2,
 .homepage .marketing-eyebrow + h2 + p {
   margin-inline: auto;
   text-align: center;
 }
-.homepage :is(.promise-section, .final-cta) > .section-intro {
-  margin-bottom: 32px;
-}
-.tap-home .final-cta-visual::after { content:none; }
+.homepage .final-cta { text-align: center; }
+.homepage .final-cta .lp-demo-cta { width: fit-content; height: 44px; margin-top: 20px; }

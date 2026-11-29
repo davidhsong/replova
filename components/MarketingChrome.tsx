@@ -66,6 +66,17 @@ function XIcon() {
   )
 }
 
+export function DemoCta({ industry }: { industry?: string }) {
+  return (
+    <IndustryDemoLink industry={industry} className="btn btn-primary lp-demo-cta">
+      <span className="lp-demo-label">
+        <span>Request a demo</span>
+        <span aria-hidden="true">Request a demo</span>
+      </span>
+    </IndustryDemoLink>
+  )
+}
+
 export function MarketingHeader({ tapHome = false, industry }: { tapHome?: boolean; industry?: string }) {
   return (
     <header className="lp-header">
@@ -85,12 +96,7 @@ export function MarketingHeader({ tapHome = false, industry }: { tapHome?: boole
         </nav>
         <nav className="lp-account" aria-label="Account">
           <Link href="/signin" target="_blank" rel="noopener noreferrer" className="btn btn-quiet lp-signin">Sign in</Link>
-          <IndustryDemoLink industry={industry} className="btn btn-primary lp-demo-cta">
-            <span className="lp-demo-label">
-              <span>Request a demo</span>
-              <span aria-hidden="true">Request a demo</span>
-            </span>
-          </IndustryDemoLink>
+          <DemoCta industry={industry} />
         </nav>
       </div>
     </header>
