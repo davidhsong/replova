@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import path from 'node:path'
+
+/** Exercises the real shell and composer with deterministic service responses. */
+export async function checkChatPresentation(page, site, { signedIn = false, output } = {}) {
+  const endpoint = signedIn ? '/api/dashboard/chat' : '/api/demo/chat'
+  let calls = 0
+  const ids = []
+  let delay = 1600
+  let fail = false
+  await page.route('**' + endpoint, async route => {
+    calls++
+    ids.push(route.request().postDataJSON().turnId)
+    await new Promise(resolve => setTimeout(resolve, delay))
+    await route.fulfill({json: fail ? {error:'Please try again.'} : {answer:'The most frequent theme is pickup. Two respondents mentioned clearer instructions.'}, status:fail ? 503 : 200})
+  })
+  try {
+    await page.goto(site + (signedIn ? '/dashboard' : '/'))
+    const root = signedIn ? page.locator('.app[data-assistant-open]') : page.locator('[data-preview]')
+    await root.scrollIntoViewIfNeeded()
+    await page.evaluate(() => document.fonts.ready)
+    const panel = root.locator('#ask-replova-panel')
+    const send = panel.getByRole('button',{name:'Send question'})
+    const input = panel.getByRole('textbox')
+    const pending = panel.getByText('Thinking...', {exact:true})
+    const toggle = root.locator('button[aria-controls="ask-replova-panel"]')
+    await panel.getByRole('heading',{name:'How can I help?'}).waitFor()
+    assert.equal(await toggle.innerText(),'ask Replova AI')
+    if (output && signedIn) {
+      await mkdir(output,{recursive:true})
+      await page.screenshot({path:path.join(output,'signed-in.png')})
+    }
+    await input.fill('An unsent draft')
+    await panel.getByRole('button',{name:'Which themes repeat?'}).dblclick()
+    await pending.waitFor()
+    assert.equal(await input.inputValue(),'')
+    assert.equal(await pending.locator('i').count(),9)
+    await toggle.click()
+    await toggle.click()
+    await panel.getByText(/The most frequent theme/).first().waitFor()
+    assert.equal(calls,1)
+    delay = 0
+    await input.fill('What should I improve?')
+    await input.press('Shift+Enter')
+    await input.pressSequentially('Explain why.')
+    assert.equal(await input.inputValue(),'What should I improve?\nExplain why.')
+    await input.press('Enter')
+    await panel.getByText(/The most frequent theme/).nth(1).waitFor()
+    assert.equal(calls,2)
+    fail = true
+    await input.fill('What did customers mention?')
+    await send.click()
+    const retry = panel.getByRole('button',{name:'Retry'})
+    await retry.waitFor()
+    assert.equal(await pending.count(),0)
+    fail = false
+    await retry.click()
+    await panel.getByText(/The most frequent theme/).nth(2).waitFor()
+    assert.equal(calls,4)
+    assert.equal(ids[2],ids[3])
+    await page.setViewportSize({width:390,height:700})
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await toggle.click()
+    await input.focus()
+    const box = await send.boundingBox()
+    assert.ok(box.y + box.height <= 701 && box.y >= 0)
+    assert.equal(await panel.evaluate(el=>getComputedStyle(el).transitionDuration),'0s')
+    await page.keyboard.press('Escape')
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false')
+    assert.ok(await toggle.evaluate(el=>el===document.activeElement))
+    await toggle.click()
+    assert.equal(await panel.getByText(/The most frequent theme/).count(),3)
+    assert.equal(calls,4)
+    console.log('PASS',signedIn?'workspace':'homepage','preset, typed and button submit, 1.6s pending, fast answer, error/retry, retained conversation, mobile keyboard and reduced motion')
+  } finally {
+    await page.unroute('**'+endpoint)
+  }
+}

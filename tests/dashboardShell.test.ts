@@ -33,7 +33,7 @@ test('private chat checks scope and entitlement before a budgeted read-only answ
 })
 
 test('dashboard shell is responsive, reduced-motion aware, and locally scoped', () => {
-  const shell = readFileSync('components/dashboard/shell/DashboardAppShell.tsx', 'utf8')
+  const shell = readFileSync('components/dashboard/shell/WorkspaceFrame.tsx', 'utf8')
   const header = readFileSync('components/dashboard/shell/DashboardHeader.tsx', 'utf8')
   const css = readFileSync('components/dashboard/shell/DashboardShell.module.css', 'utf8')
 
@@ -42,8 +42,7 @@ test('dashboard shell is responsive, reduced-motion aware, and locally scoped', 
   assert.match(shell, /event\.key !== 'Escape'/)
   assert.match(shell, /replova:close-assistant/)
   assert.match(shell, /replova:close-feedback-recovery/)
-  assert.match(css, /@media \(max-width: 1439px\)/)
-  assert.match(css, /@media \(max-width: 899px\)/)
-  assert.match(css, /@media \(max-width: 639px\)/)
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
+  assert.ok(css.includes('(max-width:899px)'))
+  assert.ok(css.includes('(prefers-reduced-motion:reduce)'))
+  assert.ok(css.includes('300ms cubic-bezier(.4,0,.2,1)'))
 })

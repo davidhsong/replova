@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import type { DemoProduct } from '@/lib/homeDemo'
-import styles from './FeedbackDashboard.module.css'
+import styles from './DemoChat.module.css'
 
 const questions = ['Which themes repeat?', 'What’s working well?', 'What should I improve first?']
 type Turn = { id: string; question: string; answer?: string; error?: string }
@@ -37,7 +37,7 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
       setThreads(current => ({ ...current, [product]: [...previous, turn] }))
     }
     update({ id, question })
-    if (!retry && text === drafts[product]) setDrafts(current => ({ ...current, [product]: '' }))
+    if (!retry) setDrafts(current => ({ ...current, [product]: '' }))
     try {
       const response = await fetch(workspace ? '/api/dashboard/chat' : '/api/demo/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
@@ -54,23 +54,35 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
     }
   }
 
-  return <aside className={`${workspace ? styles.workspaceChat : 'demo-detail'} ${styles.chat}`} aria-label={workspace ? 'Ask Replova' : `Replova ${product} demo chat`}>
-    <div className={styles.chatHeading}><ReplovaLogo variant="icon" height={24} decorative /><strong>{workspace ? 'Ask Replova' : 'Replova AI'}</strong>{onClose && <button type="button" aria-label="Close Ask Replova" onClick={onClose}>×</button>}</div>
-    <div className={styles.suggestions}>
-      {questions.map(question => <button key={question} type="button" disabled={pending} onClick={() => send(question)}>
-        <ReplovaLogo variant="icon" height={16} decorative />{question}
-      </button>)}
-    </div>
-    <div ref={log} className={styles.thread} role="log" aria-label="Conversation" aria-live="polite" tabIndex={0}>
-      {turns.map((turn, index) => <div key={index} className={styles.turn}>
-        <p><b>You</b>{turn.question}</p>
-        <p><b>Replova AI</b>{turn.answer || turn.error || (workspace ? 'Reading location feedback…' : 'Reading the demo feedback…')}</p>
-        {turn.error && index === turns.length - 1 && <button type="button" onClick={() => send(turn.question, true)}>Retry</button>}
+  return <aside className={styles.chat} aria-label={workspace ? 'Ask Replova' : `Replova ${product} demo chat`}>
+    <header className={styles.header}><span>{turns.length ? 'Conversation' : 'New chat'}</span>
+      <button type="button" onClick={onClose} aria-label="Close Ask Replova">×</button>
+    </header>
+    <div ref={log} className={styles.thread} role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text">
+      {!turns.length && <div className={styles.welcome}>
+        <h3>How can I help?</h3>
+        <div className={styles.presets}>{questions.map(question => <button type="button" key={question} onClick={() => send(question)}>
+          <span className={styles.tile}><ReplovaLogo variant="icon" surface="dark" height={12} decorative /></span>
+          {question}<span aria-hidden="true" className={styles.arrow}>→</span>
+        </button>)}</div>
+      </div>}
+      {turns.map(turn => <div className={styles.turn} key={turn.id}>
+        <p className={styles.question}>{turn.question}</p>
+        {turn.answer ? <p className={styles.answer}>{turn.answer}</p> : turn.error
+          ? <div className={styles.error}>{turn.error} {turn === last && <button type="button" onClick={() => send(turn.question, true)}>Retry</button>}</div>
+          : <div className={styles.pending}><span className={styles.dots} aria-hidden="true">
+            {Array.from({length:9}, (_, i) => <i key={i} style={{animationDelay: 90 * (i % 3 + Math.abs(Math.floor(i / 3) - 1)) + 'ms'}} />)}
+          </span>Thinking...</div>}
       </div>)}
     </div>
     <form className={styles.composer} onSubmit={event => { event.preventDefault(); void send(drafts[product]) }}>
-      <input value={drafts[product]} onChange={event => setDrafts({ ...drafts, [product]: event.target.value })}
-        maxLength={500} aria-label="Your question" placeholder="Ask about this feedback…" />
+      <textarea value={drafts[product]} onChange={event => setDrafts({ ...drafts, [product]: event.target.value })}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            event.currentTarget.form?.requestSubmit()
+          }
+        }} maxLength={500} aria-label="Your question" placeholder="Ask a question…" />
       <button disabled={pending || !drafts[product].trim()} type="submit" aria-label="Send question">↑</button>
     </form>
   </aside>

@@ -126,6 +126,11 @@ export default function DashboardSidebar({
         />
       </Link>
 
+      <label className={styles.productPicker}><span>Product</span><b className={styles.compactProduct} aria-hidden="true">{product}</b>
+        <select aria-label="Switch product" value={product} onChange={e=>router.push(productRoutes[e.target.value as DashboardProduct])}>
+          {dashboardProducts.map(p=><option key={p} value={p}>Replova {p}</option>)}
+        </select>
+      </label>
       <div className={styles.workspaceCard}>
         <div className={styles.workspaceRow}>
           <div className={styles.workspaceSymbol} aria-hidden="true">
@@ -152,11 +157,7 @@ export default function DashboardSidebar({
         ) : null}
       </div>
 
-      <label className={styles.productPicker}><span>Product</span><b className={styles.compactProduct} aria-hidden="true">{product}</b>
-        <select aria-label="Switch product" value={product} onChange={e=>router.push(productRoutes[e.target.value as DashboardProduct])}>
-          {dashboardProducts.map(p=><option key={p} value={p}>Replova {p}</option>)}
-        </select>
-      </label>
+
       <nav className={styles.navigation} aria-label="Workspace navigation">
         <div className={styles.navList}>
           {navItems.map((item) => {

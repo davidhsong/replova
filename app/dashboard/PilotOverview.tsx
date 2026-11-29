@@ -1,4 +1,5 @@
-import { HeadingText } from '@/components/HeadingText'
+import { FeedbackTrend, MetricTable } from '@/components/dashboard/shell/FeedbackTrend'
+import layout from '@/components/dashboard/shell/Overview.module.css'
 import Link from 'next/link'
 import { checked, pilotContext } from '@/lib/pilot/access'
 import { period, filterUrl } from '@/lib/pilot/feedback'
@@ -38,23 +39,19 @@ export default async function PilotOverview() {
     top = data.ranked[0],
     ready = checked(placards)?.length
   return (
-    <main id="main-content" className="pilot">
-      <header>
-        <small>
-          {ctx.workspace.name} / {l.name}
-        </small>
-        <h1><HeadingText display>Overview</HeadingText></h1>
-        <p>What needs your attention at this location.</p>
-      </header>
-      <div className="pilot-overview">
-        <section>
-          <h2><HeadingText>{alerts.length
-              ? 'Urgent feedback'
-              : top
-                ? 'Most mentioned issue'
-                : ready
-                  ? 'Your Tap is ready'
-                  : 'Collect your first visit'}</HeadingText></h2>
+    <div className={layout.overview}>
+      <h1>Overview</h1>
+      <nav className={layout.tabs} aria-label="Location views">
+        <Link aria-current="page" href="/dashboard">Overview</Link>
+        <Link href="/dashboard/feedback">Feedback</Link>
+        <Link href="/dashboard/playbooks">Playbooks</Link>
+      </nav>
+      <div className={layout.filter}><span>{l.name}</span><span>Last 30 days</span><span>Customer visits</span></div>
+      <div className={layout.columns}>
+        <section className={layout.card}>
+          <h2 className={layout.sectionTitle}>Recent rating trend</h2>
+          <FeedbackTrend ratings={data.rows.map(row => row.rating).reverse()} />
+          <h3>{alerts.length ? 'Urgent feedback' : top ? 'Most mentioned issue' : ready ? 'Your Tap is ready' : 'Collect your first visit'}</h3>
           {alerts.map((a) => {
             const d = new Date(a.created_at).toLocaleDateString('en-CA', {
               timeZone: l.pilot_timezone,
@@ -89,15 +86,14 @@ export default async function PilotOverview() {
             </>
           )}
         </section>
-        <section>
-          <h2><HeadingText accent="30 days">Last</HeadingText></h2>
-          <strong className="pilot-number">{data.total}</strong>
-          <p>customer submissions</p>
-          <Link href="/dashboard/feedback">View feedback</Link>
-        </section>
+        <MetricTable rows={[
+          ['Customer submissions', data.total],
+          ['Recurring themes', data.ranked.length],
+          ['Recent ratings shown', data.rows.length],
+        ]} />
       </div>
-      <section>
-        <h2><HeadingText>Playbook activity</HeadingText></h2>
+      <section className={layout.list}>
+        <h2 className={layout.sectionTitle}>Playbook activity</h2>
         {items.map((b) => (
           <Link key={b.id} className="pilot-list-link" href={'/dashboard/playbooks/' + b.id}>
             <strong>{b.theme}</strong>
@@ -115,6 +111,6 @@ export default async function PilotOverview() {
         )}
       </section>
       <Link href="/dashboard/reviews">Open Google review center</Link>
-    </main>
+    </div>
   )
 }

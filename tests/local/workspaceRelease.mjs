@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
+import {checkChatPresentation} from './dashboardChatPresentation.mjs'
 import {chromium} from 'playwright-core'
 
 export async function checkWorkspace({origin,session,secondSession,client,modelCalls,scopedCalls}) {
@@ -28,7 +29,7 @@ export async function checkWorkspace({origin,session,secondSession,client,modelC
     assert.equal(await p.getByText('More tools',{exact:true}).count(),0)
     const toggle=p.locator('button[aria-controls="ask-replova-panel"]')
     const open=p.getByRole('button',{name:'Open Ask Replova'}),panel=p.locator('#ask-replova-panel')
-    await open.click();await panel.getByRole('button',{name:'Which themes repeat?'}).click()
+    await panel.getByRole('button',{name:'Which themes repeat?'}).click()
     await panel.getByText(/no customer feedback yet/).waitFor().catch(async error=>{throw new Error('Expected empty chat. Panel: '+(await panel.innerText()).slice(-420),{cause:error})})
     await p.keyboard.press('Escape');assert.ok(await open.evaluate(el=>el===document.activeElement))
     const picker=p.getByRole('combobox',{name:'Switch product'})
@@ -49,7 +50,7 @@ export async function checkWorkspace({origin,session,secondSession,client,modelC
     const repeat=await send(context,{...turn,question:'A different question with the same turn ID'})
     assert.equal(repeat.status(),200);assert.equal(modelCalls.length,1)
     assert.equal(scopedCalls[0].records.length,1);assert.match(scopedCalls[0].records[0].comment,/pickup/)
-    await open.click();await panel.getByRole('textbox').fill('What did customers say about pickup?');await panel.getByRole('button',{name:'Send question'}).click()
+    await panel.getByRole('textbox').fill('What did customers say about pickup?');await panel.getByRole('button',{name:'Send question'}).click()
     await panel.getByText('Sample answer.',{exact:false}).waitFor();assert.equal(modelCalls.length,2)
     await panel.getByRole('button',{name:'Close Ask Replova'}).click()
     await p.setViewportSize({width:390,height:844})
@@ -60,12 +61,12 @@ export async function checkWorkspace({origin,session,secondSession,client,modelC
     await p.keyboard.press('Escape')
     await p.waitForFunction(()=>window.panelTransitions.length===2)
     const times=await p.evaluate(()=>window.panelTransitions)
-    assert.ok(times.every(n=>n>=180&&n<=240),String(times))
+    assert.ok(times.every(n=>n===300),String(times))
     for(let i=0;i<2;i++){
       await open.click()
       await p.keyboard.press('Escape')
     }
-    await p.waitForTimeout(250)
+    await p.waitForTimeout(320)
     assert.equal(await panel.getAttribute('aria-hidden'),'true');assert.ok(await p.evaluate(()=>document.body.style.overflow!=='hidden'))
     for(const [product,path] of [['Dot','dot'],['Tap','tap'],['AI','playbooks']]){
       await p.locator('button[aria-controls="dashboard-navigation"]:visible').first().click()
@@ -95,6 +96,11 @@ export async function checkWorkspace({origin,session,secondSession,client,modelC
     await form.getByLabel('Comment (optional)').fill('Anonymous local fixture')
     await form.getByRole('button',{name:'Send feedback'}).click()
     assert.match(await form.locator('body').innerText(),/feedback was received/)
+    const presentation=await context.newPage()
+    await presentation.setViewportSize({width:1520,height:860})
+    await checkChatPresentation(presentation,site,{signedIn:true,output:process.env.DASHBOARD_CAPTURE_DIR})
+    await presentation.setViewportSize({width:1520,height:860})
+    await checkChatPresentation(presentation,site)
     console.log('PASS anonymous script-free feedback submission')
     console.log('PASS two isolated tenants, product selection, empty states, paid turn deduplication, typed and preset chat, mobile sheet, zero Settings YouTube requests.')
   }finally{await b.close()}

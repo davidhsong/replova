@@ -1,10 +1,15 @@
+import type { RefObject } from 'react'
+import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import type { Plan } from '@/lib/planLimits'
 import styles from './DashboardShell.module.css'
 
 type Props = {
   workspaceName: string
-  plan: Plan
-  pathname: string
+  plan?: Plan
+  pathname?: string
+  product: string
+  trigger: RefObject<HTMLButtonElement | null>
+  navTrigger: RefObject<HTMLButtonElement | null>
   navigationOpen: boolean
   navigationCollapsed: boolean
   assistantOpen: boolean
@@ -60,19 +65,10 @@ function NavigationRailIcon({ collapsed }: { collapsed: boolean }) {
   )
 }
 
-function AssistantIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M6 5.5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4.5 3v-3H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" />
-      <path d="M8 10h8M8 13h5" />
-    </svg>
-  )
-}
-
 export default function DashboardHeader({
   workspaceName,
   plan,
-  pathname,
+  pathname, product, trigger, navTrigger,
   navigationOpen,
   navigationCollapsed,
   assistantOpen,
@@ -80,14 +76,14 @@ export default function DashboardHeader({
   onNavigationCollapseToggle,
   onAssistantToggle,
 }: Props) {
-  const trail = pageTrail(pathname)
+  const trail = pathname ? pageTrail(pathname) : ['Replova ' + product]
 
   return (
     <header className={styles.header}>
       <div className={styles.headerContext}>
         <button
           type="button"
-          className={styles.menuButton}
+          ref={navTrigger} className={styles.menuButton}
           aria-label={navigationOpen ? 'Close navigation' : 'Open navigation'}
           aria-controls="dashboard-navigation"
           aria-expanded={navigationOpen}
@@ -117,17 +113,17 @@ export default function DashboardHeader({
       </div>
 
       <div className={styles.headerActions}>
-        <span className={styles.planLabel}>{PLAN_LABELS[plan]}</span>
+        {plan && <span className={styles.planLabel}>{PLAN_LABELS[plan]}</span>}
         <button
           type="button"
-          className={styles.assistantToggle}
-          aria-label={assistantOpen ? 'Close Ask Replova' : 'Open Ask Replova'}
+          ref={trigger} className={styles.assistantToggle}
+          aria-label={assistantOpen ? 'Close ask Replova AI' : 'Open ask Replova AI'}
           aria-controls="ask-replova-panel"
           aria-expanded={assistantOpen}
           onClick={onAssistantToggle}
         >
-          <span className={styles.assistantIcon}><AssistantIcon /></span>
-          <span>Ask Replova</span>
+          <span className={styles.assistantIcon}><ReplovaLogo variant="icon" surface="dark" height={12} decorative /></span>
+          <span>ask Replova AI</span>
         </button>
       </div>
     </header>
