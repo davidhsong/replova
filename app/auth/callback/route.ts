@@ -16,10 +16,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid authentication callback origin.' }, { status: 400 })
   }
 
+  if (type === 'recovery' || redirects.success.pathname === '/update-password') {
+    redirects.error.searchParams.set('purpose', 'recover')
+  } else if (type === 'signup') {
+    redirects.error.searchParams.set('purpose', 'verify')
+  }
   const errorResponse = NextResponse.redirect(redirects.error)
-  const failurePurpose=type==='recovery'||redirects.success.pathname==='/update-password'?'recover':type==='signup'?'verify':'link'
-  redirects.error.searchParams.set('purpose',failurePurpose)
-  errorResponse.headers.set('Location',redirects.error.href)
   const successResponse = NextResponse.redirect(redirects.success)
 
   for (const response of [errorResponse,successResponse]) {

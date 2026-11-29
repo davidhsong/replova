@@ -1,7 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import { HeadingText } from '@/components/HeadingText'
 import { authLinkErrorMessage } from '@/lib/authError'
@@ -43,11 +50,13 @@ const labels: Partial<Record<AuthScreen, string>> = {
   change: 'Save password',
 }
 const descriptions: Partial<Record<AuthScreen, string>> = {
-  verify: 'Open your confirmation email and follow the link to verify your address.',
+  verify:
+    'Open your confirmation email and follow the link to verify your address.',
   forgot:
     'We’ll email a link to reset your password. If you previously signed in by email link, you can set your first password here.',
   link: 'We’ll email you a link to sign in to your existing account.',
-  recoverySent: 'If this address has an account, open the reset email to choose your password.',
+  recoverySent:
+    'If this address has an account, open the reset email to choose your password.',
   linkSent: 'Open your sign-in email to access your account.',
   needsReset: 'Request a fresh reset link to choose a password.',
   updated: 'You can now use your new password to sign in.',
@@ -69,6 +78,11 @@ function remembered(type: Mail): MailState | null {
   }
 }
 
+function subscribeMail(listener: () => void) {
+  window.addEventListener('storage', listener)
+  return () => window.removeEventListener('storage', listener)
+}
+
 export function AccountForm({
   mode,
   next = '/dashboard',
@@ -78,7 +92,7 @@ export function AccountForm({
   next?: string
   purpose?: string
 }) {
-  const [email, setEmail] = useState('')
+  const [draftEmail, setEmail] = useState<string | null>(null)
   const [password, setPassword] = useState('')
   const [confirmationValue, setConfirmation] = useState('')
   const [current, setCurrent] = useState('')
@@ -90,15 +104,28 @@ export function AccountForm({
   const [error, setError] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [notice, setNotice] = useState('')
-  const [mailState, setMailState] = useState<MailState | null>(null)
+  const [localMail, setMailState] = useState<MailState | null>(null)
   const type = mailTypes[mode]
-  const sent = mode === 'recoverySent' || mode === 'linkSent' || mode === 'verify'
+  const sent =
+    mode === 'recoverySent' || mode === 'linkSent' || mode === 'verify'
+  const storedMail = useSyncExternalStore(
+    subscribeMail,
+    () => (type ? JSON.stringify(remembered(type)) : 'null'),
+    () => 'null',
+  )
+  const mailState = useMemo<MailState | null>(
+    () => localMail ?? JSON.parse(storedMail),
+    [localMail, storedMail],
+  )
+  const email = draftEmail ?? (sent ? (mailState?.email ?? '') : '')
   const choosing = mode === 'signup' || mode === 'reset' || mode === 'change'
   const emailEntry = !!type || mode === 'login'
   const form = !!labels[mode]
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   const cooling =
-    mode !== 'signup' && mailState?.email === email.trim().toLowerCase() && mailState.until > 0
+    mode !== 'signup' &&
+    mailState?.email === email.trim().toLowerCase() &&
+    mailState.until > 0
   const reason =
     emailEntry && !validEmail
       ? 'Enter a valid email address.'
@@ -117,17 +144,9 @@ export function AccountForm({
     return authHref(screen, next)
   }
   useEffect(() => {
-    if (!type) return
-    const previous = remembered(type)
-    if (previous) {
-      setMailState(previous)
-      if (sent) setEmail(previous.email)
-    }
-  }, [type, sent])
-  useEffect(() => {
     if (!mailState?.until) return
     const timer = setTimeout(
-      () => setMailState((s) => (s ? { ...s, until: 0 } : null)),
+      () => setMailState({ ...mailState, until: 0 }),
       Math.max(0, mailState.until - Date.now()),
     )
     return () => clearTimeout(timer)
@@ -141,7 +160,11 @@ export function AccountForm({
         refreshToken = fragment.get('refresh_token')
       const message = authLinkErrorMessage(location.search, location.hash)
       if (accessToken || refreshToken || fragment.has('error'))
-        history.replaceState(history.state, '', location.pathname + location.search)
+        history.replaceState(
+          history.state,
+          '',
+          location.pathname + location.search,
+        )
       if (accessToken && refreshToken) {
         const result = await fetch('/api/auth/session', {
           method: 'POST',
@@ -149,7 +172,9 @@ export function AccountForm({
           body: JSON.stringify({ accessToken, refreshToken }),
         })
         if (result.ok)
-          location.replace(fragment.get('type') === 'recovery' ? '/update-password' : next)
+          location.replace(
+            fragment.get('type') === 'recovery' ? '/update-password' : next,
+          )
         else location.replace(authHref('expired', next))
       } else if (message && mode !== 'expired') {
         location.replace(authHref('expired', next))
@@ -201,7 +226,10 @@ export function AccountForm({
         if (mode === 'login' && data.code === 'email_not_confirmed') {
           const address = email.trim().toLowerCase()
           const old = remembered('verify')
-          remember('verify', old?.email === address ? old : { email: address, until: 0 })
+          remember(
+            'verify',
+            old?.email === address ? old : { email: address, until: 0 },
+          )
           navigating = true
           location.assign(href('verify'))
           return
@@ -221,7 +249,10 @@ export function AccountForm({
           return
         }
         if (response.status === 429 && type) {
-          const state = { email: email.trim().toLowerCase(), until: Date.now() + 60000 }
+          const state = {
+            email: email.trim().toLowerCase(),
+            until: Date.now() + 60000,
+          }
           remember(type, state)
           setMailState(state)
         }
@@ -238,7 +269,10 @@ export function AccountForm({
         return
       }
       if (type) {
-        const state = { email: email.trim().toLowerCase(), until: Date.now() + 60000 }
+        const state = {
+          email: email.trim().toLowerCase(),
+          until: Date.now() + 60000,
+        }
         remember(type, state)
         setMailState(state)
         if (mode !== confirmation[type]) {
@@ -349,22 +383,27 @@ export function AccountForm({
               >
                 {busy ? 'Please wait…' : labels[mode]}
               </button>
-              {(choosing || cooling) && reason && <p className={styles.hint}>{reason}</p>}
+              {(choosing || cooling) && reason && (
+                <p className={styles.hint}>{reason}</p>
+              )}
             </div>
           </form>
         )}
         <div className={styles.footer}>
           {mode === 'login' ? (
             <p>
-              New to Replova? <Link href={href('signup')}>Create an account</Link>
+              New to Replova?{' '}
+              <Link href={href('signup')}>Create an account</Link>
             </p>
           ) : mode === 'signup' ? (
             <>
               <p>
-                Already have an account? <Link href={href('login')}>Sign in</Link>
+                Already have an account?{' '}
+                <Link href={href('login')}>Sign in</Link>
               </p>
               <p className={styles.fine}>
-                By creating an account you agree to the <Link href="/terms">Terms</Link> and{' '}
+                By creating an account you agree to the{' '}
+                <Link href="/terms">Terms</Link> and{' '}
                 <Link href="/privacy">Privacy Policy</Link>.
               </p>
             </>
@@ -372,7 +411,9 @@ export function AccountForm({
             <Link href={next}>Continue to dashboard</Link>
           ) : (
             <>
-              {mode === 'forgot' && <Link href={href('link')}>Sign in by email instead</Link>}
+              {mode === 'forgot' && (
+                <Link href={href('link')}>Sign in by email instead</Link>
+              )}
               {(mode === 'expired' || mode === 'needsReset') && (
                 <Link
                   href={authHref(
@@ -388,7 +429,10 @@ export function AccountForm({
                 </Link>
               )}
               <Link
-                href={authHref('login', next.startsWith('/update-password') ? '/dashboard' : next)}
+                href={authHref(
+                  'login',
+                  next.startsWith('/update-password') ? '/dashboard' : next,
+                )}
               >
                 Back to sign in
               </Link>
