@@ -21,38 +21,117 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
   if (!email && action !== 'update') return reply({ error: 'Enter a valid email address.' }, 400)
   const password = body.password
   if ((action === 'signup' || action === 'update') && !validNewPassword(password))
-    return reply({ error: 'Use a password or passphrase of at least 15 characters.' }, 400)
+    return reply(
+      { field: 'password', error: 'Use a password or passphrase of at least 15 characters.' },
+      400,
+    )
 
   const jar = await cookies()
   const auth = createClient(jar).auth
   const redirectTo = origin + '/auth/callback'
   if (action === 'login') {
-    if (typeof password !== 'string' || !password) return reply({ error: 'Enter your password.' }, 400)
+    if (typeof password !== 'string' || !password)
+      return reply({ error: 'Enter your password.' }, 400)
     const { data, error } = await auth.signInWithPassword({ email: email!, password })
     if (error || !data.user?.email_confirmed_at) {
-      if (data.session) await auth.signOut({scope:'local'})
-      return reply({ error: error?.code === 'email_not_confirmed' ? 'Verify your email first. You can request another verification email.' : 'Email or password is incorrect.' }, 401)
+      if (data.session) await auth.signOut({ scope: 'local' })
+      if (error?.code === 'email_not_confirmed')
+        return reply(
+          { code: 'email_not_confirmed', error: 'Verify your email before signing in.' },
+          401,
+        )
+      return reply({ error: 'Email or password is incorrect.' }, 401)
     }
     return reply({ next: safeRedirectPath(typeof body.next === 'string' ? body.next : null) })
   }
   if (action === 'update') {
-    const { data: { user } } = await auth.getUser()
-    if (!user?.email_confirmed_at) return reply({ error: 'Open a new recovery email to continue.' }, 401)
-    const { error } = await auth.updateUser({ password })
-    return error ? reply({ error: 'Unable to change this password. Request a new recovery email or choose another password.' }, 400) : reply({ next: '/dashboard' })
+    const {
+      data: { user },
+    } = await auth.getUser()
+    if (!user?.email_confirmed_at)
+      return reply({ error: 'Open a new recovery email to continue.' }, 401)
+    const { error } = await auth.updateUser({
+      password,
+      ...(typeof body.currentPassword === 'string'
+        ? { current_password: body.currentPassword }
+        : {}),
+      ...(typeof body.nonce === 'string' ? { nonce: body.nonce } : {}),
+    })
+    if (!error) return reply({ next: '/dashboard' })
+    if (error.code === 'same_password')
+      return reply(
+        { field: 'password', error: 'Choose a password different from your current password.' },
+        400,
+      )
+    if (error.code === 'weak_password')
+      return reply({ field: 'password', error: error.message }, 400)
+    if (/current.password/i.test(error.message + ' ' + error.code))
+      return reply(
+        { challenge: 'current', error: 'Enter your current password to confirm this change.' },
+        400,
+      )
+    if (error.code === 'reauthentication_not_valid')
+      return reply(
+        {
+          challenge: 'nonce',
+          error:
+            'The verification code is invalid or expired. Request a fresh reset link if needed.',
+        },
+        400,
+      )
+    if (error.code === 'reauthentication_needed' || error.code === 'reauth_nonce_missing') {
+      const result = await auth.reauthenticate()
+      if (result.error)
+        return reply(
+          { error: 'Unable to send a verification code. Try again later.' },
+          result.error.status === 429 ? 429 : 400,
+        )
+      return reply(
+        { challenge: 'nonce', error: 'Enter the verification code sent to your email.' },
+        400,
+      )
+    }
+    return reply(
+      {
+        field: 'password',
+        error:
+          'Your password could not be updated. Request a new recovery link or choose another password.',
+      },
+      400,
+    )
   }
-  const { error } = action === 'signup'
-    ? await auth.signUp({ email: email!, password, options: { emailRedirectTo: redirectTo } })
-    : action === 'resend'
-      ? await auth.resend({ type: 'signup', email: email!, options: { emailRedirectTo: redirectTo } })
-      : await auth.resetPasswordForEmail(email!, { redirectTo })
-  if (error?.code === 'weak_password') return reply({error:'Choose a longer, less common passphrase.'},400)
-  if (error?.status === 429) return reply({ error: 'Please wait before requesting another email.' }, 429)
+  const { error } =
+    action === 'signup'
+      ? await auth.signUp({ email: email!, password, options: { emailRedirectTo: redirectTo } })
+      : action === 'resend'
+        ? await auth.resend({
+            type: 'signup',
+            email: email!,
+            options: { emailRedirectTo: redirectTo },
+          })
+        : await auth.resetPasswordForEmail(email!, { redirectTo })
+  if (error?.code === 'weak_password')
+    return reply({ field: 'password', error: error.message }, 400)
+  if (error?.status === 429)
+    return reply({ error: 'Please wait before requesting another email.' }, 429)
   if (error && !isExistingAuthIdentityError(error.message) && error.code !== 'user_not_found') {
-    return reply({ error: 'The email request could not be completed. Please try again later.' }, 503)
+    return reply(
+      { error: 'The email request could not be completed. Please try again later.' },
+      503,
+    )
   }
-  jar.set('replova-auth-next', action === 'recover' ? '/update-password' : safeRedirectPath(typeof body.next === 'string' ? body.next : null), {
-    httpOnly: true, secure: origin.startsWith('https:'), sameSite: 'lax', path: '/auth/callback', maxAge: 3600,
-  })
+  jar.set(
+    'replova-auth-next',
+    action === 'recover'
+      ? '/update-password'
+      : safeRedirectPath(typeof body.next === 'string' ? body.next : null),
+    {
+      httpOnly: true,
+      secure: origin.startsWith('https:'),
+      sameSite: 'lax',
+      path: '/auth/callback',
+      maxAge: 3600,
+    },
+  )
   return reply({ sent: true })
 }

@@ -17,6 +17,9 @@ export async function GET(req: NextRequest) {
   }
 
   const errorResponse = NextResponse.redirect(redirects.error)
+  const failurePurpose=type==='recovery'||redirects.success.pathname==='/update-password'?'recover':type==='signup'?'verify':'link'
+  redirects.error.searchParams.set('purpose',failurePurpose)
+  errorResponse.headers.set('Location',redirects.error.href)
   const successResponse = NextResponse.redirect(redirects.success)
 
   for (const response of [errorResponse,successResponse]) {

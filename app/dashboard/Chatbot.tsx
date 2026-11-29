@@ -525,7 +525,7 @@ function getResponse(input: string, ctx: ChatContext): BotResponse {
 
   if (m(q, 'sign in', 'log in', 'login', 'magic link', 'email link', 'password', 'sign out', 'log out', 'logout')) {
     return {
-      text: `Verify your email when you create your account, then sign in with your email and password. Use Set or reset password if you previously signed in by email link. To sign out, click your profile avatar in the sidebar.`,
+      text: `Verify your email when you create your account, then sign in with your email and password. Choose "Forgot password?" on the sign-in page to set your first password or sign in by email. To sign out, click your profile avatar in the sidebar.`,
       link: { label: 'Sign-in page', href: '/signin' },
     }
   }

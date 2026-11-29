@@ -81,7 +81,7 @@ export default function SettingsControls({ email, workspaceName, integrations, p
             </div>
             <button type="button" className="btn btn-quiet btn-sm" onClick={signOut}><IconSignOut s={13} /> Sign out</button>
           </div>
-          <Link href="/update-password">Change password</Link> · <Link href="/dashboard/billing">Billing</Link>
+          <Link href="/update-password?mode=change">Change password</Link> · <Link href="/dashboard/billing">Billing</Link>
           <DeleteAccountControl />
         </section>
         <section className="simple-settings-section">

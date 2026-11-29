@@ -92,6 +92,7 @@ export async function POST(req: NextRequest) {
   })
 
   if (error) {
+    if(error.status===429) return NextResponse.json({error:'Please wait before requesting another email.'},{status:429})
     return NextResponse.json({ error: 'Unable to send a sign-in link. Please try again.' }, { status: 500 })
   }
 
