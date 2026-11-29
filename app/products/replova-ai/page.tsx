@@ -2,7 +2,7 @@ import { ProductPage } from '@/components/marketing/ProductPage'
 import { createPageMetadata } from '@/lib/seo'
 
 const description = 'Replova AI is in development to help you draft replies to Google reviews and see what customers keep praising or asking you to fix.'
-export const metadata = createPageMetadata({ title: 'Replova AI · Google review replies and insights in development', description, path: '/products/replova-ai' })
+export const metadata = createPageMetadata({ tabTitle: 'AI', title: 'Replova AI · Google review replies and insights in development', description, path: '/products/replova-ai' })
 
 export default function ReplovaAIPage() {
   return <ProductPage name="Replova AI" description={description} status="In progress"

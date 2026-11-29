@@ -1,17 +1,17 @@
 export const productLinks = [
   ['Replova Dot', 'A flat NFC tag for private guest feedback.', '/products/replova-dot', 'dot'],
   ['Replova Tap', 'A freestanding sign for private guest feedback.', '/products/replova-tap', 'tap'],
-  ['Replova AI', 'In progress · Reply drafts and trends for Google reviews.', '/products/replova-ai', 'reply'],
+  ['Replova AI', 'In progress · Reply drafts and trends for Google reviews.', '/products/replova-ai', 'ai'],
 ] as const
 
 export const featuredIndustries = [
-  ['Tea brands', 'Guest feedback on drinks and pickup at boba cafés.', 'boba-tea-shops', 'cup'],
-  ['Hotels', 'See what guests mention, stay after stay.', 'hotels-short-stays', 'bed'],
-  ['Multifamily', 'Hear what residents flag in shared spaces.', 'apartment-communities', 'building'],
-  ['Restaurants', 'Find out where service slows down.', 'restaurants-cafes', 'utensils'],
-  ['Retail', 'Spot confusing steps at checkout and returns.', 'specialty-retail-stores', 'bag'],
-  ['Fitness', 'See where first-time members need a hand.', 'fitness-studios', 'dumbbell'],
-  ['Auto service', 'Find gaps in updates from drop-off to pickup.', 'auto-repair-quick-lube', 'wrench'],
+  ['Tea brands', 'Hear which drinks guests would order again.', 'boba-tea-shops', 'cup'],
+  ['Hotels', 'Learn what makes guests book again.', 'hotels-short-stays', 'bed'],
+  ['Multifamily', 'Hear what residents value before lease renewal.', 'apartment-communities', 'building'],
+  ['Restaurants', 'Learn what brings diners back.', 'restaurants-cafes', 'utensils'],
+  ['Retail', 'Hear why shoppers buy or walk away.', 'specialty-retail-stores', 'bag'],
+  ['Fitness', 'Learn what members value before renewal.', 'fitness-studios', 'dumbbell'],
+  ['Auto service', 'Find out what earns the next service visit.', 'auto-repair-quick-lube', 'wrench'],
 ] as const
 
 export const industryLinks = [

@@ -14,7 +14,8 @@ export function PageHero({ label, title, status, lead, children, media }: {
 }) {
   return <section className="lp-hero-centered">
     {label && <div className="hero-category">{label}</div>}
-    {status ? <div className="product-title-row"><h1>{title}</h1><span className="hero-category">{status}</span></div> : <h1>{title}</h1>}
+    {status && <span className="hero-category product-status">{status}</span>}
+    <h1>{title}</h1>
     <p>{lead}</p>
     {children && <div className="hero-actions hero-actions-centered">{children}</div>}
     {media}

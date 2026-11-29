@@ -38,7 +38,8 @@ def refresh_lockups():
         svg = path.read_text()
         color = "white" if "dark" in path.stem else "black"
         if "primary" in path.stem:
-            # Canvas and wordmark stay fixed. Artwork centerline is at y=126.
+            # Each arrow centers at y=126. Retain the wordmark group's translation
+            # that aligns its outlined R (y=61.68945..165) to that center.
             replacement = (
                 '<defs><g id="symbol">' + image_tag(color, 0, 0, 1) + '</g></defs>'
                 '<style>.replova-placement{display:none}.replova-placement:target{display:inline}'

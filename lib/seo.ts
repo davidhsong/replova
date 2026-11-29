@@ -22,6 +22,7 @@ type PageMetadataOptions = {
   description: string
   path: `/${string}` | '/'
   absoluteTitle?: boolean
+  tabTitle?: string
 }
 
 export function createPageMetadata({
@@ -29,11 +30,12 @@ export function createPageMetadata({
   description,
   path,
   absoluteTitle = false,
+  tabTitle,
 }: PageMetadataOptions): Metadata {
   const socialTitle = absoluteTitle ? title : `${SITE_NAME} | ${title}`
 
   return {
-    title: absoluteTitle ? { absolute: title } : title,
+    title: tabTitle ?? (absoluteTitle ? { absolute: title } : title),
     description,
     alternates: { canonical: path },
     openGraph: {

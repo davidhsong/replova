@@ -1,73 +1,52 @@
 import { featuredIndustries } from './marketingNavigation'
 
-type IndustryStory = {
-  headline: string
-  lede: string
-} & ({
-  placement: string
-  comment: string
-  action: string
-} | { layout: 'guest-room' })
+export type FeaturedIndustrySlug = typeof featuredIndustries[number][2]
+
+type IndustryHero = { headline: string; lede: string; tabLabel?: string }
+type IndustryStory = IndustryHero & ({ placement: string; comment: string; action: string } | { gallery: FeaturedIndustrySlug })
 
 export type IndustrySolution = IndustryStory & { slug: string; name: string; icon?: typeof featuredIndustries[number][3] }
 
-const featuredStories: Record<typeof featuredIndustries[number][2], IndustryStory> = {
+const featuredStories: Record<FeaturedIndustrySlug, IndustryHero> = {
   'boba-tea-shops': {
-    headline: 'Make finished drinks easy to find.',
-    lede: 'At independent boba counters and multi-location tea cafés, a placard beside pickup lets guests tell the shift lead where the handoff gets confusing.',
-    placement: 'Drink pickup counter',
-    comment: 'The tea was great, but I couldn’t tell which shelf was for pickup.',
-    action: 'The shift lead could label the pickup counter and check the next shift’s comments.',
+    headline: 'Use guest feedback to earn repeat orders.',
+    lede: 'Guests can tap their phones on Replova Tap or Replova Dot to share feedback on any part of their visit. Hear which drinks they’d reorder, how the service felt, and what would make their next visit better.',
+    tabLabel: 'Tea Brands',
   },
   'hotels-short-stays': {
-    headline: 'See what guests mention, stay after stay.',
-    lede: 'Guests tap their phones to share what stood out while it’s fresh. When analysis is enabled for your property, Replova AI groups recurring issues so your team can read the guest comments behind each one.',
-    layout: 'guest-room',
+    headline: 'Learn what makes guests book again.',
+    lede: 'A phone tap on Replova Tap or Replova Dot lets guests tell you what made their stay memorable and what fell short. Use their comments to decide where to invest in rooms, service, and amenities.',
   },
   'apartment-communities': {
-    headline: 'Keep shared spaces working for residents.',
-    lede: 'At an apartment community, a placard outside the package room helps residents tell the on-site property manager when posted instructions are out of date.',
-    placement: 'Package-room door',
-    comment: 'The sign says the room is open until eight, but it was locked at seven.',
-    action: 'The property manager could verify the hours with the desk and replace the sign.',
+    headline: 'Find out what makes residents want to renew.',
+    lede: 'Residents can tap their phones on Replova Tap or Replova Dot to share feedback about daily life in the community. Use their comments to prioritize improvements to amenities, service, and communication before lease renewals.',
   },
   'restaurants-cafes': {
-    headline: 'Find the wait at the end of lunch.',
-    lede: 'At restaurants and food-led cafés, a placard by the register lets diners tell the floor lead where lunch service slowed down.',
-    placement: 'Lunch checkout',
-    comment: 'Lunch came quickly. We waited a long time to ask for the check.',
-    action: 'The floor lead could test a table check-in as lunch plates are cleared.',
+    headline: 'Find out what brings diners back.',
+    lede: 'A phone tap on Replova Tap or Replova Dot lets diners share feedback on the food, service, or atmosphere. See what guests would order again and which parts of the experience need work.',
   },
   'specialty-retail-stores': {
-    headline: 'Make the returns desk easier to find.',
-    lede: 'In a specialty retail store, a placard at the returns desk helps shoppers point out the turn they missed on their way there.',
-    placement: 'Returns desk',
-    comment: 'I walked past the fitting rooms twice before I saw where to return the jacket.',
-    action: 'The floor lead could walk the route from the entrance and move the sign to the first unclear turn.',
+    headline: 'See why shoppers buy or walk away.',
+    lede: 'Replova Tap and Replova Dot let shoppers leave feedback with a phone tap, even if they didn’t buy anything. Learn what caught their eye, what was missing, and what would bring them back.',
   },
   'fitness-studios': {
-    headline: 'Get first-time members to class on time.',
-    lede: 'In gyms and class-based studios, a placard at reception lets new members explain what they needed between check-in and class.',
-    placement: 'Studio reception',
-    comment: 'I checked in on time but missed the warm-up looking for the studio.',
-    action: 'The desk team could add the studio number to check-in instructions.',
+    headline: 'Learn what makes a membership worth renewing.',
+    lede: 'A phone tap on Replova Tap or Replova Dot lets members tell you about any part of the club. Find out which classes, equipment, and services they value before you decide where to invest.',
   },
   'auto-repair-quick-lube': {
-    headline: 'Give drivers a clear pickup handoff.',
-    lede: 'At repair shops and quick-lube locations, a placard near the key counter lets service advisors hear where drivers missed an update.',
-    placement: 'Key pickup counter',
-    comment: 'I could see my car outside, but I didn’t know it was ready to collect.',
-    action: 'The service advisor could test a handoff that tells the driver when and where to collect the keys.',
+    headline: 'Hear what brings drivers back for service.',
+    lede: 'Drivers can tap their phones on Replova Tap or Replova Dot to tell you how the visit went, from the estimate through key pickup. Learn what built trust and what could make them hesitate to book again.',
+    tabLabel: 'Auto Service',
   },
 }
 
 export const industrySolutions: IndustrySolution[] = [
-  ...featuredIndustries.map(([name, , slug, icon]) => ({ name, slug, icon, ...featuredStories[slug] })),
+  ...featuredIndustries.map(([name, , slug, icon]) => ({ name, slug, icon, gallery: slug, ...featuredStories[slug] })),
   {
     slug: 'dental-practices',
     name: 'Dental practices',
-    headline: 'Help new patients find check-in.',
-    lede: 'Dental front-office teams can place Tap by the exit so patients can describe their arrival on the way out.',
+    headline: 'Give patients a reason to book their next visit.',
+    lede: 'Patients can tap Dot or Tap after an appointment to comment on check-in, comfort or how you explained their care. Use their words to decide what would make coming back easier.',
     placement: 'Reception exit',
     comment: 'I arrived early and waited at the wrong window.',
     action: 'The office manager could label the first-visit window at the entrance.',
@@ -75,8 +54,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'med-spas',
     name: 'Med spas',
-    headline: 'Make aftercare instructions easy to take home.',
-    lede: 'Med spa operators can ask at checkout whether clients know where to find the instructions discussed during their visit.',
+    headline: 'Learn what clients want from their next treatment visit.',
+    lede: 'Clients can tap Dot or Tap to share how a consultation, treatment or aftercare conversation felt. Their comments can help you decide what to keep or change before they book again.',
     placement: 'Checkout counter',
     comment: 'I remembered the conversation, but I couldn’t find the take-home sheet.',
     action: 'The desk lead could include the aftercare sheet in the checkout handoff.',
@@ -84,8 +63,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'physical-therapy-clinics',
     name: 'Physical therapy clinics',
-    headline: 'Make the next appointment clear.',
-    lede: 'At physical therapy checkout, patients can tell clinic managers how easily they found their return-visit details.',
+    headline: 'Hear what helps patients return for their next session.',
+    lede: 'Patients can tap Dot or Tap to comment on scheduling, exercise instructions or the time they spent with their therapist. Use that feedback to make follow-up visits easier to arrange.',
     placement: 'Scheduling desk',
     comment: 'I knew to come back on Tuesday but left without the time.',
     action: 'The scheduling lead could offer a written time before the patient leaves.',
@@ -93,8 +72,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'wellness-studios',
     name: 'Wellness studios',
-    headline: 'Give first visits a clear starting point.',
-    lede: 'Wellness studio owners can ask clients leaving a session how they found the changing area.',
+    headline: 'Find out what makes a session worth booking again.',
+    lede: 'Clients can tap Dot or Tap to share what they noticed in a class, a treatment room or the changing area. Use their feedback when choosing session times and amenities for return visits.',
     placement: 'Studio exit',
     comment: 'I wasn’t sure which lockers were available before my session.',
     action: 'The studio lead could mark the guest lockers and review later first-visit comments.',
@@ -102,8 +81,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'home-repair-contractors',
     name: 'Home repair contractors',
-    headline: 'Keep homeowners informed when a visit moves.',
-    lede: 'Home repair contractors can offer Tap at the end of a service call to learn whether homeowners received a revised arrival window.',
+    headline: 'Find out what earns a second repair booking.',
+    lede: 'Homeowners can tap Dot or Tap after a service call to share how the estimate, repair and cleanup went. Use their comments to decide what would earn another booking.',
     placement: 'Service-call closeout',
     comment: 'My arrival window changed twice. I only found out when I called.',
     action: 'The dispatcher could send the revised window when the technician reports a delay.',
@@ -111,8 +90,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'hvac-contractors',
     name: 'HVAC contractors',
-    headline: 'Make the service handoff easier to follow.',
-    lede: 'HVAC contractors can invite feedback after a tune-up to hear whether homeowners understood the handoff.',
+    headline: 'Hear what makes homeowners schedule seasonal service.',
+    lede: 'Homeowners can tap Dot or Tap to share how a tune-up went, from the arrival window to the filter instructions. Learn what would make it easier to book the next maintenance visit.',
     placement: 'Technician’s handoff card',
     comment: 'I wrote down the filter size but missed when to change it.',
     action: 'The technician could leave the size and replacement interval together.',
@@ -120,8 +99,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'plumbing-contractors',
     name: 'Plumbing contractors',
-    headline: 'Explain what changed before leaving the job.',
-    lede: 'Plumbing teams can offer Tap after a repair so homeowners can flag unclear closeout instructions.',
+    headline: 'Find out what earns the next plumbing call.',
+    lede: 'Customers can tap Dot or Tap after a repair to comment on the quote, the work or the walkthrough. Use their feedback to decide how to explain future service and follow-up options.',
     placement: 'Job closeout',
     comment: 'I saw the new valve but wasn’t sure which handle shuts off the water.',
     action: 'The crew lead could include a valve walkthrough at closeout.',
@@ -129,8 +108,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'electrical-contractors',
     name: 'Electrical contractors',
-    headline: 'Leave the panel easier to understand.',
-    lede: 'Electrical contractors can ask for feedback when a job ends to learn whether the handoff explained the new labels.',
+    headline: 'Learn what builds confidence in the next electrical job.',
+    lede: 'Customers can tap Dot or Tap to share how clearly your crew explained the scope, the work and the handoff. Their comments can help you decide how to approach the next estimate.',
     placement: 'Job handoff',
     comment: 'The new switch works, but I couldn’t match it to the panel label.',
     action: 'The electrician could walk through the updated circuit names with the homeowner.',
@@ -138,8 +117,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'roofing-contractors',
     name: 'Roofing contractors',
-    headline: 'Clear up questions at the final walkthrough.',
-    lede: 'Roofing crews can offer Tap at sign-off to hear what homeowners still need after the work.',
+    headline: 'Hear what earns a recommendation after a roofing job.',
+    lede: 'Homeowners can tap Dot or Tap at the final walkthrough to comment on updates, workmanship or cleanup. Use what they tell you to improve the experience they describe to a neighbor.',
     placement: 'Final walkthrough',
     comment: 'I wasn’t sure when the leftover materials would be picked up.',
     action: 'The project lead could give a collection date at sign-off.',
@@ -147,8 +126,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'restoration-contractors',
     name: 'Restoration contractors',
-    headline: 'Set expectations for the next site visit.',
-    lede: 'Restoration teams can invite feedback after a site visit to see whether the household knows what happens next.',
+    headline: 'Learn what property owners value during restoration.',
+    lede: 'Property owners can tap Dot or Tap to comment on progress updates, equipment or the next site visit. Use their feedback to decide what would give them confidence to recommend your crew.',
     placement: 'Visit closeout',
     comment: 'The fans were running, but I didn’t know when someone would check them.',
     action: 'The coordinator could leave the next inspection window in writing.',
@@ -156,8 +135,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'cleaning-services',
     name: 'Cleaning services',
-    headline: 'Make each service visit easy to check.',
-    lede: 'Cleaning teams can offer a handoff card after a visit to hear which parts of the service need clarification.',
+    headline: 'See what makes a customer keep a recurring clean.',
+    lede: 'Customers can tap Dot or Tap after a cleaning to mention a detail they appreciated or a room that needed more attention. Use their comments when planning the next visit or recurring service.',
     placement: 'Visit handoff',
     comment: 'I couldn’t tell if the spare room was included this time.',
     action: 'The team lead could confirm the room list before the next visit.',
@@ -165,8 +144,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'landscaping-services',
     name: 'Landscaping services',
-    headline: 'Clarify what happens after yard work.',
-    lede: 'Landscapers can invite a rating after a visit so homeowners can flag questions about cleanup and access.',
+    headline: 'Find out what keeps a landscape service on the calendar.',
+    lede: 'Customers can tap Dot or Tap to share what they noticed about the planting, pruning or cleanup. Use those comments to shape the next service visit or seasonal agreement.',
     placement: 'Crew handoff',
     comment: 'The hedge looks good. I wasn’t sure who would collect the clippings.',
     action: 'The crew lead could include debris collection in the end-of-visit check.',
@@ -174,8 +153,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'dealer-service-centers',
     name: 'Dealer service centers',
-    headline: 'Make overnight drop-off clear.',
-    lede: 'Dealer service teams can ask drivers at pickup whether the after-hours drop-off instructions helped.',
+    headline: 'Learn why drivers choose your service desk again.',
+    lede: 'Drivers can tap Dot or Tap to comment on drop-off, progress updates or the handover at collection. Use their feedback to improve the experience before their next scheduled service.',
     placement: 'Cashier counter',
     comment: 'I found the key box, but I couldn’t tell where to park.',
     action: 'The service manager could mark overnight spaces and post directions on the key box.',
@@ -183,8 +162,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'collision-centers',
     name: 'Collision centers',
-    headline: 'Help drivers follow repair updates.',
-    lede: 'Collision repair teams can invite feedback when a driver collects a vehicle to learn which updates were unclear.',
+    headline: 'Hear what makes drivers recommend a repair shop.',
+    lede: 'Drivers can tap Dot or Tap at collection to comment on repair updates, the finish or the handoff. Learn which parts of the experience shape the recommendation they give someone else.',
     placement: 'Repair pickup',
     comment: 'I didn’t know if the shop was waiting for a part or an approval.',
     action: 'The estimator could name the outstanding step in each update.',
@@ -192,8 +171,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'tire-centers',
     name: 'Tire centers',
-    headline: 'Show walk-in drivers where to start.',
-    lede: 'Tire shops can ask at checkout how easily drivers found the right queue on arrival.',
+    headline: 'Find out what earns the next tire service.',
+    lede: 'Drivers can tap Dot or Tap to tell you how tire selection, fitting and pickup went. Use their feedback to decide what would make them return for a rotation or replacement.',
     placement: 'Tire counter',
     comment: 'I waited in the appointment line before I saw the walk-in sign.',
     action: 'The desk lead could mark both lanes at the entrance.',
@@ -201,8 +180,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'detailing-shops',
     name: 'Detailing shops',
-    headline: 'Explain the finished work at pickup.',
-    lede: 'Auto detailers can offer a placard at key return to hear whether drivers understood the service they received.',
+    headline: 'Learn which details make drivers book again.',
+    lede: 'Drivers can tap Dot or Tap after a detail to share what caught their eye and what they expected from the package. Use that feedback to refine the services you offer for their next visit.',
     placement: 'Key return',
     comment: 'The seats looked great. I didn’t know how long they needed to dry.',
     action: 'The detailer could add drying guidance to the pickup handoff.',
@@ -210,8 +189,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'accounting-tax-firms',
     name: 'Accounting and tax firms',
-    headline: 'Give clients a dated next step.',
-    lede: 'Accounting and tax teams can ask after an office meeting whether clients know which documents to bring back and when.',
+    headline: 'Hear why clients return next tax season.',
+    lede: 'Clients can tap Dot or Tap after a meeting to comment on document collection, explanations or follow-up. Use their feedback to decide how to make the next engagement easier.',
     placement: 'Office reception',
     comment: 'I knew which forms to send but not who would follow up.',
     action: 'The account lead could write down the contact and follow-up date.',
@@ -219,8 +198,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'real-estate-teams',
     name: 'Real estate teams',
-    headline: 'Clarify the next step after a viewing.',
-    lede: 'Real estate teams can offer Tap at the end of a viewing to hear what buyers still need from the agent.',
+    headline: 'Learn what makes clients want another viewing.',
+    lede: 'Buyers and sellers can tap Dot or Tap after a meeting or showing to share what helped and what they still need. Use their comments to plan the next appointment.',
     placement: 'Viewing exit',
     comment: 'I liked the place but didn’t know whom to ask about another visit.',
     action: 'The agent could name a booking contact before visitors leave.',
@@ -228,8 +207,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'legal-offices',
     name: 'Legal offices',
-    headline: 'Make the intake handoff clear.',
-    lede: 'Legal reception teams can invite feedback after intake to learn whether clients know how the office will follow up.',
+    headline: 'Hear what clients need before a follow-up consultation.',
+    lede: 'Clients can tap Dot or Tap to comment on scheduling, reception or how you explained the next step. Use feedback about the office experience to make future appointments easier to book.',
     placement: 'Reception desk',
     comment: 'I wasn’t sure whether to call reception or wait for an email.',
     action: 'The intake coordinator could confirm the contact channel at checkout.',
@@ -237,8 +216,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'consulting-firms',
     name: 'Consulting firms',
-    headline: 'Make meeting follow-up easier to track.',
-    lede: 'Consulting teams can ask clients leaving a workshop whether ownership of the next step was clear.',
+    headline: 'Find out what clients want from a follow-up engagement.',
+    lede: 'Clients can tap Dot or Tap after a workshop to say which discussions helped and where they need more detail. Use their comments to shape the scope of your next proposal.',
     placement: 'Workshop exit',
     comment: 'We agreed on a summary but didn’t name who would send it.',
     action: 'The engagement lead could close meetings with an owner and delivery date.',
@@ -246,8 +225,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'financial-advisors',
     name: 'Financial advisors',
-    headline: 'Help clients prepare for their return visit.',
-    lede: 'Financial planning offices can offer Tap after a meeting to hear whether clients understood the appointment logistics.',
+    headline: 'Learn what makes the next review meeting worthwhile.',
+    lede: 'Clients can tap Dot or Tap after an appointment to comment on the meeting format, preparation or follow-up. Use their feedback to plan a review they want to attend.',
     placement: 'Office exit',
     comment: 'I booked the follow-up but didn’t know which documents to bring.',
     action: 'The office manager could attach a document checklist to the appointment note.',
@@ -255,8 +234,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'entertainment-venues',
     name: 'Entertainment venues',
-    headline: 'Make entry easier before showtime.',
-    lede: 'Venue managers can place Tap near the exit so visitors can describe the path from ticket check to their seat.',
+    headline: 'Find out what makes a night worth booking again.',
+    lede: 'Guests can tap Dot or Tap to comment on entry, seating, concessions or the show. Use their feedback when deciding which parts of the venue experience to improve for the next event.',
     placement: 'Venue exit',
     comment: 'My ticket had a section number, but the first corridor had no signs.',
     action: 'The house manager could mark the section at the corridor entrance.',
@@ -264,8 +243,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'education-centers',
     name: 'Education centers',
-    headline: 'Help families find the right classroom.',
-    lede: 'Education center operators can invite feedback at pickup to learn where families needed directions.',
+    headline: 'Hear what families value before they enroll again.',
+    lede: 'Families can tap Dot or Tap to share how a class, classroom arrival or pickup went. Their comments can guide decisions about schedules and programs for the next term.',
     placement: 'Student pickup',
     comment: 'I looked on both floors for the evening class.',
     action: 'The coordinator could put the floor and room on the arrival notice.',
@@ -273,8 +252,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'pet-services',
     name: 'Pet services',
-    headline: 'Clear up the collection routine.',
-    lede: 'Pet care operators can ask owners at pickup whether collection instructions matched the visit.',
+    headline: 'Learn why pet owners rebook a visit.',
+    lede: 'Pet owners can tap Dot or Tap at pickup to share what they appreciated about the care, updates or collection. Use their comments to shape the experience for the next booking.',
     placement: 'Pickup desk',
     comment: 'I waited at the grooming door before I saw the pickup bell.',
     action: 'The desk lead could mark the bell on the collection notice.',
@@ -282,8 +261,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'personal-care-studios',
     name: 'Personal care studios',
-    headline: 'Make the first appointment easier to find.',
-    lede: 'Salon and personal care operators can ask clients at checkout how they found their appointment station.',
+    headline: 'Find out what makes clients book their next appointment.',
+    lede: 'Clients can tap Dot or Tap to tell you about the consultation, service or time spent in the studio. Learn what they would return for and what they would like to change.',
     placement: 'Salon checkout',
     comment: 'I checked in but didn’t know whether to sit down or go straight through.',
     action: 'The receptionist could explain where to wait at check-in.',
@@ -291,8 +270,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'local-attractions',
     name: 'Local attractions',
-    headline: 'Help visitors find the next stop.',
-    lede: 'Attraction operators can invite feedback near the exit to hear where families needed a clearer route.',
+    headline: 'Hear what visitors would come back to see.',
+    lede: 'Visitors can tap Dot or Tap to share a favorite exhibit, a missed turn or an idea for a future visit. Use their comments when choosing improvements and programming.',
     placement: 'Visitor exit',
     comment: 'The map showed the picnic area, but I missed the turn.',
     action: 'The visitor services lead could signpost the turn from the main path.',
@@ -300,8 +279,8 @@ export const industrySolutions: IndustrySolution[] = [
   {
     slug: 'multi-location-operators',
     name: 'Multi-location operators',
-    headline: 'Find which location needs clearer directions.',
-    lede: 'Operators managing several locations can place Tap at each entrance to see which site visitors had trouble finding.',
+    headline: 'See what brings customers back to each location.',
+    lede: 'Customers can tap Dot or Tap to share what they liked, needed or missed during a visit. Read feedback in each location’s inbox to decide where to invest for repeat business.',
     placement: 'Location reception',
     comment: 'I reached the building on time, but the entrance I tried was locked.',
     action: 'The location lead could add an entrance name and landmark to arrival instructions.',
