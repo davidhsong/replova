@@ -599,3 +599,9 @@
   .assistantSlot > aside { width: var(--dash-assistant-width); }
 }
 @media (prefers-reduced-motion:reduce) { .shell,.assistantSlot { transition: none !important; } }
+.navigationInner { height: 100%; }
+.shell:global(.app) { --dash-canvas: #f5f6f8; --dash-border: #e2e5eb; gap: 5px; background: var(--dash-canvas); }
+.workspace { margin-block: 5px; height: calc(100dvh - 10px); border: 1px solid var(--dash-border); border-radius: 12px; }
+.contentFrame:global(.main) { background: #fff; }
+.assistantSlot > aside { border: 1px solid var(--dash-border); border-radius: 12px; }
+@media (max-width:899px) { .workspace { margin: 0; height: 100dvh; border: 0; border-radius: 0; } }

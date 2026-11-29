@@ -70,3 +70,4 @@
   .flow .gesture { max-width: 168px; margin-inline: auto; }
   .flow .chart { max-width: 180px; margin-inline: auto; }
 }
+@media (prefers-reduced-motion: no-preference) { .bars[data-observed]:not(:global(.story-bars-visible)) i { transform: scaleY(0); } }

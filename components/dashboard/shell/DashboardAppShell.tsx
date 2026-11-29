@@ -73,15 +73,12 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, wo
   }, [])
 
   useEffect(() => {
-    const overlayAssistantOpen = assistantOpen && window.matchMedia('(max-width: 1439px)').matches
-    const shouldLock = navigationOpen || overlayAssistantOpen
-    if (!shouldLock) return
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previousOverflow
-    }
+    const overlay = window.matchMedia('(max-width: 1439px)')
+    const original = document.body.style.overflow
+    const sync = () => { document.body.style.overflow = navigationOpen || (assistantOpen && overlay.matches) ? 'hidden' : original }
+    sync()
+    overlay.addEventListener('change', sync)
+    return () => { overlay.removeEventListener('change', sync); document.body.style.overflow = original }
   }, [assistantOpen, navigationOpen])
 
   const overlayOpen = navigationOpen || assistantOpen
@@ -104,7 +101,9 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, wo
           }
         }}
       >
-        {sidebar}
+        <div onChange={event => {
+          if (event.target instanceof HTMLSelectElement && event.target.getAttribute('aria-label') === 'Switch product') setNavigationOpen(false)
+        }} className={styles.navigationInner}>{sidebar}</div>
       </div>
 
       <section className={styles.workspace}>
@@ -133,6 +132,13 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, wo
 
       <div
         id="ask-replova-panel" ref={panel} tabIndex={-1}
+        onKeyDown={event => {
+          if (event.key !== 'Tab' || !window.matchMedia('(max-width: 1439px)').matches) return
+          const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,input:enabled,[tabindex="0"]'))
+          const first = items[0], last = items.at(-1)
+          if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { event.preventDefault(); last?.focus() }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+        }}
         className={`${styles.assistantSlot} ${assistantOpen ? styles.assistantOpen : ''}`}
         aria-hidden={!assistantOpen}
         inert={!assistantOpen ? true : undefined}

@@ -20,7 +20,7 @@ export async function profileNavigation({origin, session, client, trips}) {
         await page.evaluate(()=>{document.addEventListener('click',()=>{
           const original=document.querySelector('main h1')?.textContent
           window.navClick=performance.now();window.navFeedback=null
-          function frame(){if(document.querySelector('main [role="status"]')?.textContent.includes('Loading') || document.querySelector('main h1')?.textContent!==original){window.navFeedback=performance.now()-window.navClick;return}requestAnimationFrame(frame)}
+          function frame(){if([...document.querySelectorAll('[role="status"]')].some(e=>e.offsetWidth&&e.textContent.includes('Loading')) || document.querySelector('main h1')?.textContent!==original){window.navFeedback=performance.now()-window.navClick;return}requestAnimationFrame(frame)}
           requestAnimationFrame(frame)
         },{once:true,capture:true})})
         const before=trips.length,start=Date.now()
@@ -34,16 +34,26 @@ export async function profileNavigation({origin, session, client, trips}) {
         else await page.waitForFunction(()=>!/^(feedback|playbooks|settings)$/i.test(document.querySelector('main h1')?.textContent.trim()||'')&&document.querySelector('main h1'))
         if(label==='settings')await page.locator('#replyDelay').waitFor()
         const usable=cold ? Date.now()-start : Math.round(await page.evaluate(()=>performance.now()-window.navClick))
-        const feedback=cold ? usable : Math.min(usable,Math.round(await page.evaluate(()=>window.navFeedback??(performance.now()-window.navClick))))
+        const feedback=cold ? Math.round(await page.evaluate(()=>performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? performance.now())) : Math.min(usable,Math.round(await page.evaluate(()=>window.navFeedback??(performance.now()-window.navClick))))
 
         const delta=trips.slice(before)
         samples.push({path,cold,feedback,usable,auth:delta.filter(x=>x.startsWith('/auth/')).length,db:delta.filter(x=>x.startsWith('/rest/')).length})
       }
     }
-    await page.goto(origin+'/resources')
-    const home=page.locator('a[href="/"]:visible').first(),start=Date.now()
-    await home.click();await page.getByRole('heading',{level:1,name:/Turn every feedback/i}).waitFor()
-    console.log('Public navigation ms',Date.now()-start,'samples',JSON.stringify(samples))
+    const publicSamples=[]
+    for(let i=0;i<3;i++){
+      await page.goto(origin+'/resources')
+      const before=trips.length
+      await page.evaluate(()=>{document.addEventListener('click',()=>{window.publicClick=performance.now();const prev=document.querySelector('main h1')?.textContent
+        function next(){if(document.querySelector('main h1')?.textContent!==prev){window.publicFeedback=performance.now()-window.publicClick;return}requestAnimationFrame(next)}
+        requestAnimationFrame(next)
+      },{once:true,capture:true})})
+      await page.locator('a[href="/"]:visible').first().click()
+      await page.getByRole('heading',{level:1,name:/Turn every feedback/i}).waitFor()
+      const timing=await page.evaluate(()=>({feedback:Math.round(window.publicFeedback??performance.now()-window.publicClick),usable:Math.round(performance.now()-window.publicClick)}))
+      publicSamples.push({...timing,auth:trips.slice(before).filter(x=>x.startsWith('/auth/')).length,db:trips.slice(before).filter(x=>x.startsWith('/rest/')).length})
+    }
+    console.log('Dashboard samples', JSON.stringify(samples));console.log('Public samples',JSON.stringify(publicSamples))
     assert.equal(samples.length,16)
   }finally{await browser.close()}
 }

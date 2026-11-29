@@ -48,6 +48,10 @@ type JobOptions = {
   onModelResponse?: (receipt: ModelReceipt) => void
 }
 
+export function modelTurnJobKey(scope: string, name: string, turnId: string) {
+  return createHash('sha256').update(JSON.stringify([scope, name, turnId])).digest('hex')
+}
+
 export async function createStructuredResponse<T>(options: JobOptions) {
   const { name, scope, instructions, input, schema, maxOutputTokens, signal } = options
   const client = getOpenAI()
@@ -60,7 +64,7 @@ export async function createStructuredResponse<T>(options: JobOptions) {
   if (!scope || !inputLimits[name] || Buffer.byteLength(input) > inputLimits[name] ||
     Buffer.byteLength(encoded) > 180_000 || maxOutputTokens > 3000)
     throw new Error('Invalid model request size or scope')
-  const job = createHash('sha256').update(JSON.stringify([scope, name, options.turnId ?? encoded])).digest('hex')
+  const job = modelTurnJobKey(scope, name, options.turnId ?? encoded)
   const admin = getSupabaseAdmin()
   signal?.throwIfAborted()
   const lease = randomUUID()

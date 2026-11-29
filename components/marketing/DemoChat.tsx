@@ -42,7 +42,7 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
       const response = await fetch(workspace ? '/api/dashboard/chat' : '/api/demo/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
         body: JSON.stringify({ turnId: id, product, workspace, question, history: previous.filter(turn => turn.answer).slice(-4)
-          .map(turn => ({ question: turn.question, answer: turn.answer!.slice(0, 1600) })) }),
+          .map(turn => workspace ? turn.id : { question: turn.question, answer: turn.answer!.slice(0, 1600) }) }),
       })
       const result = await response.json()
       if (!response.ok || !result.answer) throw new Error(result.error || 'Chat is temporarily unavailable.')
@@ -64,7 +64,7 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
     <div ref={log} className={styles.thread} role="log" aria-label="Conversation" aria-live="polite" tabIndex={0}>
       {turns.map((turn, index) => <div key={index} className={styles.turn}>
         <p><b>You</b>{turn.question}</p>
-        <p><b>Replova AI</b>{turn.answer || turn.error || 'Reading the demo feedback…'}</p>
+        <p><b>Replova AI</b>{turn.answer || turn.error || (workspace ? 'Reading location feedback…' : 'Reading the demo feedback…')}</p>
         {turn.error && index === turns.length - 1 && <button type="button" onClick={() => send(turn.question, true)}>Retry</button>}
       </div>)}
     </div>

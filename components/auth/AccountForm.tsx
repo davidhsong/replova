@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import Link from 'next/link'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -41,7 +41,7 @@ export function AccountForm({ initialMode }: { initialMode: Mode }) {
           headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessToken, refreshToken }) })
         if (response.ok) location.replace(fragment.get('type') === 'recovery' ? '/update-password' : next())
         else setError('This link has expired. Request another email.')
-      } else if (initialMode === 'login' || initialMode === 'signup') {
+      } else if (!message && (initialMode === 'login' || initialMode === 'signup')) {
         const response = await fetch('/api/auth/session', { cache: 'no-store', signal: controller.signal })
         if ((await response.json()).authenticated) location.replace(next())
       }

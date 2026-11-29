@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link, { useLinkStatus } from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -38,6 +38,10 @@ const PLAN_LABELS: Record<Plan, string> = {
   starter: 'Starter',
   growth: 'Growth',
   agency: 'Agency',
+}
+function NavigationPending() {
+  const { pending } = useLinkStatus()
+  return pending ? <small role="status" className={styles.pending}>Loading…</small> : null
 }
 function Chevron({ down = false }: { down?: boolean }) {
   return (
@@ -148,7 +152,7 @@ export default function DashboardSidebar({
         ) : null}
       </div>
 
-      <label className={styles.productPicker}><span>Product</span>
+      <label className={styles.productPicker}><span>Product</span><b className={styles.compactProduct} aria-hidden="true">{product}</b>
         <select aria-label="Switch product" value={product} onChange={e=>router.push(productRoutes[e.target.value as DashboardProduct])}>
           {dashboardProducts.map(p=><option key={p} value={p}>Replova {p}</option>)}
         </select>
@@ -169,7 +173,7 @@ export default function DashboardSidebar({
                 className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
               >
                 <item.Icon s={18} />
-                <span>{item.label}</span>
+                <span>{item.label}</span><NavigationPending />
               </Link>
             )
           })}
@@ -205,7 +209,7 @@ export default function DashboardSidebar({
             </Link>
             <Link href={shared('/dashboard/settings')} role="menuitem">
               <IconCog s={15} />
-              <span>Settings</span>
+              <span>Settings</span><NavigationPending />
             </Link>
             <button type="button" role="menuitem" onClick={handleSignOut}>
               <IconSignOut s={15} />

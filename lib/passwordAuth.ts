@@ -29,8 +29,10 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
   if (action === 'login') {
     if (typeof password !== 'string' || !password) return reply({ error: 'Enter your password.' }, 400)
     const { data, error } = await auth.signInWithPassword({ email: email!, password })
-    if (error || !data.user?.email_confirmed_at)
+    if (error || !data.user?.email_confirmed_at) {
+      if (data.session) await auth.signOut({scope:'local'})
       return reply({ error: error?.code === 'email_not_confirmed' ? 'Verify your email first. You can request another verification email.' : 'Email or password is incorrect.' }, 401)
+    }
     return reply({ next: safeRedirectPath(typeof body.next === 'string' ? body.next : null) })
   }
   if (action === 'update') {
@@ -44,6 +46,7 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
     : action === 'resend'
       ? await auth.resend({ type: 'signup', email: email!, options: { emailRedirectTo: redirectTo } })
       : await auth.resetPasswordForEmail(email!, { redirectTo })
+  if (error?.code === 'weak_password') return reply({error:'Choose a longer, less common passphrase.'},400)
   if (error?.status === 429) return reply({ error: 'Please wait before requesting another email.' }, 429)
   if (error && !isExistingAuthIdentityError(error.message) && error.code !== 'user_not_found') {
     return reply({ error: 'The email request could not be completed. Please try again later.' }, 503)

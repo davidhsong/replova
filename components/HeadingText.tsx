@@ -1,7 +1,7 @@
 type Props = {
   children: string | null | undefined
-  /** The closing phrase of an editorially split title. */
   display?: boolean
+  /** The closing phrase of an editorially split title. */
   accent?: string
 }
 
@@ -25,7 +25,7 @@ export function HeadingText({ children, accent, display = false }: Props) {
     lead = lead.replace(/\.+$/, '')
     const words: string[] = lead.match(/\bReplova (?:AI|Dot|Tap)\b|\bGoogle Business Profile\b|\S+/g) ?? []
     if (words.length <= 1) {
-      if (!lead.includes(' ')) return <span className="heading-word">{lead}</span>
+      if (!lead.includes(' ')) return <span className="heading-plain">{lead}</span>
       const boundary = lead.lastIndexOf(' ')
       return <span className="heading-text heading-name">{lead.slice(0, boundary)}{' '}<span className="heading-accent">{lead.slice(boundary + 1)}</span></span>
     }
