@@ -11,7 +11,10 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
   let fail = false
   await page.route('**' + endpoint, async route => {
     calls++
-    ids.push(route.request().postDataJSON().turnId)
+    const turn = route.request().postDataJSON()
+    ids.push(turn.turnId)
+    // Hold this request until the browser aborts it with the Stop control.
+    if (turn.question === 'Stop this answer') return
     await new Promise(resolve => setTimeout(resolve, delay))
     await route.fulfill({json: fail ? {error:'Please try again.'} : {answer:'The most frequent theme is pickup. Two respondents mentioned clearer instructions.'}, status:fail ? 503 : 200})
   })
