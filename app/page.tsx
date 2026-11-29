@@ -6,7 +6,7 @@ import { HomeFaq } from '@/components/marketing/HomeFaq'
 import { FeedbackDashboard } from '@/components/marketing/FeedbackDashboard'
 import { PageHero } from '@/components/marketing/MarketingPage'
 import { ResearchProof } from '@/components/marketing/ResearchProof'
-import { VisitSample, issue, task, visits } from '@/components/marketing/VisitSample'
+import { VisitSample } from '@/components/marketing/VisitSample'
 import { Eyebrow } from '@/components/marketing/Eyebrow'
 import { ProductShowcase } from '@/components/marketing/ProductShowcase'
 import { PromiseWorkflowVisual } from '@/components/marketing/PromiseWorkflowVisual'
@@ -112,7 +112,7 @@ export default function Home() {
         }}
       />
       <MarketingHeader tapHome />
-      <main id="main-content">
+      <main id="main-content" className="homepage">
         <PageHero
           label="Private feedback for local businesses"
           title={<><span>Turn feedback</span>{' '}<span>into action.</span></>}
@@ -125,30 +125,15 @@ export default function Home() {
         <ResearchProof />
         <VisitStory />
 
-        <section id="tap-workflow" className="proof-section" aria-labelledby="sample-issue">
-          <div className="lp-inner">
-            <Eyebrow>Recurring issues</Eyebrow>
-            <h2 className="proof-title" id="sample-issue">{issue}</h2>
-            <div className="recurring-visits">
-              {visits.slice(0, 2).map((visit, index) => (
-                <article key={visit.comment}>
-                  <h3>{index === 0 ? 'First visit' : 'Second visit'} · <span>{visit.rating} / 5</span></h3>
-                  <p>“{visit.comment}”</p>
-                </article>
-              ))}
-              <article id="sample-playbook"><h3>Owner’s Playbook</h3><p>{task}</p></article>
-            </div>
-            <p className="sample-caption">Sample data · Downtown</p>
-          </div>
-        </section>
-
         <ProductShowcase />
 
         <section className="promise-section">
+          <header className="section-intro">
+            <Eyebrow>Our promise</Eyebrow>
+            <h2>You set the limits.</h2>
+          </header>
           <div className="lp-inner promise-card">
             <div>
-              <Eyebrow>Our promise</Eyebrow>
-              <h2>You set the limits.</h2>
               <p>Read the visits behind an issue. Record the action your team will take, then come back to check the result.</p>
               <span>Your team decides what happens next.</span>
             </div>
@@ -190,10 +175,12 @@ export default function Home() {
         <HomeFaq />
 
         <section className="final-cta">
+          <header className="section-intro">
+            <Eyebrow>Demo</Eyebrow>
+            <h2>See Replova in action.</h2>
+          </header>
           <div className="final-cta-inner">
             <div className="final-cta-copy">
-              <Eyebrow>Demo</Eyebrow>
-              <h2>See Replova in action.</h2>
               <p>Walk through a location’s feedback inbox and see how to track a fix in a Playbook.</p>
               <Link href="/demo" className="btn btn-primary btn-lg">Request a demo</Link>
             </div>

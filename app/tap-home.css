@@ -4,28 +4,14 @@
 .marketing-shell.tap-home .btn-primary { background: var(--t1); color: white; }
 .marketing-shell.tap-home .btn-primary:hover:not(:disabled) { background: #2a2a2a; }
 .marketing-shell.tap-home .lp-demo-cta:hover:not(:disabled) { background: var(--t1); }
-.tap-home :is(#platform, #sample-feedback, #sample-issue, #intelligence) { scroll-margin-top: 90px; }
-.tap-home .sample-caption { margin: 18px 0 0; color: #57534c; font-size: 12px; }
-.recurring-visits {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-block: 1px solid var(--line-md);
+.tap-home :is(#platform, #sample-feedback, #intelligence) { scroll-margin-top: 90px; }
+.homepage .marketing-eyebrow { justify-content: center; }
+.homepage .marketing-eyebrow + h2,
+.homepage .marketing-eyebrow + h2 + p {
+  margin-inline: auto;
+  text-align: center;
 }
-.recurring-visits article {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  padding: 24px;
-  overflow-wrap: anywhere;
-}
-.recurring-visits article + article { border-inline-start: 1px solid var(--line-md); }
-.recurring-visits h3 { margin: 0; font: var(--replova-panel-title); }
-.recurring-visits h3 span { display: inline-block; white-space: nowrap; }
-.recurring-visits p { margin: 0; color: var(--replova-prose-color); font: 400 16px/1.5 var(--replova-body-face); }
-@media (max-width: 809px) {
-  .recurring-visits { grid-template-columns: 1fr; }
-  .recurring-visits article { padding: 20px 0; }
-  .recurring-visits article + article { border-inline-start: 0; border-top: 1px solid var(--line-md); }
+.homepage :is(.promise-section, .final-cta) > .section-intro {
+  margin-bottom: 32px;
 }
 .tap-home .final-cta-visual::after { content:none; }

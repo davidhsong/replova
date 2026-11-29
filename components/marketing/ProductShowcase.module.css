@@ -11,6 +11,7 @@
 
 .heading {
   max-width: 360px;
+  margin-inline: auto;
   margin-bottom: 50px;
 }
 

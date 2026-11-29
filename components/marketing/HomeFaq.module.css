@@ -6,16 +6,11 @@
 
 .inner {
   display: grid;
-  width: min(1200px, 100%);
+  width: min(760px, 100%);
   margin: 0 auto;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 60px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 42px;
   align-items: start;
-}
-
-.heading {
-  position: sticky;
-  top: 80px;
 }
 
 .heading h2 {
@@ -167,15 +162,6 @@
 @media (max-width: 900px) {
   .section {
     padding: 88px 22px;
-  }
-
-  .inner {
-    grid-template-columns: 1fr;
-    gap: 42px;
-  }
-
-  .heading {
-    position: static;
   }
 
   .heading h2 {
