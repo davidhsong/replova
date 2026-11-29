@@ -7,12 +7,14 @@
   margin: 32px auto 0;
   padding: clamp(8px, 1.2vw, 16px);
   border: 1px solid black;
+  border-radius: 0;
 }
 
 .product-photo {
   display: block;
   width: 100%;
   height: auto;
+  border-radius: 12px;
 }
 
 .product-details-list {
@@ -39,6 +41,7 @@
   min-width: 0;
   padding: clamp(16px, 2vw, 28px);
   border: 1px solid var(--replova-ink);
+  border-radius: 6px;
 }
 
 #main-content .product-steps h3 { font-weight: 700; }

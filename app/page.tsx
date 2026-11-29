@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowIcon, MarketingFooter, MarketingHeader, NavItemIcon } from '@/components/MarketingChrome'
+import { VisitWorkflow } from '@/components/marketing/VisitWorkflow'
 import { HomeFaq } from '@/components/marketing/HomeFaq'
 import { FeedbackDashboard } from '@/components/marketing/FeedbackDashboard'
 import { PageHero } from '@/components/marketing/MarketingPage'
@@ -96,22 +97,7 @@ function VisitStory() {
         <h2>What the customer sends. What the owner sees.</h2>
         <p>Follow a sample visit at a fictional Downtown location.</p>
       </div>
-      <div className="story-grid">
-        <article className="story-card story-card-violet">
-          <div className="story-visual">
-            <VisitSample feature="tap" />
-          </div>
-          <h3>How was your visit?</h3>
-          <p>A tap or scan opens the form on the customer’s phone. A rating is enough. No sign-in required.</p>
-        </article>
-        <article className="story-card story-card-blue">
-          <div className="story-visual">
-            <VisitSample feature="inbox" />
-          </div>
-          <h3>See what needs attention.</h3>
-          <p>Select a location to read its feedback. Open a recurring issue to see which visits mention it.</p>
-        </article>
-      </div>
+      <VisitWorkflow />
     </section>
   )
 }
@@ -143,10 +129,14 @@ export default function Home() {
           <div className="lp-inner">
             <Eyebrow>Recurring issues</Eyebrow>
             <h2 className="proof-title" id="sample-issue">{issue}</h2>
-            <div className="proof-cards pilot-story">
-              <article><strong>First visit · 3 / 5</strong><p>“{visits[0].comment}”</p></article>
-              <article><strong>Second visit · 3 / 5</strong><p>“{visits[1].comment}”</p></article>
-              <article id="sample-playbook"><strong>Owner’s Playbook</strong><p>{task}</p></article>
+            <div className="recurring-visits">
+              {visits.slice(0, 2).map((visit, index) => (
+                <article key={visit.comment}>
+                  <h3>{index === 0 ? 'First visit' : 'Second visit'} · <span>{visit.rating} / 5</span></h3>
+                  <p>“{visit.comment}”</p>
+                </article>
+              ))}
+              <article id="sample-playbook"><h3>Owner’s Playbook</h3><p>{task}</p></article>
             </div>
             <p className="sample-caption">Sample data · Downtown</p>
           </div>

@@ -197,7 +197,7 @@ test('homepage replacement leaves its established non-pricing sections in place'
   assert.match(page, /<MarketingHeader tapHome \/>/)
   assert.doesNotMatch(page, /<ProductPreview\s*\/>/)
   assert.match(page, /<VisitStory\s*\/>/)
-  assert.match(page, /See what needs attention/)
+  assert.match(page, /<VisitWorkflow\s*\/>/)
   assert.match(page, /className="promise-section"/)
   assert.match(page, /className="security-section"/)
   assert.equal(page.match(/className="security-icon /g)?.length, 4)
