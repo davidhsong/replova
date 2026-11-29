@@ -14,7 +14,6 @@ export const featuredIndustries = [
   ['Auto service', 'Find out what earns the next service visit.', 'auto-repair-quick-lube', 'wrench'],
 ] as const
 
-export const industryLinks = [
-  ...featuredIndustries.map(([name, description, slug, icon]) => [name, description, `/industries/${slug}`, icon] as const),
-  ['All industries', 'Explore feedback examples for your business.', '/industries', 'local'],
-] as const
+export const industryLinks = featuredIndustries.map(([name, description, slug, icon]) =>
+  [name, description, `/industries/${slug}`, icon] as const,
+)

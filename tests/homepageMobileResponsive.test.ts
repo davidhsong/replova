@@ -43,6 +43,5 @@ test('homepage mobile layout centers the hero action', async () => {
   assert.match(hero, /hero-actions hero-actions-centered/)
   assert.match(globalCss, /\.hero-actions-centered \{ width: 100%; align-items: center; justify-content: center; \}/)
   assert.doesNotMatch(globalCss, /\.trusted-business/)
-  assert.match(globalCss, /\.industry-card \{ min-height: 188px/)
   assert.match(globalCss, /\.lp-footer-grid \{ padding: 52px 22px 24px; grid-template-columns: 1fr 1fr/)
 })

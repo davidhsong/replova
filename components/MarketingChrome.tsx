@@ -3,7 +3,7 @@ import { productLinks, industryLinks } from '@/lib/marketingNavigation'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { FooterSocials } from './marketing/FooterSocials'
-import { DemoCta } from './marketing/IndustryBooking'
+import { DemoCta, IndustryDemoLink } from './marketing/IndustryBooking'
 import { NavItemIcon, type NavIconName } from './marketing/NavItemIcon'
 import './marketing/marketing.css'
 import { NavDestination } from './marketing/NavDestination'
@@ -144,7 +144,7 @@ export function MarketingFooter({ tapHome = false, industry }: { tapHome?: boole
         {footerGroups.map(group => (
           <div className="lp-footer-group" key={group.title}>
             <strong><HeadingText>{group.title}</HeadingText></strong>
-            {group.links.map(([label, href]) => href === '/demo' ? <DemoCta key={label} industry={industry} /> : <Link key={label} href={tapHome && href.startsWith('/#') ? href.slice(1) : href}>{label}</Link>)}
+            {group.links.map(([label, href]) => href === '/demo' ? <IndustryDemoLink key={label} industry={industry}>{label}</IndustryDemoLink> : <Link key={label} href={tapHome && href.startsWith('/#') ? href.slice(1) : href}>{label}</Link>)}
           </div>
         ))}
         <div className="lp-footer-bottom">

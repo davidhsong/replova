@@ -33,7 +33,7 @@ export default function CustomerReviewResearchPage() {
           {reviewStudies.map(item => (
             <article className="research-finding" id={item.id} key={item.id}>
               <div className="research-finding-index">{item.number}</div>
-              <div className="research-finding-heading"><span>{item.label}</span><h2><HeadingText>{item.title}</HeadingText></h2></div>
+              <div className="research-finding-heading"><span>{item.label}</span><h2><HeadingText accent={item.heading[1]}>{item.heading[0]}</HeadingText></h2></div>
               <div className="research-finding-body">
                 <ResearchPlaque study={item} />
                 <dl><div><dt>How it was studied</dt><dd>{item.method}</dd></div><div><dt>What not to assume</dt><dd>{item.limit}</dd></div></dl>

@@ -21,7 +21,3 @@ export function PageHero({ label, title, status, lead, children, media }: {
     {media}
   </section>
 }
-
-export function ExampleFrame({ children }: { children: ReactNode }) {
-  return <div className="story-card"><div className="story-visual">{children}</div></div>
-}

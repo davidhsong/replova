@@ -81,6 +81,11 @@ export const careerRoles = [
 
 export type CareerRole = (typeof careerRoles)[number]
 
+// These role names contain no proper nouns. Keep the recorded application titles stable.
+export function careerRoleHeading(role: CareerRole) {
+  return role.title[0] + role.title.slice(1).toLowerCase()
+}
+
 export function getCareerRoleBySlug(slug: string): CareerRole | undefined {
   return careerRoles.find(role => role.slug === slug)
 }

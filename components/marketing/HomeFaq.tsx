@@ -1,5 +1,6 @@
 'use client'
 
+import { HeadingText } from '@/components/HeadingText'
 import { Eyebrow } from './Eyebrow'
 import { useId, useState } from 'react'
 import styles from './HomeFaq.module.css'
@@ -40,7 +41,7 @@ export function HomeFaq() {
       <div className={styles.inner}>
         <div className={styles.heading}>
           <Eyebrow>FAQ</Eyebrow>
-          <h2 className="split-heading split-inline" id={`${componentId}-title`}><span>A few things</span>{' '}<span>worth knowing</span></h2>
+          <h2 id={`${componentId}-title`}><HeadingText accent="worth knowing">A few things</HeadingText></h2>
           <p>What customers send and what the owner sees.</p>
         </div>
 

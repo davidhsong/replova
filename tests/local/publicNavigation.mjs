@@ -7,7 +7,10 @@ export async function checkPublicNavigation(origin) {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
     await page.goto(origin)
-    const labels = ['Tea brands', 'Hotels', 'Multifamily', 'Restaurants', 'Retail', 'Fitness', 'Auto service', 'All industries']
+    const faq = page.getByRole('heading', { name: 'A few things worth knowing', exact: true })
+    assert.equal(await faq.evaluate(h => Math.round(h.offsetHeight / parseFloat(getComputedStyle(h).lineHeight))), 1)
+    assert.equal(await page.getByRole('heading', { name: 'Replova workflow', exact: true }).count(), 1)
+    const labels = ['Tea brands', 'Hotels', 'Multifamily', 'Restaurants', 'Retail', 'Fitness', 'Auto service']
     const productNames = ['Replova Dot', 'Replova Tap', 'Replova AI']
     const products = page.getByRole('button', { name: 'Products', exact: true })
     await products.click()
@@ -26,9 +29,20 @@ export async function checkPublicNavigation(origin) {
     assert.ok(await trigger.evaluate(button => button === document.activeElement))
     await page.keyboard.press('ArrowDown')
     await page.waitForFunction(() => document.activeElement?.textContent.includes('Tea brands'))
-    await menu.getByRole('link', { name: /All industries/ }).click()
-    await page.waitForURL('**/industries')
-    assert.ok(await page.locator('.industry-card').count() > labels.length)
+    const slugs = ['boba-tea-shops', 'hotels-short-stays', 'apartment-communities', 'restaurants-cafes', 'specialty-retail-stores', 'fitness-studios', 'auto-repair-quick-lube']
+    const destinations = slugs.map(slug => '/industries/' + slug)
+    assert.deepEqual(await menu.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href'))), destinations)
+    await menu.getByRole('link', { name: /Hotels/ }).click()
+    await page.waitForURL('**/industries/hotels-short-stays')
+    const hotelHeading = page.getByRole('heading', { level: 1, name: 'Learn what makes guests book again' })
+    assert.equal(await hotelHeading.locator('.heading-accent').innerText(), 'book again')
+    assert.equal(await hotelHeading.evaluate(h => Math.round(h.offsetHeight / parseFloat(getComputedStyle(h).lineHeight))), 2)
+    const closing = page.getByRole('region', { name: 'See Replova in action' })
+    const booking = { name: 'Request a demo', exact: true }
+    assert.equal(await closing.getByRole('link', booking).getAttribute('href'), '/demo?industry=hotels-short-stays')
+    const footerDemo = page.locator('.lp-footer').getByRole('link', booking)
+    assert.equal(await footerDemo.getAttribute('href'), '/demo?industry=hotels-short-stays')
+    assert.equal(await footerDemo.locator('.lp-demo-label').count(), 0)
     await page.setViewportSize({ width: 390, height: 600 })
     await page.getByLabel('Open navigation menu').click()
     const mobile = page.locator('#mobile-marketing-menu')
@@ -36,9 +50,14 @@ export async function checkPublicNavigation(origin) {
     assert.deepEqual(await mobile.locator('#mobile-products-menu strong').allTextContents(), productNames)
     await mobile.getByRole('button', { name: 'Industries' }).click()
     assert.deepEqual(await mobile.locator('#mobile-industries-menu strong').allTextContents(), labels)
-    await mobile.getByRole('link', { name: /All industries/ }).scrollIntoViewIfNeeded()
+    assert.deepEqual(await mobile.locator('#mobile-industries-menu a').evaluateAll(links => links.map(a => a.getAttribute('href'))), destinations)
+    await mobile.getByRole('link', { name: /Auto service/ }).scrollIntoViewIfNeeded()
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Open navigation menu')
+    await page.goto(origin + '/resources')
+    assert.equal(await closing.count(), 1)
+    assert.equal(await closing.getByRole('link', booking).getAttribute('href'), '/demo')
+    assert.equal(await footerDemo.getAttribute('href'), '/demo')
     for (const [index, slug] of ['replova-dot', 'replova-tap', 'replova-ai'].entries()) {
       await page.goto(origin + '/products/' + slug)
       const main = page.getByRole('main')

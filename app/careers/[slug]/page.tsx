@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowIcon, MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
-import { careerRoles, getCareerRoleBySlug } from '@/lib/careerRoles'
+import { careerRoleHeading, careerRoles, getCareerRoleBySlug } from '@/lib/careerRoles'
 import { createPageMetadata } from '@/lib/seo'
 import ApplicationForm from '../ApplicationForm'
 
@@ -42,7 +42,7 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
 
           <header className="career-job-header">
             <div className="hero-category">Student internship</div>
-            <h1><HeadingText>{role.title}</HeadingText></h1>
+            <h1><HeadingText>{careerRoleHeading(role)}</HeadingText></h1>
             <p>{role.summary}</p>
             <div className="career-job-facts" aria-label="Position details">
               <span>Remote</span><span>8-12 weeks</span><span>8-12 hours/week</span><span>Unpaid</span><span>No office days</span>

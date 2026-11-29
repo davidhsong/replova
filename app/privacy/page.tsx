@@ -121,7 +121,7 @@ export default function PrivacyPage() {
   return (
     <LegalLayout
       page="privacy"
-      title="Privacy Policy"
+      title="Privacy policy"
       kicker="Last updated November 17, 2026"
       sections={sections}
     />

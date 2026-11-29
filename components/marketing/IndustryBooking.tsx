@@ -1,5 +1,6 @@
 'use client'
 
+import { RollingLabel } from './RollingLabel'
 import Link from 'next/link'
 import { useEffect, type ReactNode } from 'react'
 import { trackIndustry } from './industryAnalytics'
@@ -21,10 +22,7 @@ export function IndustryDemoLink({ industry, className, children, ...props }: {
 export function DemoCta(props: { industry?: string; tabIndex?: number; onClick?: () => void }) {
   return (
     <IndustryDemoLink {...props} className="btn btn-primary lp-demo-cta">
-      <span className="lp-demo-label">
-        <span>Request a demo</span>
-        <span aria-hidden="true">Request a demo</span>
-      </span>
+      <RollingLabel>Request a demo</RollingLabel>
     </IndustryDemoLink>
   )
 }

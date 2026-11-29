@@ -33,6 +33,8 @@
   --heading-gray: #b8b8b8;
 }
 .heading-text, .heading-word { color: var(--heading-ink); }
+.heading-name { display: inline-block; max-width: 100%; }
+.heading-long > .heading-accent { display: block; }
 .heading-text > .heading-accent { color: var(--heading-gray); }
 /* A one-word title remains a single selectable, accessible word. */
 @supports (background-clip: text) {

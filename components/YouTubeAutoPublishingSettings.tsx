@@ -445,7 +445,7 @@ export default function YouTubeAutoPublishingSettings() {
       <div className="youtube-auto-heading">
         <div>
           <span className="youtube-auto-kicker"><IconLock s={12} /> Publishing controls</span>
-          <h3><HeadingText>Auto-Publishing</HeadingText></h3>
+          <h3><HeadingText>Auto-publishing</HeadingText></h3>
           <p>Choose which replies may qualify for automatic publishing and keep firm safety limits around them.</p>
         </div>
         {status && (

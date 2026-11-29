@@ -151,7 +151,7 @@ function PlaylistGrid({ playlists, allVideoCount }: { playlists: Playlist[]; all
     <div className="youtube-studio-playlist-grid">
       <Link href="/dashboard/youtube/videos" className="youtube-studio-playlist-card is-all-videos">
         <div className="youtube-studio-all-videos-art" aria-hidden="true"><span /><span /><span /></div>
-        <div><h2><HeadingText>All Videos</HeadingText></h2><p>{allVideoCount} indexed upload{allVideoCount === 1 ? '' : 's'}, including videos with no synced comments.</p></div>
+        <div><h2><HeadingText>All videos</HeadingText></h2><p>{allVideoCount} indexed upload{allVideoCount === 1 ? '' : 's'}, including videos with no synced comments.</p></div>
       </Link>
       {playlists.map(playlist => (
         <Link

@@ -50,10 +50,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Static legal/policy pages
 
-### `/industries` — Industries
+### `/industries/[slug]` — Public industry pages
 
-- Category-agnostic use cases for healthcare and wellness, home services, automotive, professional services, retail and hospitality, and other local businesses
-- Links into onboarding and resources
+- Tea brands, Hotels, Multifamily, Restaurants, Retail, Fitness, and Auto service use the canonical slugs in `featuredIndustries` in `lib/marketingNavigation.ts`.
+- Each page includes placement photos, research, FAQs, and an industry-attributed demo link. The directory and unlisted slugs return 404. The legacy automotive alias redirects to Auto service.
+- Signup remains open to any eligible business.
 
 ### `/resources` — Resource center
 

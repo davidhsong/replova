@@ -69,7 +69,7 @@ main#main-content h1, .pilot > header h1 {
   .walkthrough { grid-template-columns: 1fr; }
 }
 
-.marketing-page :is(.subpage-hero-actions, .career-job-header) .btn-primary {
+.marketing-page :is(.subpage-hero-actions, .career-job-header) .btn-primary:not(.lp-demo-cta) {
   width: fit-content;
   min-width: 135px;
   min-height: 44px;
@@ -80,7 +80,8 @@ main#main-content h1, .pilot > header h1 {
 }
 .marketing-page .subpage-hero-actions { align-items: center; }
 .marketing-page .hero-category { text-transform: none; letter-spacing: normal; }
-.tap-home .industry-directory-link { display: inline-block; margin-top: 24px; text-decoration: underline; text-underline-offset: 3px; }
+#open-roles { scroll-margin-top: 96px; }
+.marketing-page .resource-guides { padding-bottom: 0; }
 
 #main-content:is(.signin-shell, .account-onboarding-shell, .workspace-onboarding-shell, .location-onboarding-shell) .btn-primary,
 #main-content.main .btn-primary {

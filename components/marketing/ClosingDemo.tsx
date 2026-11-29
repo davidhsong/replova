@@ -1,12 +1,14 @@
 import { DemoCta } from './IndustryBooking'
+import { HeadingText } from '@/components/HeadingText'
+import styles from './ClosingDemo.module.css'
 import { Eyebrow } from './Eyebrow'
 
 export function ClosingDemo({ industry }: { industry?: string }) {
   return (
-    <section className="final-cta">
-      <header className="section-intro">
+    <section className={styles.closing} aria-label="See Replova in action">
+      <header>
         <Eyebrow>Demo</Eyebrow>
-        <h2 className="split-heading split-inline"><span>See Replova</span>{' '}<span>in action</span></h2>
+        <h2 className={styles.title}><HeadingText accent="in action">See Replova</HeadingText></h2>
         <DemoCta industry={industry} />
       </header>
     </section>

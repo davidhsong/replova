@@ -147,7 +147,7 @@ export default function TermsPage() {
   return (
     <LegalLayout
       page="terms"
-      title="Terms of Service"
+      title="Terms of service"
       kicker="Last updated November 12, 2026"
       sections={sections}
     />
