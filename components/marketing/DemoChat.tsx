@@ -69,7 +69,8 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
       </div>}
       {turns.map(turn => <div className={styles.turn} key={turn.id}>
         <p className={styles.question}>{turn.question}</p>
-        {turn.answer ? <p className={styles.answer}>{turn.answer}</p> : turn.error
+        {turn.answer ? <ul className={styles.answer}>{turn.answer.split(/\r?\n/).filter(point=>point.trim()).map((point,index)=>
+          <li key={index}>{point}</li>)}</ul> : turn.error
           ? <div className={styles.error}>{turn.error} {turn === last && <button type="button" onClick={() => send(turn.question, true)}>Retry</button>}</div>
           : <div className={styles.pending}><span className={styles.dots} aria-hidden="true">
             {Array.from({length:9}, (_, i) => <i key={i} style={{animationDelay: 90 * (i % 3 + Math.abs(Math.floor(i / 3) - 1)) + 'ms'}} />)}

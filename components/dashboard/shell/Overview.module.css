@@ -28,5 +28,5 @@
 .card blockquote { margin:12px 0; padding:8px 12px; background:#f8f9fb; border-left:2px solid #d5dae1; font:inherit; }
 .fullButton { display:block; width:100%; margin-top:20px; padding:8px; border:1px solid #e5e7eb; border-radius:6px; background:#fff; font:inherit; color:inherit; cursor:pointer; }
 @media(max-width:1090px) { .columns { grid-template-columns:1fr; } }
-@media(min-width:900px) { :global([data-preview]) .columns { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); } }
-@media(max-width:600px) { .overview { padding-inline:14px; } .filter { margin-bottom:16px; } }
+:global([data-preview]) .columns { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); }
+@media(max-width:600px) { :global(.app) .overview { padding-inline:14px; } :global(.app) .filter { margin-bottom:16px; } }

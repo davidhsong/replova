@@ -3,9 +3,8 @@
 import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
-import { demoDataset, demoProducts, isDemoProduct, type DemoProduct } from '@/lib/homeDemo'
+import { demoDataset, demoPlacements, demoProducts, isDemoProduct, type DemoProduct } from '@/lib/homeDemo'
 import PlacementReport from '@/components/dashboard/PlacementReport'
-import type { Contribution, Product } from '@/lib/pilot/placements'
 import WorkspaceFrame from '@/components/dashboard/shell/WorkspaceFrame'
 import { FeedbackTrend, MetricTable } from '@/components/dashboard/shell/FeedbackTrend'
 import layout from '@/components/dashboard/shell/Overview.module.css'
@@ -37,12 +36,6 @@ function ProductPicker({ label, value, onSelect }: {
   </label>
 }
 
-const placementSample: Contribution[] = ([
-  ['Dot A','Dot','Front desk',18], ['Tap B','Tap','Front desk',10],
-  ['Tap C','Tap','Entrance',24], ['Dot D','Dot','Lounge',7], ['Dot E','Dot','Lounge',0],
-] as [string,Product,string,number][]).map(([name,product,placement,n]) =>
-  ({name,device:name,product,spot:placement,placement,n,deployed:true}))
-
 const sections = ['Overview', 'Feedback', 'Themes'] as const
 const icons = [IconUsers, IconMessage, IconBook]
 type Section = typeof sections[number]
@@ -51,22 +44,27 @@ function ProductOverview({ product, section, navigate }: {product: DemoProduct; 
   const [rating, setRating] = useState('all')
   const sample = demoDataset[product]
   const rows = sample.observations.filter(row => rating === 'all' || row.rating === Number(rating))
-  const themes = [...new Set(rows.map(row => row.theme))]
+  const comments = rows.filter(row=>row.comment).reverse()
+  const themes = [...new Set(comments.map(row => row.theme))]
+  const monthly = Array.from({length:12},(_,index) => {
+    const month = rows.filter(row=>Number(row.date.slice(5,7))===index+1)
+    return month.length ? month.reduce((sum,row)=>sum+row.rating,0)/month.length : null
+  })
   const average = rows.length ? (rows.reduce((sum, row) => sum + row.rating, 0) / rows.length).toFixed(1) : '—'
   return <div className={layout.overview}>
     <h2 className={layout.title}>{sample.title}</h2>
     <nav className={layout.tabs} aria-label="Demo views">{sections.map(name => <button key={name} aria-current={name === section ? 'page' : undefined} onClick={() => navigate(name)}>{name}</button>)}</nav>
-    {section==='Feedback' && <PlacementReport data={placementSample} branch="Sample Downtown branch" dates="Last 30 days · Fictional data" />}
-    <div className={layout.filter}><span>Sample feedback</span><span>{sample.source}</span>
+    {section==='Feedback' && <PlacementReport data={demoPlacements} branch="Sample Downtown branch" dates="Dec 2–31, 2025 · All devices · Fictional data" />}
+    <div className={layout.filter}><span>Jan–Dec 2025 · Sample feedback</span><span>{sample.source}</span>
       <select aria-label="Filter demo ratings" value={rating} onChange={e => setRating(e.target.value)}>
         <option value="all">All ratings</option>{[5,4,3,2,1].map(n => <option key={n} value={n}>{n} / 5</option>)}
       </select>
     </div>
     {section === 'Overview' ? <div className={layout.columns}>
       <article className={layout.card}><h3>Feedback trend</h3>
-        {rows.length ? <FeedbackTrend ratings={rows.map(row => row.rating)} /> : <p>No responses match this rating.</p>}
+        {rows.length ? <FeedbackTrend monthly={monthly} ratings={rows.map(row => row.rating)} /> : <p>No responses match this rating.</p>}
         <h3>What customers mentioned</h3><p>{sample.description}</p>
-        {rows.slice(0,2).map(row => <blockquote key={row.comment}>{row.comment}</blockquote>)}
+        {comments.slice(0,2).map(row => <blockquote key={row.comment}>{row.comment}</blockquote>)}
         <button className={layout.fullButton} onClick={() => navigate('Feedback')}>View feedback</button>
       </article>
       <div><MetricTable rows={[[ 'Responses',rows.length ],['Average rating', average],['Themes',themes.length],['Five-star ratings',rows.filter(r => r.rating === 5).length]]} />
@@ -74,7 +72,7 @@ function ProductOverview({ product, section, navigate }: {product: DemoProduct; 
       </div>
     </div> : <section className={layout.card}><h3>{section === 'Themes' ? 'Feedback themes' : 'Recent feedback'}</h3>
       {section === 'Themes' ? themes.map(theme => <p key={theme}>{theme} · {rows.filter(r => r.theme === theme).length}</p>) :
-        rows.map(row => <blockquote key={row.comment}><b>{row.rating}/5</b> · {row.comment}</blockquote>)}
+        rows.slice().reverse().map((row,index) => <blockquote key={index}><small>{row.date}</small> <b>{row.rating}/5</b> · {row.comment || 'Rating only'}</blockquote>)}
       {!rows.length && <p>No responses match this rating.</p>}
     </section>}
   </div>
@@ -119,9 +117,9 @@ export function FeedbackDashboard() {
       <button aria-label="Demo profile" aria-expanded={profile} onClick={() => setProfile(!profile)}><b>Demo guest</b><span>Sample workspace</span></button>
     </div>
   </aside>
-  return <div className={`feedback-demo ${styles.preview}`} data-preview="" ref={frame} aria-label="Interactive product demo"
+  return <div className={`feedback-demo ${styles.preview}`} data-preview="" data-enter="waiting" ref={frame} aria-label="Interactive product demo"
     onAnimationEnd={event => {
-      if (event.target instanceof HTMLElement && event.target.dataset.part === 'navigation') event.currentTarget.dataset.enter = 'done'
+      if (event.target === event.currentTarget) event.currentTarget.dataset.enter = 'done'
     }}>
     {signedOut ? <div className={styles.signedOut}><ReplovaLogo height={28}/><h2><HeadingText>Demo session ended</HeadingText></h2>
       <button onClick={() => { select(preferred); setSignedOut(false) }}>Restart demo</button></div> :

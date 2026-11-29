@@ -27,7 +27,8 @@ type Props = {
 }
 
 export default function WorkspaceFrame({ children, sidebar, workspaceName, product, pathname, plan, workspace, identity }: Props) {
-  const compact = useSyncExternalStore(subscribe, () => matchMedia(compactQuery).matches, () => false)
+  const narrowViewport = useSyncExternalStore(subscribe, () => matchMedia(compactQuery).matches, () => false)
+  const compact = Boolean(workspace) && narrowViewport
   const [desktopChat, setDesktopChat] = useState(true)
   const [sheet, setSheet] = useState<'navigation' | 'chat' | null>(null)
   const [collapsed, setCollapsed] = useState(false)

@@ -16,7 +16,7 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     // Hold this request until the browser aborts it with the Stop control.
     if (turn.question === 'Stop this answer') return
     await new Promise(resolve => setTimeout(resolve, delay))
-    await route.fulfill({json: fail ? {error:'Please try again.'} : {answer:'The most frequent theme is pickup. Two respondents mentioned clearer instructions.'}, status:fail ? 503 : 200})
+    await route.fulfill({json: fail ? {error:'Please try again.'} : {answer:'The most frequent theme is pickup.\nTwo respondents mentioned clearer instructions.'}, status:fail ? 503 : 200})
   })
   try {
     await page.goto(site + (signedIn ? '/dashboard' : '/'))
@@ -49,6 +49,7 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     await toggle.click()
     await toggle.click()
     await panel.getByText(/The most frequent theme/).first().waitFor()
+    assert.equal(await panel.getByRole(\u0027listitem\u0027).count(),2)
     assert.equal(calls,1)
     delay = 100
     await input.fill('What should I improve?')
@@ -72,10 +73,11 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     assert.equal(ids[2],ids[3])
     await page.setViewportSize({width:390,height:700})
     await page.emulateMedia({reducedMotion:'reduce'})
-    await toggle.click()
+    if (signedIn) await toggle.click()
     await input.focus()
     // Emulate the reduced visual viewport while the software keyboard is visible.
     await page.setViewportSize({width:390,height:410})
+    if (!signedIn) await root.scrollIntoViewIfNeeded()
     await page.waitForFunction(() => document.querySelector('#ask-replova-panel').getBoundingClientRect().bottom <= 411)
     const box = await send.boundingBox()
     assert.ok(box.y + box.height <= 411 && box.y >= 0)

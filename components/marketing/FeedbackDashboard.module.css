@@ -18,26 +18,22 @@
 .signedOut { place-content:center; height:100%; background:#f3f4f6; border-radius:24px; }
 .settings .picker { max-width:220px; font:inherit; }
 .settings button,.signedOut button { width:fit-content; padding:8px 14px; border-radius:6px; background:#101828; color:white; cursor:pointer; }
-@media(min-width:900px) {
-  .preview { aspect-ratio:1520/860; }
-  .stage { position:absolute; inset:0; }
-  .stage > div { zoom:var(--preview-scale,.737); }
-  .preview::before { content:''; position:absolute; inset:-7px; border:7px solid #fffefa; border-radius:24px; box-shadow:0 2px 12px #10182812; pointer-events:none; }
-  .stage [data-navigation-collapsed=true] .sidebar :is(nav span,.profile span,.brand) { display:none; }
-}
-@media(min-width:900px) and (prefers-reduced-motion:no-preference) {
-  .preview[data-enter=true] [data-part=center] { animation:enter .3s ease-out backwards; }
-  .preview[data-enter=true] [data-part=chart] polyline { stroke-dasharray:1; animation:draw .65s .3s ease-out backwards; }
-  .preview[data-enter=true] [data-part=chart] b { animation:enter .25s 1s backwards; }
-  .preview[data-enter=true] .stage > div { animation:canvas .3s .45s backwards; }
-  .preview[data-enter=true]::before { animation:enter .3s .60s backwards; }
-  .preview[data-enter=true] [data-part=assistant][data-open=true] { animation:enter .3s .90s backwards; }
-  .preview[data-enter=true] [data-part=navigation] { animation:enter .3s 1.50s backwards; }
-  @keyframes enter { from { opacity:0; } to {opacity:1;} }
+.preview { aspect-ratio:1520/860; }
+.stage { position:absolute; inset:0; overflow:clip; }
+.stage > div { transform:scale(var(--preview-scale,0)); transform-origin:top left; }
+.preview::before { content:''; position:absolute; inset:-5px; border:5px solid #fffefa; border-radius:20px; box-shadow:0 2px 12px #10182812; pointer-events:none; }
+.stage [data-navigation-collapsed=true] .sidebar :is(nav span,.profile span,.brand) { display:none; }
+@media(prefers-reduced-motion:no-preference) {
+  .preview[data-enter=waiting] :is([data-part=navigation],[data-part=assistant]) { visibility:hidden; }
+  .preview[data-enter=true]::before { animation:frameIn 1.53s linear backwards; }
+  @keyframes frameIn { 0%,30% {opacity:0} 65%,100% {opacity:1} }
+  .preview[data-enter=true] [data-part=center] { animation:centerIn .5s ease-out backwards; }
+  .preview[data-enter=true] [data-part=chart] polyline { stroke-dasharray:1; animation:draw .8s .12s ease-out backwards; }
+  .preview[data-enter=true] [data-part=navigation] { animation:railIn .46s .55s ease-out backwards; }
+  .preview[data-enter=true] [data-part=assistant][data-open=true] { animation:chatIn .48s 1.05s ease-out backwards; }
+  @keyframes centerIn { from {opacity:.35; transform:translateY(6px)} }
   @keyframes draw { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
-  @keyframes canvas { from {background-color:transparent} to {background-color:#f3f4f6} }
+  @keyframes railIn { from { opacity:0; transform:translateX(-100%); } }
+  @keyframes chatIn { from { opacity:0; transform:translateX(100%); } }
 }
-@media(max-width:899px) {
-  .preview { margin-top:32px; isolation:auto; }
-  .sidebar nav button,.sidebar .profile button { min-height:44px; }
-}
+@media(max-width:899px) { .preview { margin-top:32px; } }

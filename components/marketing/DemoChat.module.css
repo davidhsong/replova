@@ -20,6 +20,8 @@
 .turn { display:grid; gap:12px; padding:12px 0; }
 .turn p { margin:0; white-space:pre-wrap; font:inherit; color:inherit; }
 .question { justify-self:end; max-width:90%; border-radius:12px 12px 3px 12px; background:#f3f4f6; padding:8px 12px; }
+.answer { margin:0; padding-inline-start:1.25em; list-style:disc; }
+.answer li + li { margin-top:.6em; }
 .answer { animation: answerIn 300ms ease-out both; }
 .error { color:#923b30; }
 .error button { text-decoration:underline; font:inherit; cursor:pointer; }
@@ -28,6 +30,7 @@
 .dots i { width:4px; height:4px; border-radius:50%; background:currentColor; opacity:.15; animation:pulse 650ms ease-in-out infinite; }
 @keyframes pulse { 0%,62%,100% {opacity:.15} 18%,42% {opacity:.82} }
 @keyframes answerIn { from {opacity:0;transform:translateY(6px)} to {opacity:1;transform:none} }
+:global([data-preview]) .welcome { padding-top:150px; }
 @media (min-width:900px) { .welcome { padding-top:150px; } }
-@media (max-width:899px) { .composer textarea {font-size:16px} .presets button,.header button {min-height:44px} }
+@media (max-width:899px) { :global(.app) .composer textarea {font-size:16px} :global(.app) :is(.presets,.header) button {min-height:44px} }
 @media (prefers-reduced-motion:reduce) { .dots i,.answer { animation:none; } .dots i {opacity:.65} }
