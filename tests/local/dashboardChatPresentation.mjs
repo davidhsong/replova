@@ -71,8 +71,11 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     await page.emulateMedia({reducedMotion:'reduce'})
     await toggle.click()
     await input.focus()
+    // Emulate the reduced visual viewport while the software keyboard is visible.
+    await page.setViewportSize({width:390,height:410})
+    await page.waitForFunction(() => document.querySelector('#ask-replova-panel').getBoundingClientRect().bottom <= 411)
     const box = await send.boundingBox()
-    assert.ok(box.y + box.height <= 701 && box.y >= 0)
+    assert.ok(box.y + box.height <= 411 && box.y >= 0)
     assert.equal(await panel.evaluate(el=>getComputedStyle(el).transitionDuration),'0s')
     await page.keyboard.press('Escape')
     assert.equal(await toggle.getAttribute('aria-expanded'),'false')
