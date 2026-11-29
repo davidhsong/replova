@@ -36,4 +36,6 @@
   @keyframes railIn { from { opacity:0; transform:translateX(-100%); } }
   @keyframes chatIn { from { opacity:0; transform:translateX(100%); } }
 }
-@media(max-width:899px) { .preview { margin-top:32px; } }
+@media(max-width:899px) {
+  .preview { width:min(100%,calc((100svh - 72px) * 1520 / 860)); margin-top:32px; }
+}

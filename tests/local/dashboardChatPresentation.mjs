@@ -49,7 +49,7 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     await toggle.click()
     await toggle.click()
     await panel.getByText(/The most frequent theme/).first().waitFor()
-    assert.equal(await panel.getByRole(\u0027listitem\u0027).count(),2)
+    assert.equal(await panel.getByRole('listitem').count(),2)
     assert.equal(calls,1)
     delay = 100
     await input.fill('What should I improve?')
