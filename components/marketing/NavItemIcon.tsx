@@ -14,9 +14,18 @@ const paths = {
 }
 
 const productShapes = {
-  dot: <circle cx="12" cy="12" r="10.5" />,
-  tap: <rect x="5" y="2" width="14" height="20" />,
-  ai: <path d="M12 1C13.4 7.5 16.5 10.6 23 12C16.5 13.4 13.4 16.5 12 23C10.6 16.5 7.5 13.4 1 12C7.5 10.6 10.6 7.5 12 1Z" />,
+  dot: <>
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M8 10q1.6 2 0 4 M11 8q3 4 0 8 M14 6q4.6 6 0 12" />
+  </>,
+  tap: <>
+    <path d="m7 2.5 11 1.3-1.6 13.9L5.5 19z M5.5 19l-3 2h17l2-2.5-5.1-.8" />
+    <path d="m9.4 7.8 5.3.5m-5.6 2.8 3.6.3" />
+  </>,
+  ai: <>
+    <path d="M12 4H6a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h1v4l5-4h5a3 3 0 0 0 3-3v-3 M7 10h5m-5 4h8" />
+    <path fill="currentColor" stroke="none" d="M18 1q1 4.5 5.5 5.5Q19 7.5 18 12q-1-4.5-5.5-5.5Q17 5.5 18 1Z" />
+  </>,
 }
 
 export type NavIconName = keyof typeof paths | keyof typeof productShapes | 'guide'
@@ -24,7 +33,8 @@ export type NavIconName = keyof typeof paths | keyof typeof productShapes | 'gui
 export function NavItemIcon({ name, className = 'nav-item-icon' }: { name: NavIconName; className?: string }) {
   if (name === 'guide') return <FeatureIcon id="playbook" />
   if (name === 'dot' || name === 'tap' || name === 'ai') {
-    return <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    return <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {productShapes[name]}
     </svg>
   }
