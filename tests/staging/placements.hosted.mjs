@@ -218,7 +218,7 @@ try {
   assert.equal((await ctx.request.get(stable)).status(), 404)
   await page.goto(origin)
   const preview = page.getByRole('region', { name: 'Replova overview preview' })
-  await preview.getByRole('heading', { name: 'From feedback to action' }).waitFor()
+  await preview.getByRole('heading', { name: 'Overview', exact:true }).waitFor()
   console.log(
     'Verified real public submission, duplicate and receipt, test exclusion, exact 24 IDs, 59-response fixture, 320/390/1440px, keyboard and accessibility tree, device setup/move/rename/revoke, owner isolation, and homepage demo.',
   )

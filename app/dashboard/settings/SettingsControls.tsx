@@ -115,7 +115,7 @@ export default function SettingsControls({ email, workspaceName, locations, inte
           {feedback ? <>
             <div className="simple-setting-row">
               <div><strong>Automatically analyze written feedback</strong>
-                <span>{feedback.name} · {feedback.enabled ? 'On' : 'Off'}. Turning this on processes eligible saved comments and new feedback.</span>
+                <span>{feedback.name} · {feedback.enabled ? 'On' : 'Off'}. Analyze saved and new comments automatically. Ratings without a comment get a rating label.</span>
               </div>
               <Toggle label="Automatically analyze written feedback" on={feedback.enabled} disabled={savingAnalysis}
                 onChange={enabled => startAnalysisUpdate(async () => {

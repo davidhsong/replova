@@ -1,1 +1,1 @@
-export const publicDemoReply = 'Schedule a demo to see how this works.'
+export const publicDemoReply = 'Request a demo'

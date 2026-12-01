@@ -142,7 +142,7 @@ export async function analyzeClaimed(
           lease: null,
           next_attempt: onModelResponse
             ? 'infinity'
-            : new Date(Date.now() + 2 ** row.attempts * 60000).toISOString(),
+            : new Date(Date.now() + 2 ** Math.min(row.attempts, 6) * 60000).toISOString(),
         })
         .eq('id', row.id)
         .eq('lease', row.lease),

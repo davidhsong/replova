@@ -19,6 +19,7 @@ export type Summary = {
 export type FeedbackRow = {
   id: string; location_id: string; placard_id: string; rating: number; comment: string; location: string;
   placement: string | null; device_name: string | null; created_at: string; zone: string;
+  general_theme?: string | null;
   analysis_status: string; reviewed_at: string | null; themes: { name: string; excerpt?: string }[];
 }
 export type FeedbackPage = { total: number; written: number; rows: FeedbackRow[] }

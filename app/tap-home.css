@@ -34,18 +34,29 @@
 .homepage .lp-hero-centered > p > span + span { margin-top:.36rem; }
 .homepage .lp-hero-centered .home-hero-roadmap { margin-top:.65rem; font-size:.9em; color:#565957; }
 .homepage .research-proof-grid { gap:clamp(20px,3vw,44px); }
-.homepage .research-plaque { position:relative; isolation:isolate; border-radius:9px; overflow:hidden; }
-.homepage .research-plaque::after {
+.research-plaque { position:relative; isolation:isolate; border-radius:9px; overflow:hidden; }
+.research-plaque::after {
   content:''; pointer-events:none; position:absolute; inset:0;
   background:linear-gradient(118deg,transparent 27%,#ffffff5e 48%,transparent 70%);
   transform:translateX(-120%); opacity:0; transition:transform .55s ease,opacity .2s ease;
 }
 @media (hover:hover) {
- .homepage .research-plaque { transition:transform .23s cubic-bezier(.22,.72,.3,1),box-shadow .23s ease; }
- .homepage .research-plaque:hover { transform:translateY(-6px) scale(1.012); box-shadow:0 16px 26px #13253636,0 0 0 1px #90a3b3; }
- .homepage .research-plaque:hover::after { opacity:1; transform:translateX(100%); }
+ .research-plaque { transition:transform .23s cubic-bezier(.22,.72,.3,1),box-shadow .23s ease; }
+ .research-plaque:hover { transform:translateY(-6px) scale(1.012); box-shadow:0 16px 26px #13253636,0 0 0 1px #90a3b3; }
+ .research-plaque:hover::after { opacity:1; transform:translateX(100%); }
 }
 @media(prefers-reduced-motion:reduce) {
- .homepage .research-plaque,.homepage .research-plaque::after { transition:none; transform:none; }
- .homepage .research-plaque:hover { transform:none; }
+ .research-plaque,.research-plaque::after { transition:none; transform:none; }
+ .research-plaque:hover { transform:none; }
+}
+.hero-word-slot { display:inline-block; vertical-align:bottom; height:1.17lh; margin-block:-.085lh; overflow:hidden; }
+.hero-word-track { display:grid; }
+.hero-word-track > span { display:block; height:1.17lh; text-align:left; }
+@media(prefers-reduced-motion:no-preference) {
+ .hero-word-track { animation:hero-word-cycle 7.2s cubic-bezier(.25,.7,.3,1) infinite; }
+}
+@keyframes hero-word-cycle {
+ 0%,44% { transform:translateY(0); }
+ 50%,94% { transform:translateY(-33.3333%); }
+ 100% { transform:translateY(-66.6667%); }
 }

@@ -69,7 +69,7 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
 }
 
 export function Legend({ labels, mode }: { labels: string[]; mode?: 'themes' | 'devices' }) {
-  return <div className={styles.legend + (mode === 'devices' ? ' ' + styles.deviceLegend : '')}>{labels.map((label, i) => <span key={label}>
+  return <div className={styles.legend + (mode === 'devices' ? ' ' + styles.deviceLegend : mode === 'themes' ? ' ' + styles.themeLegend : '')}>{labels.map((label, i) => <span key={label}>
     <i style={{ background: (mode === 'devices' ? lineColors : mode === 'themes' ? ['#527e73','#ad7758'] : ratingColors)[i] }} />{label}
   </span>)}</div>
 }

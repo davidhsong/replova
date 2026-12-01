@@ -1,38 +1,19 @@
-import { HeadingText } from '@/components/HeadingText'
-import Image from 'next/image'
-import dot from '@/app/products/replova-dot/replova-dot.png'
-import tap from '@/app/products/replova-tap/replova-tap.png'
-import phoneTap from './phone-tap.webp'
-import { SampleForm, IllustrativeChart } from './VisitWorkflowDemo'
+import { IconArrowUp, IconBook, IconMessage, IconSearch } from '@/components/icons'
 import styles from './VisitWorkflow.module.css'
 
+const steps = [
+  { title:'Collect feedback', text:'A tap on Replova Dot or Tap opens a private form. Capture problems while you still have a chance to fix them.', result:'Catch lost-sale risks earlier', Icon:IconMessage },
+  { title:'Find what repeats', text:'Group feedback by theme and location. See which problems affect the most customers.', result:'Prioritize fixes that matter', Icon:IconSearch },
+  { title:'Fix and measure', text:'Assign the fix in Playbooks and compare feedback before and after the change.', result:'Improve the experience customers return for', Icon:IconBook },
+]
+
 export function VisitWorkflow() {
-  return (
-    <ol className={styles.flow} aria-label="From a customer’s tap to an owner’s insight" role="list">
-      <li className={styles.products}>
-        {[
-          { name: 'Replova Dot', photo: dot, style: styles.dot, alt: 'Round navy contactless sticker' },
-          { name: 'Replova Tap', photo: tap, style: styles.tap, alt: 'Navy contactless placard on a stand' },
-        ].map(({ name, photo, style, alt }) => (
-          <figure key={name}>
-            <Image className={style} src={photo} alt={alt} sizes="154px" />
-            <figcaption>{name}</figcaption>
-          </figure>
-        ))}
-      </li>
-      <li>
-        <figure className={styles.gesture}>
-          <Image src={phoneTap} alt="Customer holding a phone up to the placard’s contactless symbol" />
-          <figcaption>Tap your phone</figcaption>
-        </figure>
-      </li>
-      <li><SampleForm /></li>
-      <li className={styles.analysis}>
-        <small>Replova AI</small>
-        <h3><HeadingText>Feedback themes</HeadingText></h3>
-        <p>Group similar comments to see what customers value and what needs attention.</p>
-      </li>
-      <li><IllustrativeChart /></li>
-    </ol>
-  )
+  return <ol className={styles.flow} aria-label="How Replova helps grow repeat business">
+    {steps.map(({ title,text,result,Icon }) => <li key={title}>
+      <span className={styles.icon}><Icon s={21} /></span>
+      <h3>{title}</h3>
+      <p>{text}</p>
+      <div className={styles.result}><IconArrowUp s={14} />{result}</div>
+    </li>)}
+  </ol>
 }

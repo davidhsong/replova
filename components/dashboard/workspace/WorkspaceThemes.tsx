@@ -1,6 +1,6 @@
 import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import Link from 'next/link'
-import { dashboardUrl, dateLabel, feedbackPage, percent, share, signed, workspaceScope, workspaceSummary } from '@/lib/workspaceFeedback'
+import { dashboardUrl, dateLabel, feedbackPage, percent, share, workspaceScope, workspaceSummary } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
 import { checked } from '@/lib/pilot/access'
 import { Chart } from './Charts'
@@ -41,13 +41,13 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
           <p className={styles.note}>A response can mention more than one theme.</p>
           <section className={styles.section}>
             <h2>Most common concerns</h2><p>Share of all responses, compared with the prior period</p>
-            <table className={styles.table}><thead><tr><th>Theme</th><th>Share</th><th>Change</th></tr></thead>
+            <table className={styles.table}><thead><tr><th>Theme</th><th>This period</th><th>Previous period</th></tr></thead>
               <tbody>{ranked.filter(t => t.concern || t.prior).map(t => <tr key={t.key} className={t.key === selected?.key ? styles.selectedRow : undefined}>
                 <th><DashboardFilterLink href={dashboardUrl(path, scope.query, { theme:t.key, polarity:'concern' })}>{t.name}</DashboardFilterLink></th>
                 <td>{percent(share(t.concern, total))}</td>
-                <td>{prior ? signed(share(t.concern, total) - share(t.prior, prior), 1) + ' pp' : '—'}</td>
+                <td>{prior ? percent(share(t.prior, prior)) : 'No responses'}</td>
               </tr>)}</tbody>
-            </table><p className={styles.note}>pp = percentage points.</p>
+            </table>
           </section>
         </> : <Empty>Analyzed themes will appear as customers leave written feedback.</Empty>}
       </Card>

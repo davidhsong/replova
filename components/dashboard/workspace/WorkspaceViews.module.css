@@ -30,6 +30,9 @@
 .chart figcaption { margin-left:3px; font-size:9px; }
 .chart svg { width:100%; display:block; overflow:visible; }
 .chart text { fill:#465a70; font:9px var(--dashboard-font); }
+.chart .themeLegend { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; padding:4px 4px 1px; margin:0; }
+.themeLegend > span { display:inline-flex; align-items:center; gap:6px; color:#314c62; background:#f2f5f7; border:1px solid #e6edf1; border-radius:6px; padding:4px 8px; font-size:11px; line-height:1.1; }
+.themeLegend > span > i { width:8px; height:8px; border-radius:2px; }
 .chartPlot { position:relative; }
 .chartPoints { position:absolute; inset:0; pointer-events:none; }
 .chartPoints circle { pointer-events:all; cursor:pointer; fill:transparent; stroke:transparent; outline:none; }

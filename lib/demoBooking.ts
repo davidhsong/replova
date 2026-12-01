@@ -6,7 +6,7 @@ const WEEKLY_TIMES: Record<number, readonly string[]> = {
   1: ['7:30am', '8:15am', '9:00am', '9:45am', '10:30am', '11:15am', '12:00pm', '12:45pm', '1:30pm', '2:15pm', '3:15pm', '4:00pm', '4:45pm'],
   2: ['7:30am', '8:15am', '10:00am', '12:00pm', '12:45pm', '3:15pm', '4:00pm', '4:45pm'],
   3: ['7:30am', '8:30am', '9:15am', '10:00am', '10:45am', '11:30am', '12:15pm', '1:00pm', '1:45pm', '3:15pm', '4:00pm', '4:45pm', '5:30pm', '6:15pm'],
-  4: [],
+  4: ['7:30am', '8:15am', '9:00am', '9:45am', '10:30am', '11:15am', '12:00pm', '12:45pm', '1:30pm', '2:15pm', '3:15pm', '4:00pm', '4:45pm'],
   5: ['7:30am', '8:15am', '9:00am', '9:45am', '10:30am', '11:15am', '12:00pm', '12:45pm', '1:30pm', '3:30pm', '4:15pm', '5:00pm', '5:45pm'],
   6: ['9:00am', '9:45am', '10:30am', '11:15am', '12:00pm', '12:45pm', '1:30pm', '2:15pm', '3:00pm', '3:45pm'],
 }
@@ -119,7 +119,7 @@ function businessDay(now: Date) {
 
 function scheduledTimes(day: Date, today: number) {
   const offset = (day.getTime() - today) / DAY_MS
-  return offset >= 0 && offset <= 45 && offset !== 2 ? WEEKLY_TIMES[day.getUTCDay()] : []
+  return offset >= 0 && offset <= 45 ? WEEKLY_TIMES[day.getUTCDay()] : []
 }
 
 function withinBookingWindow(start: number, now: number) {

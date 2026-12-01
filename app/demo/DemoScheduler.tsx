@@ -423,8 +423,14 @@ export default function DemoScheduler({ industry, initialYear, initialMonth, ini
       finally { if (!controller.signal.aborted) setLoading(false) }
     }
     void load()
-    const timer = setTimeout(() => refresh(value => value + 1), 30000)
-    return () => { controller.abort(); clearTimeout(timer) }
+    const reload = () => refresh(value => value + 1)
+    const timer = setTimeout(reload, 30000)
+    window.addEventListener('focus', reload)
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+      window.removeEventListener('focus', reload)
+    }
   }, [revision])
   const days = useMemo(() => {
     const result: DaySlots = {}

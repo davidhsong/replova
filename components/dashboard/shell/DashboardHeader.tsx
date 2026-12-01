@@ -15,6 +15,7 @@ type Props = {
   navigationOpen: boolean
   navigationCollapsed: boolean
   assistantOpen: boolean
+  sideOnly?: boolean
   onNavigationToggle: () => void
   onNavigationCollapseToggle: () => void
   onAssistantToggle: () => void
@@ -74,6 +75,7 @@ export default function DashboardHeader({
   navigationOpen,
   navigationCollapsed,
   assistantOpen,
+  sideOnly,
   onNavigationToggle,
   onNavigationCollapseToggle,
   onAssistantToggle,
@@ -81,7 +83,7 @@ export default function DashboardHeader({
   const trail = pathname ? pageTrail(pathname) : ['Replova ' + product]
 
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-side-only={sideOnly}>
       <div className={styles.headerContext}>
         <button
           type="button"
@@ -93,7 +95,7 @@ export default function DashboardHeader({
         >
           {primary ? <ReplovaLogo height={22} decorative /> : <MenuIcon />}
         </button>
-        <button
+        {!sideOnly && <button
           type="button"
           className={styles.collapseButton}
           aria-label={navigationCollapsed ? 'Expand navigation' : 'Collapse navigation'}
@@ -102,8 +104,8 @@ export default function DashboardHeader({
           onClick={onNavigationCollapseToggle}
         >
           <NavigationRailIcon collapsed={navigationCollapsed} />
-        </button>
-        {primary && <button type="button" className={styles.crumbToggle}
+        </button>}
+        {primary && !sideOnly && <button type="button" className={styles.crumbToggle}
           aria-label={navigationCollapsed ? 'Expand navigation' : 'Collapse navigation'}
           aria-controls="dashboard-navigation" aria-expanded={!navigationCollapsed}
           onClick={onNavigationCollapseToggle}>

@@ -58,10 +58,14 @@ test('late Pacific evening excludes past, closed, and reserved times in every av
   const { demoAvailability } = await import('../lib/demoBooking')
   const now = new Date('2026-11-26T03:59:00Z')
   const [first] = demoAvailability(now, new Set())
-  assert.equal(first.date, '2026-11-28')
-  for (const date of ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']) {
+  assert.equal(first.date, '2026-11-26')
+  for (const date of ['2026-11-24', '2026-11-25']) {
     assert.throws(() => validateDemoSlot(date, '7:30am', now))
   }
+  assert.ok(Array.from({ length:7 }, (_, day) => '2026-' + (day < 5 ? '11-' + (26 + day) : '12-0' + (day - 4)))
+    .every(date => demoAvailability(now, new Set()).some(slot => slot.date === date)))
+  assert.ok(validateDemoSlot('2026-11-27', '7:30am', now))
   assert.equal(validateDemoSlot(first.date, first.time, now).start.getTime(), first.start)
   assert.ok(demoAvailability(now, new Set([first.start])).every(slot => slot.start !== first.start))
+  assert.ok(demoAvailability(now, new Set([first.start])).some(slot => slot.date !== first.date && slot.time === first.time))
 })

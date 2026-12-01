@@ -42,7 +42,11 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   const [collapsed, setCollapsed] = useState(false)
   const chatOpen = compact ? sheet === 'chat' : desktopChat
   const navOpen = compact && sheet === 'navigation'
-  const navHidden = compact ? !navOpen : Boolean(primary && collapsed)
+  const currentPath = activePath ?? pathname ?? ''
+  const sideOnly = currentPath === '/dashboard/billing' || currentPath.startsWith('/dashboard/settings')
+  const navigationCollapsed = collapsed && !sideOnly
+  const navHidden = compact ? !navOpen : Boolean(primary && navigationCollapsed)
+  const showTopTabs = Boolean(primary && navHidden && !sideOnly)
   const liveWorkspace = Boolean(workspace)
   const scroller = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -108,18 +112,20 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
 
   const Content = preview ? 'div' : 'main'
   return <div ref={frame} className={`${preview ? styles.previewShell : 'app'} ${styles.shell}`}
-    data-reference-dashboard={primary || undefined} data-assistant-open={chatOpen} data-navigation-collapsed={collapsed}>
+    data-reference-dashboard={primary || undefined} data-assistant-open={chatOpen} data-navigation-collapsed={navigationCollapsed}>
     <div id="dashboard-navigation" data-part="navigation" className={`${styles.navigationSlot} ${navOpen ? styles.navigationOpen : ''}`}
       inert={filterPending || navHidden} aria-hidden={navHidden}
       onClick={event => { if ((event.target as Element).closest('a,[data-close-navigation]') && compact) setSheet(null) }}
       onChange={() => { if (compact) setSheet(null) }}>{sidebar}</div>
     <section ref={scroller} data-part="center" className={styles.workspace} inert={filterPending} aria-busy={filterPending || undefined}>
-      <DashboardHeader workspaceName={primary ? breadcrumbLocation ?? workspaceName : workspaceName} pathname={activePath ?? pathname} primary={primary} product={product} plan={plan}
-        trigger={trigger} navTrigger={navTrigger} navigationOpen={navOpen} navigationCollapsed={collapsed} assistantOpen={chatOpen}
+      <DashboardHeader workspaceName={primary ? breadcrumbLocation ?? workspaceName : workspaceName} pathname={currentPath || undefined} primary={primary} product={product} plan={plan}
+        trigger={trigger} navTrigger={navTrigger} navigationOpen={navOpen} navigationCollapsed={navigationCollapsed} assistantOpen={chatOpen} sideOnly={sideOnly}
         onNavigationToggle={() => setSheet(navOpen ? null : 'navigation')}
         onNavigationCollapseToggle={() => setCollapsed(!collapsed)} onAssistantToggle={toggleChat} />
-      {primary && (activePath ?? pathname) !== '/dashboard/billing' && <DashboardNavigation variant="top" />}
-      {primary && activePath && activePath !== pathname && !filterPending && <div className={styles.navigationPending} data-billing={(activePath ?? pathname) === '/dashboard/billing' || undefined}>
+      {primary && <div className={styles.topTabs} data-open={showTopTabs} inert={!showTopTabs} aria-hidden={!showTopTabs}>
+        <div><DashboardNavigation variant="top" /></div>
+      </div>}
+      {primary && activePath && activePath !== pathname && !filterPending && <div className={styles.navigationPending} data-tabs={showTopTabs} data-side-only={sideOnly}>
         <ReplovaLoading label={`Loading ${dashboardPageLabel(activePath)}`} delay={200} />
       </div>}
       <Content className={`${preview ? '' : 'main'} ${styles.contentFrame}`} id={preview ? 'demo-work' : 'main-content'}>{primary ? <PanelTransition pathname={pathname!}><FilterMenus>{children}</FilterMenus></PanelTransition> : children}</Content>

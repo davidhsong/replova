@@ -37,3 +37,37 @@ test('theme metric distinguishes paused, pending, unavailable and analyzed comme
   assert.equal(reportedThemes(0,{clear:2},true,false),0)
   assert.equal(reportedThemes(2,{unavailable:2},false,false),2)
 })
+
+test('enabled analysis covers historical comments, generic written feedback and ratings without adding false concerns', async () => {
+  const db = await createDatabase(48)
+  const fixture = await readFile('tests/sql/feedbackFlowDemo.sql', 'utf8')
+  const location = '7170de00-69ce-4280-854c-ba19c7325401'
+  try {
+    await db.exec(fixture)
+    const { rows:[{ id:placard }] } = await db.query<{ id: string }>('select id from tap_placards where location_id=$1 limit 1',[location])
+    const add = async (comment: string, rating: number, status: string) => (await db.query<{ id: string }>(
+      `insert into tap_feedback(id,location_id,placard_id,rating,comment,is_test,analysis_status,created_at,next_attempt,attempts)
+        values(gen_random_uuid(),$1,$2,$3,$4,false,$5,'2025-01-01','2025-01-02',7) returning id`,
+      [location,placard,rating,comment,status])).rows[0].id
+    const historical = await add('A historical note',4,'failed')
+    const written = await add('Thank you',4,'ready')
+    const rating = await add('',5,'ready')
+    await applyMigration(db,'049_feedback_analysis_coverage.sql')
+    const theme = async (id:string) => (await db.query<{ general_theme: string | null }>('select general_theme from tap_feedback where id=$1',[id])).rows[0].general_theme
+    assert.equal(await theme(written),'General feedback')
+    assert.equal(await theme(rating),'Positive rating')
+    await db.exec('set role service_role')
+    const job = (await db.query<{ id: string; lease: string }>('select id,lease from tap_claim_scoped_analysis()')).rows[0]
+    assert.equal(job.id,historical)
+    assert.equal((await db.query<{ ok: boolean }>('select tap_analysis_can_start($1,$2) as ok',[job.id,job.lease])).rows[0].ok,true)
+    await db.query('update tap_analysis_locations set enabled=false where location_id=$1',[location])
+    const paused = await add('',2,'ready')
+    assert.equal(await theme(paused),null)
+    await db.query('update tap_analysis_locations set enabled=true where location_id=$1',[location])
+    assert.equal(await theme(paused),'Low rating')
+    const result = await db.query<{ result: { rows: { general_theme: string; themes: unknown[] }[] } }>(
+      'select dashboard_feedback(array[$1]::uuid[],null,current_date,p_entry=>$2) result',[location,paused])
+    assert.equal(result.rows[0].result.rows[0].general_theme,'Low rating')
+    assert.deepEqual(result.rows[0].result.rows[0].themes,[])
+  } finally { await db.close() }
+})

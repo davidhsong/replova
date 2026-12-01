@@ -416,6 +416,11 @@ net.Socket.prototype.connect=function(...args){
     } catch {}
     await delay(500)
   }
+  if (demoAudit) {
+    await checkDemoBooking(origin)
+    await checkPublicNavigation(origin)
+    if (!phoneAndAi) return
+  }
   if (phoneAndAi) await (await import('./phoneAndAI.mjs')).checkPhoneAndAI({origin,session,secondSession,client})
   else if (publicAuth) await (await import('./authAndPreview.mjs')).checkAuthAndPreview({origin,session})
   else if (polish) await (await import('./dashboardPolish.mjs')).checkDashboardPolish({origin,session,secondSession,client})
@@ -431,10 +436,6 @@ net.Socket.prototype.connect=function(...args){
     }
   }
   else if (usageRun) await verifyUsage({ origin, session, client, modelCalls, cron })
-  else if (demoAudit) {
-    await checkDemoBooking(origin)
-    await checkPublicNavigation(origin)
-  }
   else if (flowRun) await rehearseFlow({origin,session,client,scopedCalls,blockedFile})
   else if (evidenceRun) await evidenceRehearsal({origin,cron,client,session,secondSession,newClient:()=>pg.getPgClient(),scopedCalls,blockedFile})
   else if (process.argv.includes('--scoped-analysis')) await scopedAnalysis({ origin, cron, client, session, scopedCalls })

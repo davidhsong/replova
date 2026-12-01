@@ -33,12 +33,18 @@ export async function checkDemoBooking(origin) {
   await new Promise((resolve, reject) => smtp.once('error', reject).listen(3688, '127.0.0.1', resolve))
   const browser = await chromium.launch()
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: 'America/Los_Angeles', reducedMotion: 'reduce' })
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: 'America/Los_Angeles' })
     await page.goto(origin + '/industries/hotels-short-stays')
     await page.getByRole('region', { name: 'See Replova in action' }).getByRole('link', { name: 'Request a demo' }).click()
     await page.waitForURL('**/demo?industry=hotels-short-stays')
     const api = origin + '/api/demo/book'
     const slots = (await (await fetch(api)).json()).slots
+    assert.equal(new Set(slots.map(slot=>new Date(slot.date+'T12:00Z').getUTCDay())).size,7)
+    const timeZone = page.getByLabel('Time zone')
+    await timeZone.click()
+    await page.waitForFunction(()=>document.querySelector('select[aria-label="Time zone"]').matches(':open'))
+    assert.match(await timeZone.evaluate(el=>getComputedStyle(el,'::picker(select)').transitionProperty),/overlay/)
+    await page.keyboard.press('Escape')
     const slot = slots[0]
     for (const [view, selector] of [['Month view','[class*=timeButtons] button'],['Weekly grid view','[class*=hourRow] button'],['Weekly column view','[class*=weekColumns] button']]) {
       await page.getByRole('button',{name:view, exact:true}).click()

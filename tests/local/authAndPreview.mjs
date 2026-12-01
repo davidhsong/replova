@@ -73,16 +73,19 @@ export async function checkAuthAndPreview({ origin: fixtureOrigin, session }) {
       await guest.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
       const demo = guest.getByRole('region',{name:'Replova overview preview'})
       await demo.scrollIntoViewIfNeeded()
-      await demo.getByRole('heading',{name:'From feedback to action'}).waitFor()
-      assert.equal(await demo.getByRole('navigation').count(),0)
-      assert.equal(await demo.getByRole('textbox').count(),0)
+      await demo.getByRole('heading',{name:'Overview',exact:true}).waitFor()
+      assert.equal(await demo.getByRole('navigation').getByRole('link').count(),0)
+      assert.equal(await demo.getByRole('textbox').count(),1)
     }
     const phone = await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium'})
     const mobile = await phone.newPage()
     for (const path of ['/','/products/replova-ai']) {
       await mobile.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
-      assert.equal(await mobile.getByRole('region',{name:'Replova overview preview'}).isVisible(),false)
+      const demo=mobile.getByRole('region',{name:'Replova overview preview'})
+      await demo.scrollIntoViewIfNeeded()
+      assert.equal(await demo.isVisible(),true)
+      assert.ok(await demo.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1))
     }
-    console.log('PASS no sign-in form frame for saved sessions and both email-link paths, anonymous entry, device guide, Billing navigation, and desktop overview and hidden mobile demo')
+    console.log('PASS no sign-in form frame for saved sessions and both email-link paths, anonymous entry, device guide, Billing navigation, and scaled public dashboard demo')
   } finally { await browser.close() }
 }

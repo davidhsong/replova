@@ -9,7 +9,7 @@ export async function checkPublicNavigation(origin) {
     await page.goto(origin)
     const faq = page.getByRole('heading', { name: 'A few things worth knowing', exact: true })
     assert.equal(await faq.evaluate(h => Math.round(h.offsetHeight / parseFloat(getComputedStyle(h).lineHeight))), 1)
-    assert.equal(await page.getByRole('heading', { name: 'Replova workflow', exact: true }).count(), 1)
+    assert.equal(await page.getByRole('heading', { name: 'Turn feedback into repeat business', exact: true }).count(), 1)
     const labels = ['Tea brands', 'Hotels', 'Multifamily', 'Restaurants', 'Retail', 'Fitness', 'Auto service']
     const productNames = ['Replova Dot', 'Replova Tap', 'Replova AI']
     const products = page.getByRole('button', { name: 'Products', exact: true })

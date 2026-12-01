@@ -90,7 +90,8 @@ function VisitStory() {
     <section id="platform" className="lp-container story-section">
       <div className="section-intro" id="sample-feedback">
         <Eyebrow>How Replova works</Eyebrow>
-        <h2 className="split-heading"><HeadingText display accent="workflow">Replova</HeadingText></h2>
+        <h2 className="split-heading"><HeadingText display accent="into repeat business">Turn feedback</HeadingText></h2>
+        <p>Spot the friction that costs you sales, fix it sooner, and give customers a reason to come back.</p>
       </div>
       <VisitWorkflow />
     </section>
@@ -110,7 +111,12 @@ export default function Home() {
       <main id="main-content" className="homepage">
         <PageHero
           label="Private feedback for local businesses"
-          title={<HeadingText display accent="your next advantage">Turn every feedback into</HeadingText>}
+          title={<span className="heading-text heading-long">
+            Turn every <span className="sr-only">feedback submission or review</span>
+            <span className="hero-word-slot" aria-hidden="true"><span className="hero-word-track">
+              <span>feedback</span><span>review</span><span>feedback</span>
+            </span></span>{' '}into <span className="heading-accent">your next advantage</span>
+          </span>}
           lead={<>
             <span>Collect private, location-specific feedback with the <Link href="/products/replova-dot">Dot sticker</Link> or <Link href="/products/replova-tap">Tap placard</Link>.</span>
             <span>Find recurring issues and track fixes in Playbooks.</span>

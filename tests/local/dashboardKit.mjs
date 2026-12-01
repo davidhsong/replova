@@ -44,20 +44,27 @@ export async function checkDashboardKit({ origin, session, client }) {
       await page.goto(origin+paths[0]+scope,{waitUntil:'domcontentloaded',timeout:90000})
       const top = page.getByRole('navigation',{name:'Dashboard tabs'})
       const side = page.getByRole('navigation',{name:'Workspace navigation'})
+      async function selectBar(useSide) {
+        if (width===1440 && useSide !== await side.isVisible()) {
+          await page.getByRole('button',{name:useSide ? 'Expand navigation' : 'Collapse navigation'}).click()
+        }
+        return useSide ? side : top
+      }
       if (chatOnly) {
+        await selectBar(false)
         await checkChatAndNavigation({origin,page,top})
         break
       }
       for(const [i,label] of labels.entries()){
-        const bar = width===1440 && i % 2 === 1 ? side : top
+        const bar = await selectBar(width===1440 && i % 2 === 1)
         await bar.getByRole('link',{name:label,exact:true}).click()
         await page.waitForURL(url=>url.pathname===paths[i])
         await page.getByRole('heading',{level:1,name:label,exact:true}).waitFor({state:'attached'})
-        assert.equal(await top.getByRole('link',{name:label,exact:true}).getAttribute('aria-current'),'page')
-        if(width===1440) assert.equal(await side.getByRole('link',{name:label,exact:true}).getAttribute('aria-current'),'page')
+        assert.equal(await bar.getByRole('link',{name:label,exact:true}).getAttribute('aria-current'),'page')
         await page.evaluate(()=>document.fonts.ready)
         await page.screenshot({path:output+'/'+width+'-'+i+'.png',caret:'initial'})
       }
+      await selectBar(false)
       await top.getByRole('link',{name:'Themes',exact:true}).focus()
       await page.keyboard.press('Enter')
       await page.waitForURL(url=>url.pathname===paths[2])

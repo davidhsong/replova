@@ -66,10 +66,10 @@ const icons = [
   'M4 10a3 3 0 0 1 0 4m4-7a7 7 0 0 1 0 10m4-13a11 11 0 0 1 0 16m4-19a15 15 0 0 1 0 22',
 ]
 
-export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
+export function DashboardNavigation({ variant, overviewOnly = false }: { variant: 'side' | 'top'; overviewOnly?: boolean }) {
   const router = useRouter()
   const { active, scope, navigate, preview } = useContext(WorkspaceNavigation)
-  const index = primaryPages.findIndex(([path]) => path === active || path !== '/dashboard' && active.startsWith(path + '/'))
+  const index = overviewOnly ? 0 : primaryPages.findIndex(([path]) => path === active || path !== '/dashboard' && active.startsWith(path + '/'))
   const offsets = [0, 82.53, 176.68, 248.78, 333.4]
   const sizes = [61.7, 79.7, 57.1, 68.5, 76.8]
   const style = {
@@ -81,7 +81,10 @@ export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
   } as React.CSSProperties
   return <nav className={variant === 'side' ? styles.side : styles.top} aria-label={variant === 'side' ? 'Workspace navigation' : 'Dashboard tabs'} style={style}>
     <span aria-hidden="true" className={styles.indicator} data-active={index >= 0} />
-    {primaryPages.map(([path, label], i) => <Link key={path} href={preview ? previewHref(path) : path + scope}
+    {primaryPages.map(([path, label], i) => overviewOnly ? <span key={path} className={styles.sampleItem}
+      aria-current={i === index ? 'page' : undefined} aria-disabled={i !== index || undefined}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[i]} /></svg>{label}
+    </span> : <Link key={path} href={preview ? previewHref(path) : path + scope}
       aria-current={i === index ? 'page' : undefined}
       onMouseEnter={() => { if (!preview && i !== index) router.prefetch(path + scope) }}
       onFocus={() => { if (i !== index) router.prefetch(path + scope) }}

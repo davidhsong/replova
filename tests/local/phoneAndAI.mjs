@@ -18,6 +18,14 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     await desktop.addCookies([...signedIn(session,origin),{name:'active_restaurant_id',value:locations[0].id,url:origin}])
     const pc = await desktop.newPage()
     await pc.goto(origin+'/dashboard/devices',{waitUntil:'networkidle',timeout:60000})
+    const tabs = pc.getByRole('navigation',{name:'Dashboard tabs'})
+    assert.equal(await tabs.count(),0)
+    await pc.getByRole('button',{name:'Collapse navigation'}).click()
+    await tabs.waitFor()
+    assert.equal(await pc.getByRole('navigation',{name:'Workspace navigation'}).count(),0)
+    assert.match(await tabs.evaluate(el=>getComputedStyle(el.parentElement.parentElement).transitionProperty),/opacity/)
+    await pc.getByRole('button',{name:'Expand navigation'}).click()
+    await tabs.waitFor({state:'hidden'})
     await pc.getByRole('button',{name:'Add device'}).click()
     const dialog = pc.getByRole('dialog')
     const steps = dialog.getByRole('button',{name:'See all setup steps'})
@@ -98,6 +106,7 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     await ownerPage.getByRole('tooltip').getByText('North branch').waitFor()
 
     await pc.goto(origin+'/dashboard/settings')
+    assert.equal(await tabs.count(),0)
     const passwordToggle=pc.getByText('Change password',{exact:true})
     await passwordToggle.click()
     assert.match(await passwordToggle.evaluate(el=>getComputedStyle(el.parentElement,'::details-content').transitionProperty),/block-size/)
@@ -156,23 +165,25 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
       headers:{Origin:publicOrigin},data:{product:'Dot',question:'Write an unrelated limerick',turnId:randomUUID()},
     })
     assert.equal(demoReply.status(),200)
-    assert.deepEqual(await demoReply.json(),{answer:'Schedule a demo to see how this works.',followUps:[]})
+    assert.deepEqual(await demoReply.json(),{answer:'Request a demo',followUps:[]})
 
     for(const path of ['/','/products/replova-ai']){
       await pc.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
       const preview=pc.getByRole('region',{name:'Replova overview preview'})
-      await preview.getByRole('heading',{name:'From feedback to action'}).waitFor()
-      assert.equal(await preview.getByRole('navigation').count(),0)
-      assert.equal(await preview.getByRole('textbox').count(),0)
-      await preview.getByText('Ask Replova AI',{exact:true}).click()
+      await preview.getByRole('heading',{name:'Overview',exact:true}).waitFor()
+      assert.equal(await preview.getByRole('navigation').getByRole('link').count(),0)
       for(const question of ['What are my top customer concerns?','What is the capital of France?']){
         await preview.getByRole('textbox',{name:'Ask a sample question'}).fill(question)
         await preview.getByRole('button',{name:'Send'}).click()
-        assert.equal(await preview.getByRole('link',{name:'Schedule a demo to see how this works.'}).getAttribute('href'),'/demo')
+        assert.equal(await preview.getByRole('link',{name:'Request a demo'}).getAttribute('href'),'/demo')
       }
       await mobile.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
-      assert.equal(await mobile.getByRole('region',{name:'Replova overview preview'}).isVisible(),false)
+      const phoneDemo=mobile.getByRole('region',{name:'Replova overview preview'})
+      await phoneDemo.scrollIntoViewIfNeeded()
+      assert.equal(await phoneDemo.isVisible(),true)
+      assert.ok(await phoneDemo.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1))
+      assert.ok(await phoneDemo.getByRole('textbox',{name:'Ask a sample question'}).isVisible())
     }
-    console.log('PASS scoped QR setup, animated menus, graph hover and tap, Playbook step save, Settings and password confirmation, business-only AI streaming, and fixed public demo replies')
+    console.log('PASS scoped QR setup, animated menus and exclusive navigation, graph hover and tap, Playbook step save, Settings, business-only AI streaming, and scaled Overview demos')
   } finally { await browser.close() }
 }
