@@ -101,8 +101,10 @@ export async function checkDemoBooking(origin) {
     }
     await page.getByRole('button', { name: 'Weekly column view' }).click()
     assert.match(await page.locator('[class*=weekRange] strong').innerText(), /Nov.*Dec/)
+    assert.match(await page.locator('[class*=miniCalendarHead] strong').innerText(), /November 2026/)
     await page.getByRole('button', { name: 'Next week' }).click()
     assert.match(await page.locator('[class*=weekRange] strong').innerText(), /Dec.*2026.*Jan.*2027/)
+    assert.match(await page.locator('[class*=miniCalendarHead] strong').innerText(), /December 2026/)
     await page.getByLabel('Time zone').selectOption('America/New_York')
     await page.getByRole('button', { name: '10:30am', exact: true }).click()
     assert.match(await page.locator('[class*=bookingSummary] strong').innerText(), /10:30/)

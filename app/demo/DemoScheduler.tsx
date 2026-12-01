@@ -174,23 +174,22 @@ function EventDetails() {
   )
 }
 
-function MiniCalendar({ selectedDate, onSelect }: { selectedDate: Date; onSelect: (date: Date) => void }) {
-  const [month, setMonth] = useState({ year: selectedDate.getFullYear(), month: selectedDate.getMonth() })
+function MiniCalendar({ selectedDate, visibleMonth, onMonthChange, onSelect }: {
+  selectedDate: Date
+  visibleMonth: { year: number; month: number }
+  onMonthChange: (amount: number) => void
+  onSelect: (date: Date) => void
+}) {
   const { days } = useContext(CalendarContext)
-  const calendar = useMemo(() => getMiniCalendar(month.year, month.month), [month.year, month.month])
-
-  function changeMonth(amount: number) {
-    const next = new Date(month.year, month.month + amount, 1)
-    setMonth({ year: next.getFullYear(), month: next.getMonth() })
-  }
+  const calendar = getMiniCalendar(visibleMonth.year, visibleMonth.month)
 
   return (
     <div className={styles.miniCalendar}>
       <div className={styles.miniCalendarHead}>
-        <strong>{MONTHS[month.month]} <span>{month.year}</span></strong>
+        <strong>{MONTHS[visibleMonth.month]} <span>{visibleMonth.year}</span></strong>
         <div>
-          <button type="button" aria-label="Previous month" onClick={() => changeMonth(-1)}><ChevronIcon direction="left" /></button>
-          <button type="button" aria-label="Next month" onClick={() => changeMonth(1)}><ChevronIcon direction="right" /></button>
+          <button type="button" aria-label="Previous month" onClick={() => onMonthChange(-1)}><ChevronIcon direction="left" /></button>
+          <button type="button" aria-label="Next month" onClick={() => onMonthChange(1)}><ChevronIcon direction="right" /></button>
         </div>
       </div>
       <div className={styles.miniWeekdays}>{WEEKDAYS.map(day => <span key={day}>{day}</span>)}</div>
@@ -209,15 +208,6 @@ function MiniCalendar({ selectedDate, onSelect }: { selectedDate: Date; onSelect
         ) : <span key={`blank-${index}`} />)}
       </div>
     </div>
-  )
-}
-
-function SchedulerSidebar({ selectedDate, onSelect }: { selectedDate: Date; onSelect: (date: Date) => void }) {
-  return (
-    <aside className={styles.sidebar}>
-      <EventDetails />
-      <MiniCalendar selectedDate={selectedDate} onSelect={onSelect} />
-    </aside>
   )
 }
 
@@ -573,7 +563,10 @@ export default function DemoScheduler({ industry, initialYear, initialMonth, ini
         </div>
       ) : (
         <div className={styles.weekLayout}>
-          <SchedulerSidebar selectedDate={selectedDate} onSelect={selectDate} />
+          <aside className={styles.sidebar}>
+            <EventDetails />
+            <MiniCalendar selectedDate={selectedDate} visibleMonth={visibleMonth} onMonthChange={changeMonth} onSelect={selectDate} />
+          </aside>
           <section className={styles.weekMain} aria-label="Weekly demo availability">
             <WeekToolbar selectedDate={selectedDate} view={calendarView} clock={clock} onShift={shiftWeek} onViewChange={setCalendarView} onClockChange={setClock} />
             {calendarView === 'week-grid'

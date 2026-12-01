@@ -62,7 +62,7 @@ export function OverviewView({ scope, summary, example, preview }: {
                 {(!countChanged || conflictingCounts) && <p>Mentions {countChanged ? rising ? 'fell' : 'rose' : 'stayed the same'}. You received {total < previous ? 'fewer' : 'more'} responses overall.</p>}
                 <p>{rising ? 'Read the comments for a recurring problem and pick one fix to try.'
                   : 'Keep monitoring this concern and check whether any recent changes may have helped.'}</p>
-                <EvidenceLink scope={scope} query={{ theme: topic.key, polarity: 'concern', ...(!topic.concern && {
+                <EvidenceLink scope={scope} query={{ theme: topic.key, polarity: 'concern', range: 'custom', ...(!topic.concern && {
                   start: shiftDay(scope.start, -scope.days), end: shiftDay(scope.start, -1),
                 }) }}>{topic.concern ? 'Read related feedback' : 'Read feedback from the previous period'}</EvidenceLink>
               </li>

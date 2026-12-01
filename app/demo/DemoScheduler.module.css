@@ -301,6 +301,7 @@
 
 .sidebar .eventDetails { padding: 0 4px; }
 .sidebar .eventDetails h1 { font-size: clamp(24px, 2.2vw, 32px); }
+.sidebar .eventDetails h1 :global(.heading-text) { font-size:inherit; line-height:inherit; }
 .miniCalendar { margin-top: 24px; }
 .miniCalendarHead { min-height: 34px; }
 .miniWeekdays { margin-top: 15px; }
@@ -716,6 +717,7 @@
   .monthDays button { height: 46px; }
   .monthTimes .timeButtons { grid-template-columns: 1fr 1fr; }
   .sidebar { padding: 20px 14px; display: block; }
+  .sidebar .eventDetails p { margin-block:9px; }
   .miniCalendar { margin-top: 20px; }
   .weekToolbar {
     height: auto;

@@ -28,3 +28,4 @@
 .note { padding-top:10px; }
 .remove { color:#8b4235; background:#fff; border:1px solid #dcbfb9; border-radius:5px; min-height:38px; padding:7px 10px; }
 @media(max-width:1120px) { .columns { grid-template-columns:1fr; } }
+@media(max-width:560px) { .filters input[type=search] { flex-basis:100%; } }
