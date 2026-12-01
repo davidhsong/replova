@@ -39,11 +39,38 @@ export const workspaceAnswerSchema = {
   additionalProperties: false,
 }
 export const workspaceAnswerFormat = [
-  'Write scope as the first field, then answer, then followUps. Lead with the direct finding and use at most 1,000 characters.',
-  'For analysis or advice, use short standalone **bold headings**, followed by bullets. Put each finding on its own bullet. Add a supporting detail or example only when it helps, indented by two spaces under its parent bullet. Separate the findings and the next steps when both are relevant. Avoid long paragraphs. For a simple fact or clarification, answer in one or two sentences.',
+  'Write scope as the first field, then answer, then followUps. Lead with the direct finding. Keep the answer concise and use at most 1,800 characters when the question calls for detail.',
+  'Use short, standalone **bold headings** followed by Markdown bullets for every business answer, including facts and lists. Start with a heading that names the answer. Give each finding or list item its own "- " bullet. Put explanations, examples and supporting numbers on separate sub-bullets indented by two spaces beneath the relevant item. Bold the most important terms and numbers within bullets. Separate findings, evidence and next steps when useful. Avoid paragraphs, inline rosters, redundant headings and repeated details. For team answers list each person on a separate line beneath their job-title heading, in the supplied hierarchy order.',
   'Ground claims, numbers and dates in the data. Use only the supplied links.',
   'Separately provide two or three short follow-up questions in followUps. Write them in the user?s voice. Each should be a specific, distinct next question that builds on the current request and answer, such as checking supporting feedback, comparing a meaningful segment, deciding what to do next, or measuring the outcome. Make the questions self-contained and answerable with workspace feedback or practical advice. Do not repeat the original question or promise unavailable data.',
 ].join(' ')
+
+export function formatWorkspaceAnswer(answer:string, streaming=false, fallbackHeading='Answer') {
+  const formatted:string[]=[]
+  let hasHeading=false
+  let hasBullet=false
+  for (const line of answer.split(/\r?\n/)) {
+    const text=line.trim()
+    if (!text) continue
+    const heading=/^\*\*((?:\\.|[^*\n])+)\*\*:?$/.exec(text) ?? /^#{1,6}\s+(.+)$/.exec(text)
+    if (heading) {
+      const title=heading[1].replace(/:$/,'')
+      formatted.push('**'+title+'**')
+      hasHeading=true
+      hasBullet=false
+      continue
+    }
+    if (/^(?:#{1,6}|[-+*]|\d+[.)])$/.test(text) || (streaming && /^\*\*[^*]*(?:\*)?$/.test(text))) continue
+    if (!hasHeading) {
+      formatted.push('**'+fallbackHeading+'**')
+      hasHeading=true
+    }
+    const bullet=/^(\s*)(?:[-*+]|\d+[.)]|•)\s+(\S.*)$/.exec(line)
+    formatted.push((hasBullet && bullet && bullet[1].length>0 ? '  ' : '')+'- '+(bullet?.[2] ?? text))
+    hasBullet=true
+  }
+  return formatted.join('\n')
+}
 
 export function chatFollowUps(value: unknown, question = ''): string[] {
   if (!Array.isArray(value)) return []

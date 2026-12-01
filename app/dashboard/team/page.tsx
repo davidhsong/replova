@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { workspaceScope, dashboardUrl } from '@/lib/workspaceFeedback'
-import { employeeFeedbackUrl, employeeReviews, teamDirectory, teamOptions, teamStats } from '@/lib/workspaceTeam'
+import { employeeFeedbackUrl, employeeReviews, teamDirectory, teamHierarchySettings, teamOptions, teamStats } from '@/lib/workspaceTeam'
+import { membersByAuthority, orderTitleOptions } from '@/lib/teamHierarchy'
 import { Card, Empty, Select, ViewFilters, styles as workspace } from '@/components/dashboard/workspace/ViewParts'
 import type { Query } from '@/lib/pilot/feedback'
 import { TeamEditor } from './TeamEditor'
@@ -10,7 +11,10 @@ import styles from './Team.module.css'
 export default async function TeamPage({searchParams}: {searchParams:Promise<Query>}) {
   const query=await searchParams
   const scope=await workspaceScope({...query,location:'all'})
-  const [members,counts,options]=await Promise.all([teamDirectory(scope,true),teamStats(scope),teamOptions(scope)])
+  const [people,counts,catalog,hierarchy]=await Promise.all([teamDirectory(scope,true),teamStats(scope),teamOptions(scope),teamHierarchySettings(scope)])
+  const titles=orderTitleOptions(catalog.filter(option=>option.kind==='title'),hierarchy.manual)
+  const options=[...catalog.filter(option=>option.kind==='department'),...titles]
+  const members=membersByAuthority(people,titles)
   const usage=new Map<string,number>()
   for (const member of members) for (const [kind,name] of [['department',member.department],['title',member.job_title]]) {
     const key=kind+':'+name.trim().toLowerCase()
@@ -34,7 +38,7 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
     <div className={styles.columns}>
       <Card title="Employee directory" loading="team-directory" description={members.length ? filtered.length+' of '+members.length+' team members' : 'Add someone to start tracking customer mentions.'}
         controls={<TeamEditor options={options} />}>
-        <div className={styles.directoryActions}><TeamOptions options={options}
+        <div className={styles.directoryActions}><TeamOptions options={options} hierarchy={hierarchy}
           usage={Object.fromEntries(options.map(option=>[option.id,usage.get(option.kind+':'+option.name.toLowerCase()) ?? 0]))} /></div>
         <ViewFilters path="/dashboard/team" scope={scope} card="team-directory">
           {active && <input type="hidden" name="member" value={active.id} />}

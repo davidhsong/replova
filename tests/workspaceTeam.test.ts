@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { applyMigration, createDatabase } from './helpers/pilotDatabase'
 import { devicePublicPath } from '../lib/deviceSetupModel'
+import { isWorkspaceRosterRequest, membersByAuthority, orderTitleOptions, workspaceRosterMarkdown } from '../lib/teamHierarchy'
 
 test('named device URLs retain the stable ID', () => {
   assert.equal(devicePublicPath('stable-id','Café Counter'),'/cafe-counter/t/stable-id')
@@ -101,5 +102,55 @@ test('workspace owners are provisioned once and employee contacts stay workspace
     await db.exec('set role authenticated')
     assert.equal((await db.query('select contact_email from playbook_people')).rows.length,0)
     await assert.rejects(db.query("select save_team_member_contacts($1,null,null,'Unauthorized','Business owner','General Operations','',false,false,'','','')",[workspace.id]),/permission denied/)
+  } finally {await db.close()}
+})
+
+test('team and roster apply authority order and preserve complete surname lists',()=>{
+  const catalog=['Barista','Manager','Supervisor'].map(name=>({name,authority_rank:null}))
+  const titles=orderTitleOptions(catalog,false)
+  assert.deepEqual(titles.map(title=>title.name),['Manager','Supervisor','Barista'])
+  const data=[
+    {id:'1',display_name:'Alondra',job_title:'Barista',is_workspace_owner:false},
+    {id:'2',display_name:'David Song',job_title:'Barista',is_workspace_owner:true},
+    {id:'3',display_name:'Carl',job_title:'Barista',is_workspace_owner:false},
+    {id:'4',display_name:'Roy',job_title:'Manager',is_workspace_owner:false},
+    {id:'5',display_name:'Marcel',job_title:'Supervisor',is_workspace_owner:false},
+  ]
+  const manual=orderTitleOptions([
+    {name:'Barista',authority_rank:2},{name:'Manager',authority_rank:3},
+    {name:'Supervisor',authority_rank:1},{name:'Regional director',authority_rank:null},
+  ],true)
+  assert.deepEqual(membersByAuthority(data,manual).map(person=>person.display_name),['David Song','Marcel','Alondra','Carl','Roy'])
+  assert.equal(workspaceRosterMarkdown(data,titles),'**Manager**\n- Roy\n\n**Supervisor**\n- Marcel\n\n**Baristas**\n- Alondra\n- Carl\n- David Song')
+  assert.equal(workspaceRosterMarkdown(data,manual).split('\n')[0],'**Supervisor**')
+  assert.ok(isWorkspaceRosterRequest('Give me a list of all employees.'))
+  assert.ok(isWorkspaceRosterRequest('Show me the team grouped by job title'))
+  assert.ok(!isWorkspaceRosterRequest('List employees who had positive customer feedback.'))
+})
+
+test('saved title hierarchy rejects stale and cross-workspace orders and preserves manual overrides',async()=>{
+  const db=await createDatabase(53)
+  try {
+    await db.exec(await readFile('tests/sql/feedbackFlowDemo.sql','utf8'))
+    const {rows:[workspace]}=await db.query<{id:string;account_id:string}>('select id,account_id from business_workspaces limit 1')
+    const {rows:[other]}=await db.query<{id:string}>("insert into business_workspaces(account_id,name) values($1,'Different team') returning id",[workspace.account_id])
+    const {rows:local}=await db.query<{id:string; name:string}>(`insert into team_directory_options(workspace_id,kind,name)
+      values($1,'title','Coordinator'),($1,'title','Manager') returning id,name`,[workspace.id])
+    const {rows:[foreign]}=await db.query<{id:string}>("select id from team_directory_options where workspace_id=$1 and kind='title'",[other.id])
+    const {rows:catalog}=await db.query<{id:string;name:string}>("select id,name from team_directory_options where workspace_id=$1 and kind='title' order by id",[workspace.id])
+    const save=async(version:number, order:string[], manual:boolean, explicit:boolean) => (await db.query<{saved:boolean}>(
+      'select save_team_title_hierarchy($1,$2,$3,$4::uuid[],$5,$6) saved',
+      [workspace.id,version,JSON.stringify(catalog.map(({id,name})=>[id,name])),order,manual,explicit])).rows[0].saved
+    const order=[...local.map(row=>row.id),...catalog.filter(row=>!local.some(option=>option.id===row.id)).map(row=>row.id)]
+    assert.equal(await save(0,[foreign.id,...order.slice(1)],true,true),false)
+    assert.equal(await save(0,[...order].reverse(),false,false),true)
+    assert.equal(await save(0,order,true,true),true)
+    assert.equal(await save(0,order.reverse(),false,true),false)
+    assert.equal(await save(1,order,false,false),false)
+    const {rows:[first]}=await db.query<{name:string}>('select name from team_directory_options where workspace_id=$1 and authority_rank=1',[workspace.id])
+    assert.equal(first.name,'Coordinator')
+    await db.query("update team_directory_options set name='Service coordinator' where id=$1",[local[0].id])
+    const {rows:[renamed]}=await db.query<{authority_rank:number}>('select authority_rank from team_directory_options where id=$1',[local[0].id])
+    assert.equal(renamed.authority_rank,1)
   } finally {await db.close()}
 })

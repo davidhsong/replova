@@ -33,6 +33,7 @@ const inputLimits: Record<string, number> = {
   playbook_improvement_proposals: 170_000, dashboard_playbook_draft: 18_000, youtube_comment_reply: 45_000,
   youtube_comment_classification_and_draft: 45_000,
   dashboard_team_profile: 10_000,
+  dashboard_team_hierarchy: 80_000,
 }
 
 type JobOptions = {

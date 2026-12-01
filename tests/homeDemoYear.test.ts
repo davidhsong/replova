@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { demoDataset, demoPlacements, demoProducts, demoChatEvidence } from '../lib/homeDemo'
-import { businessOnlyReply, chatAnswerText, chatFollowUps, partialBusinessAnswer, partialWorkspaceAnswer, scopedChatResult } from '../lib/chatAnswer'
+import { businessOnlyReply, chatAnswerText, chatFollowUps, formatWorkspaceAnswer, partialBusinessAnswer, partialWorkspaceAnswer, scopedChatResult } from '../lib/chatAnswer'
 
 test('each product covers twelve months with 50 responses and an uneven rise in monthly ratings', () => {
   for (const product of demoProducts) {
@@ -68,4 +68,15 @@ test('business-only chat withholds unrelated output before and after streaming',
   assert.equal(partialBusinessAnswer('{"scope":"bus'), '')
   assert.equal(partialBusinessAnswer('{"scope":"business","answer":"First finding'), 'First finding')
   assert.deepEqual(scopedChatResult(rejected,'Give me trivia'),{ answer:businessOnlyReply, followUps:[] })
+})
+
+test('workspace answers stay structured while streaming and when complete', () => {
+  assert.equal(formatWorkspaceAnswer('**Top findings',true),'')
+  assert.equal(formatWorkspaceAnswer('**Top findings**\n-'), '**Top findings**')
+  assert.equal(formatWorkspaceAnswer('**Top findings**\n-',true),'**Top findings**')
+  const raw='## Feedback themes\nService was mentioned most often.\n  - 12 of 40 responses.\n**Next step:**\n1. Read the supporting feedback.'
+  const expected='**Feedback themes**\n- Service was mentioned most often.\n  - 12 of 40 responses.\n**Next step**\n- Read the supporting feedback.'
+  assert.equal(formatWorkspaceAnswer(raw,true),expected)
+  assert.equal(formatWorkspaceAnswer(raw),expected)
+  assert.equal(formatWorkspaceAnswer('There were three responses.'),'**Answer**\n- There were three responses.')
 })

@@ -2,17 +2,18 @@
 import styles from './DemoChat.module.css'
 
 function inline(text: string) {
-  const tokens = /\*\*([^*\n]+)\*\*|\[([^\]\n]+)\]\(([^\s)]+)\)/g
+  const tokens = /\\([\\*\[\]])|\*\*((?:\\.|[^*\n])+)\*\*|\[([^\]\n]+)\]\(([^\s)]+)\)/g
   const result: React.ReactNode[] = []
   let end = 0
   for (const match of text.matchAll(tokens)) {
     const index = match.index
     result.push(text.slice(end, index))
-    const href = match[3]
-    if (match[1]) result.push(<strong key={index}>{match[1]}</strong>)
+    const href = match[4]
+    if (match[1]) result.push(match[1])
+    else if (match[2]) result.push(<strong key={index}>{match[2].replace(/\\([\\*\[\]])/g,'$1')}</strong>)
     else if (href && /^(?:https?:\/\/[^\s\\]+|\/(?![\/\\])[^\s\\]*)$/i.test(href))
-      result.push(<a key={index} href={href}>{match[2]}</a>)
-    else result.push(match[2])
+      result.push(<a key={index} href={href}>{match[3]}</a>)
+    else result.push(match[3])
     end = index + match[0].length
   }
   result.push(text.slice(end))
@@ -58,7 +59,7 @@ export const ChatAnswer = memo(function ChatAnswer({ answer, streaming, legacy }
       levels.at(-1)!.items.push({ text: bullet?.[3] ?? text })
     } else {
       levels = []
-      blocks.push({ type: heading || /^\*\*[^*]+\*\*$/.test(text) ? 'heading' : 'text', text: heading?.[1] ?? text })
+      blocks.push({ type: heading || /^\*\*(?:\\.|[^*])+\*\*$/.test(text) ? 'heading' : 'text', text: heading?.[1] ?? text })
     }
   }
   if (!blocks.length) return null

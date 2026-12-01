@@ -1,4 +1,4 @@
-import { workspaceAnswerFormat, workspaceAnswerSchema, chatAnswerText, businessScopeInstructions, scopedChatResult, partialBusinessAnswer, type ChatAnswer } from '@/lib/chatAnswer'
+import { workspaceAnswerFormat, workspaceAnswerSchema, chatAnswerText, businessScopeInstructions, formatWorkspaceAnswer, scopedChatResult, partialBusinessAnswer, type ChatAnswer } from '@/lib/chatAnswer'
 import { trustedAuthOrigins } from '@/lib/authRedirect'
 import { isSameOriginRequest } from '@/lib/accountOnboarding'
 import { dashboardProducts } from '@/lib/dashboardProduct'
@@ -6,7 +6,8 @@ import { createStructuredResponse, modelTurnJobKey } from '@/lib/openai'
 import { pilotContext } from '@/lib/pilot/access'
 import { feedbackPage, workspaceScope, workspaceSummary } from '@/lib/workspaceFeedback'
 import { getPlanLimits } from '@/lib/planLimits'
-import { employeeFeedbackUrl, employeeReviews, teamStats, teamDirectory } from '@/lib/workspaceTeam'
+import { employeeFeedbackUrl, employeeReviews, teamStats, teamDirectory, teamHierarchySettings, teamOptions } from '@/lib/workspaceTeam'
+import { isWorkspaceRosterRequest, membersByAuthority, orderTitleOptions, workspaceRosterMarkdown } from '@/lib/teamHierarchy'
 
 export const maxDuration = 60
 const turnIdFormat = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
@@ -14,8 +15,8 @@ const feature = 'workspace_feedback_answer'
 const reply = (body: { answer?: string; followUps?: string[]; error?: string }, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
-function finish(request:Request,answer:string,destination?:string) {
-  const result={answer,followUps:[],...(destination?{destination}:{})}
+function finish(request:Request,answer:string,destination?:string,followUps:string[]=[]) {
+  const result={answer:formatWorkspaceAnswer(answer),followUps,...(destination?{destination}:{})}
   return request.headers.get('accept')==='application/x-ndjson'
     ? new Response(JSON.stringify({...result,done:true})+'\n',{headers:{'Content-Type':'application/x-ndjson','Cache-Control':'no-store'}})
     : Response.json(result,{headers:{'Cache-Control':'no-store'}})
@@ -57,9 +58,18 @@ export async function POST(request: Request) {
     !locations.some(row => row.workspace_id === workspace.id && row.id === filters.location))
     return reply({error:'Your active workspace or location changed. Refresh to continue.'},403)
   const people=await teamDirectory(verified)
+  const wantsRoster=isWorkspaceRosterRequest(body.question)
+  const discussesTeam=wantsRoster || /\b(?:team|employees?|staff|members?)\b/i.test(body.question)
+  const titles=discussesTeam ? await Promise.all([teamOptions(verified),teamHierarchySettings(verified)])
+    .then(([options,settings])=>orderTitleOptions(options.filter(option=>option.kind==='title'),settings.manual)) : []
+  if (wantsRoster) return finish(request,workspaceRosterMarkdown(people,titles),undefined,people.length ? [
+    'Which team members are mentioned in customer feedback?',
+    'Which departments are represented in the team?',
+  ] : [])
   const question=words(body.question)
-  const full=people.filter(person=>question.includes(words(person.display_name)))
-  const short=people.filter(person=>{
+  const namedPeople=people.filter(person=>!(person.is_workspace_owner && person.display_name==='Workspace owner'))
+  const full=namedPeople.filter(person=>question.includes(words(person.display_name)))
+  const short=namedPeople.filter(person=>{
     const first=words(person.display_name).trim().split(' ')[0]
     return first.length>=3 && question.includes(' '+first+' ')
   })
@@ -121,12 +131,16 @@ export async function POST(request: Request) {
       input:JSON.stringify({product:body.product,workspace:workspace.name,location:location?.name,records:records.map(r=>({rating:r.rating,created_at:r.created_at,comment:r.comment.slice(0,360)})),context,
         ...(employee ? {employee:{...employee,responsibilities:employee.responsibilities.slice(0,240),privateCount,publicCount,link:employeeFeedbackUrl(employee.id),
           profile:'/dashboard/team?member='+employee.id,googleReviews:reviews.map(r=>({...r,comment:r.comment.slice(0,400)}))}} :
-          /\b(?:team|employees?|staff|members?)\b/i.test(body.question)?{team:people.slice(0,40).map(({display_name,job_title,department})=>({display_name,job_title,department}))}:{}),
+          discussesTeam?{teamTotal:people.length,team:membersByAuthority(people,titles,false).slice(0,40).map(({display_name,job_title,department})=>({display_name,job_title,department}))}:{}),
         history,question:body.question}),
       schema:workspaceAnswerSchema,
       maxOutputTokens:1200,signal:AbortSignal.any([request.signal, AbortSignal.timeout(45_000), ...(stop ? [stop] : [])]),
       onTextDelta,
     })
+  }
+  function formattedResult(data:ChatAnswer) {
+    const result=scopedChatResult(data,body.question)
+    return {...result,answer:formatWorkspaceAnswer(result.answer,false,data.scope==='business'?'Answer':'How I can help')}
   }
   if (request.headers.get('accept') === 'application/x-ndjson') {
     const encoder = new TextEncoder()
@@ -140,10 +154,10 @@ export async function POST(request: Request) {
         try {
           const result = await generate(delta => {
             json += delta
-            const text = partialBusinessAnswer(json)
+            const text = formatWorkspaceAnswer(partialBusinessAnswer(json),true)
             if (text && text !== sent) { sent = text; emit({ text }) }
           }, stop.signal)
-          emit({ ...scopedChatResult(result.data,body.question), done:true })
+          emit({ ...formattedResult(result.data), done:true })
         } catch (error) {
           emit({ error: error instanceof Error && 'status' in error && error.status === 429
             ? 'The chat usage limit has been reached. Try again later.'
@@ -155,7 +169,7 @@ export async function POST(request: Request) {
   }
   try {
     const result = await generate()
-    return reply(scopedChatResult(result.data,body.question))
+    return reply(formattedResult(result.data))
   } catch (error) {
     const status = error instanceof Error && 'status' in error ? error.status : null
     return reply({error:status===429?'The chat usage limit has been reached. Try again later.':'Unable to finish this answer. Retry this turn.'},status===429?429:503)

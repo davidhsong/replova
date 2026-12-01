@@ -1,8 +1,11 @@
-.chat { display:flex; flex-direction:column; height:100%; min-height:0; background:white; color:#101828; font:400 14px/20px 'Replova Inter',sans-serif; }
+.chat { position:relative; display:flex; flex-direction:column; height:100%; min-height:0; background:white; color:#101828; font:400 14px/20px 'Replova Inter',sans-serif; }
 .header { height:44px; flex:none; padding:0 16px; display:flex; align-items:center; justify-content:space-between; font-weight:500; }
 .header button { background:transparent; color:#6a7282; font-size:20px; width:30px; height:30px; border:0; border-radius:6px; cursor:pointer; }
 .header button:hover { background:#f3f4f6; }
-.thread { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; padding:0 16px; }
+.thread { flex:1; min-height:0; overflow:auto; overflow-anchor:none; overscroll-behavior:contain; overflow-wrap:anywhere; padding:0 16px; }
+.jumpLatest { position:absolute; z-index:1; inset:auto auto 100px 50%; transform:translateX(-50%); white-space:nowrap; min-height:31px;
+  border:1px solid #cbd8e1; border-radius:20px; padding:5px 10px; background:white; color:#253d52; box-shadow:0 2px 10px #19283a19; font:inherit; cursor:pointer; }
+:global([data-reference-dashboard=true]) .jumpLatest { bottom:117px; }
 .welcome { padding-top:clamp(24px,22%,150px); }
 .chat .welcome h3 { margin:0 0 20px; font:600 20px/24px 'Replova Inter',sans-serif; letter-spacing:-.025em; color:#101828; }
 .presets { display:grid; gap:8px; }

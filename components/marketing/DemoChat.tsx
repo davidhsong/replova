@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import type { DemoProduct } from '@/lib/homeDemo'
 import styles from './DemoChat.module.css'
@@ -25,6 +25,10 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
   const [drafts, setDrafts] = useState({ Dot: '', Tap: '', AI: '' })
   const requests = useRef(new Map<DemoProduct, AbortController>())
   const log = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const followLatest = useRef(true)
+  const lastScrollTop = useRef(0)
+  const [showJump,setShowJump]=useState(false)
   const turns = threads[product]
   const last = turns.at(-1)
   const pending = Boolean(last && (!last.answer || last.streaming) && !last.error)
@@ -33,13 +37,33 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
     const controllers = requests.current
     return () => { controllers.forEach(c => c.abort()); controllers.clear() }
   }, [])
-  useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight
+  function pinToBottom() {
+    if (!followLatest.current || !log.current) return
+    log.current.scrollTop = log.current.scrollHeight
+    lastScrollTop.current = log.current.scrollTop
+  }
+
+  useLayoutEffect(() => {
+    pinToBottom()
   }, [turns])
+  useEffect(() => {
+    if (!log.current || !content.current) return
+    const observer = new ResizeObserver(pinToBottom)
+    observer.observe(log.current)
+    observer.observe(content.current)
+    return () => observer.disconnect()
+  }, [])
+
+  function resumeLatest() {
+    followLatest.current=true
+    setShowJump(false)
+    pinToBottom()
+  }
 
   async function send(text: string, retry = false) {
     const question = text.trim()
     if (!question || requests.current.has(product)) return
+    resumeLatest()
     if (publicPreview) {
       const controller=new AbortController()
       requests.current.set(product,controller)
@@ -125,6 +149,7 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
     const active = requests.current.get(product)
     requests.current.delete(product)
     active?.abort()
+    resumeLatest()
     setThreads(current => ({ ...current, [product]: [] }))
     setDrafts(current => ({ ...current, [product]: '' }))
   }
@@ -135,7 +160,18 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
         : <span>{turns.length ? 'Conversation' : 'New chat'}</span>}
       <button type="button" onClick={onClose} aria-label="Close Ask Replova">×</button>
     </header>
-    <div ref={log} className={styles.thread} role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text">
+    <div ref={log} className={styles.thread} role="log" tabIndex={0} aria-label="Conversation" aria-live="polite" aria-relevant="additions text"
+      onScroll={event=>{
+        const element=event.currentTarget
+        const bottom=element.scrollHeight-element.clientHeight-element.scrollTop<=8
+        const shouldFollow=bottom || (followLatest.current && element.scrollTop>=lastScrollTop.current-1)
+        lastScrollTop.current=element.scrollTop
+        if (followLatest.current!==shouldFollow) {
+          followLatest.current=shouldFollow
+          setShowJump(!shouldFollow)
+        }
+      }}>
+      <div ref={content}>
       {!turns.length && <div className={styles.welcome}>
         <h3>How can I help?</h3>
         <div className={styles.presets}>{questions.map(question => <button type="button" key={question} onClick={() => send(question)}>
@@ -158,7 +194,9 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
           </li>)}
         </ul>}
       </div>)}
+      </div>
     </div>
+    {showJump && <button type="button" className={styles.jumpLatest} onClick={resumeLatest}>Jump to latest ↓</button>}
     <form className={styles.composer} onSubmit={event => { event.preventDefault(); void send(drafts[product]) }}>
       <textarea value={drafts[product]} onChange={event => setDrafts({ ...drafts, [product]: event.target.value })}
         onKeyDown={event => {
