@@ -18,7 +18,7 @@ test('demo scheduler provides calendar views and confirmed invite delivery', asy
   assert.match(component, /aria-label="Weekly grid view"/)
   assert.match(component, /aria-label="Weekly column view"/)
   assert.match(component, /aria-label="Time format"/)
-  assert.match(component, /Replova Tap demo/)
+  assert.match(component, /Replova demo/)
   assert.match(component, /Calendar invite by email/)
   assert.match(component, /America\/Los_Angeles/)
   assert.match(component, /Send calendar invite/)

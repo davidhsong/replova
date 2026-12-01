@@ -187,10 +187,10 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
       const nav=preview.getByRole('navigation',{name:'Workspace navigation'})
       await nav.getByRole('link',{name:'Overview',exact:true}).waitFor()
       assert.equal(await nav.getByRole('link').count(),1)
-      for(const question of ['What are my top customer concerns?','What is the capital of France?']){
+      for(const [index,question] of ['What are my top customer concerns?','What is the capital of France?'].entries()){
         await preview.getByRole('textbox',{name:'Your question'}).fill(question)
         await preview.getByRole('button',{name:'Send question'}).click()
-        assert.equal(await preview.getByRole('link',{name:'Request a demo'}).last().getAttribute('href'),'/demo')
+        assert.equal(await preview.getByRole('link',{name:'Request a demo'}).nth(index).getAttribute('href'),'/demo')
       }
       await mobile.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
       const phoneDemo=mobile.getByRole('region',{name:'Replova overview preview'})
