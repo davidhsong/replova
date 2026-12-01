@@ -10,14 +10,17 @@ try {
       await page.addInitScript(()=>{
         if (!location.pathname.endsWith('/dashboard-preview/frame')) return
         window.intro=[]
-        const observer=new MutationObserver(()=>{
+        function sample() {
           const shell=document.querySelector('[data-overview-demo]')
-          if (!shell) return
-          const state=[shell.dataset.navigationCollapsed,shell.dataset.assistantOpen].join('/')
-          if(window.intro.at(-1)?.state===state) return
-          window.intro.push({state,columns:getComputedStyle(shell).gridTemplateColumns})
-        })
-        observer.observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['data-navigation-collapsed','data-assistant-open']})
+          if (shell) {
+            const state=[shell.dataset.navigationCollapsed,shell.dataset.assistantOpen].join('/')
+            const widths=[...shell.querySelectorAll(':scope > [data-part]')].map(part=>part.getBoundingClientRect().width)
+            if(widths.length===3 && widths[1]>0 && window.intro.at(-1)?.state!==state) window.intro.push({state,widths})
+            if(window.intro.at(-1)?.state==='false/true') return
+          }
+          requestAnimationFrame(sample)
+        }
+        requestAnimationFrame(sample)
       })
       for(const path of ['/','/products/replova-ai']){
         await page.goto(origin+path)
@@ -28,7 +31,7 @@ try {
         await frame.getByRole('button',{name:'New chat',exact:true}).waitFor()
         const states=await shell.evaluate(()=>window.intro)
         assert.deepEqual(states.map(step=>step.state).slice(0,3),['true/false','false/false','false/true'])
-        const [left,center,right]=states[0].columns.split(' ').map(parseFloat)
+        const [left,center,right]=states[0].widths
         assert.equal(left,0)
         assert.equal(right,0)
         assert.ok(center>1300)
