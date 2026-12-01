@@ -11,6 +11,7 @@ import { PageHero } from '@/components/marketing/MarketingPage'
 import { ResearchProof } from '@/components/marketing/ResearchProof'
 import { Eyebrow } from '@/components/marketing/Eyebrow'
 import { RotatingHeroWord } from '@/components/marketing/RotatingHeroWord'
+import { LiveAccountCount } from '@/components/marketing/LiveAccountCount'
 import { createPageMetadata, SITE_TITLE, SITE_URL, BRAND_ORIGIN, SITE_DESCRIPTION } from '@/lib/seo'
 
 export const metadata: Metadata = createPageMetadata({
@@ -113,8 +114,8 @@ export default function Home() {
         <PageHero
           label="Private feedback for local businesses"
           title={<span className="heading-text heading-long">
-            Turn every <span className="sr-only">feedback submission or review</span>
-            <RotatingHeroWord />{' '}into <span className="heading-accent">your next advantage</span>
+            <RotatingHeroWord />{' '}
+            <span className="heading-accent">your next advantage</span>
           </span>}
           lead={<>
             <span>Collect private, location-specific feedback with the <Link href="/products/replova-dot">Dot sticker</Link> or <Link href="/products/replova-tap">Tap placard</Link>.</span>
@@ -124,6 +125,7 @@ export default function Home() {
           media={<LiveDashboardDemo />}
         >
           <DemoCta />
+          <LiveAccountCount />
         </PageHero>
 
         <ResearchProof />

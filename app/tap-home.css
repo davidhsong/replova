@@ -10,7 +10,7 @@
 }
 .homepage .marketing-eyebrow { justify-content: center; }
 @media (max-width: 600px) {
-  #main-content .lp-hero-centered > h1:has(.heading-long) { font-size: clamp(1.75rem, 8.4vw, var(--market-title)); }
+  #main-content .lp-hero-centered > h1:has(.hero-rotating-phrase) { font-size: min(8.4vw, var(--market-title)); }
 }
 .homepage .marketing-eyebrow + h2,
 .homepage .marketing-eyebrow + h2 + p {
@@ -49,12 +49,39 @@
  .research-plaque,.research-plaque::after { transition:none; transform:none; }
  .research-plaque:hover { transform:none; }
 }
-.hero-word-slot { display:inline-block; white-space:nowrap; clip-path:inset(-.09em -.12em); }
-.hero-word-slot > span { display:inline-block; }
-@media(prefers-reduced-motion:no-preference) {
- .hero-word-enter { animation:hero-word-in 380ms cubic-bezier(.22,.7,.3,1) both; }
+.hero-rotating-phrase {
+  --hero-word-shift: 0px;
+  --hero-word-transition: 520ms cubic-bezier(.25,.75,.25,1);
+  display: inline-block;
+  white-space: nowrap;
 }
-@keyframes hero-word-in {
- from { opacity:0; transform:translateY(.8em); }
- to { opacity:1; transform:translateY(0); }
+.hero-word-prefix, .hero-word-suffix { display: inline-block; }
+.hero-word-slot {
+  display: inline-grid;
+  justify-items: center;
+  vertical-align: baseline;
+  clip-path: inset(-.09em -.12em);
 }
+.hero-word-slot > span { grid-area: 1 / 1; }
+.hero-word-review { opacity: 0; transform: translateY(.45em); }
+.hero-rotating-phrase[data-review='true'] .hero-word-feedback { opacity: 0; transform: translateY(-.45em); }
+.hero-rotating-phrase[data-review='true'] .hero-word-review { opacity: 1; transform: translateY(0); }
+.hero-rotating-phrase[data-review='true'] .hero-word-prefix { transform: translateX(var(--hero-word-shift)); }
+.hero-rotating-phrase[data-review='true'] .hero-word-suffix { transform: translateX(calc(-1 * var(--hero-word-shift))); }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-word-prefix, .hero-word-suffix { transition: transform var(--hero-word-transition); }
+  .hero-word-slot > span { transition: transform var(--hero-word-transition), opacity 360ms ease; }
+}
+
+.homepage .hero-actions-centered { flex-direction: column; gap: 12px; }
+.home-account-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 20px;
+  color: #565957;
+  font: 500 13px/20px var(--font-ui, sans-serif);
+}
+.home-account-count-dot { width: 6px; height: 6px; border-radius: 50%; background: #42775d; }
+.home-account-count strong { color: #222824; font-weight: 650; font-variant-numeric: tabular-nums; }
