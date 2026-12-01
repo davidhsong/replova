@@ -133,16 +133,38 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     await pc.getByRole('status').getByText('Saved.').waitFor()
     assert.equal(await pc.getByLabel('Send delay').inputValue(),'3')
 
-    const {rows:[book]}=await client.query(`insert into issue_playbooks(location_id,quarter_start,theme,snapshot,state)
-      values($1,current_date,'Customer wait times',$2,$3) returning id`,[locations[0].id,
-      {timezone:'UTC',start:'2026-10-01',endExclusive:'2026-10-08',total:0,evidence:[]},{}])
+    const recommendation='Assign one person to greet customers during the busiest hour.'
+    const {rows:[book]}=await client.query(`insert into issue_playbooks(location_id,quarter_start,theme,snapshot,state,dashboard_plan)
+      values($1,current_date,'Customer wait times',$2,$3,$4) returning id`,[locations[0].id,
+      {timezone:'UTC',start:'2026-10-01',endExclusive:'2026-10-08',total:8,evidence:[]},{},{recommendation,total:8,concerns:3,target:25}])
     await pc.goto(origin+'/dashboard/playbooks?plan='+book.id)
     const step=pc.locator('details').filter({hasText:'Choose and assign an action'})
     const summary=step.locator('summary')
     const {rows:[assignee]}=await client.query(`insert into playbook_people(workspace_id,display_name,job_title)
       values($1,'Front desk lead','Service coordinator') returning id`,[workspace.id])
     await pc.reload()
+    for (const [title, heading] of [
+      ['Review the supporting responses','Start with the linked feedback'],
+      ['Check how the change is working','Check that the change is in use'],
+      ['Review the outcome','Compare the results'],
+    ]) {
+      const other=pc.locator('details').filter({has:pc.locator('summary').getByText(title,{exact:true})})
+      await other.locator('summary').click()
+      await other.getByRole('heading',{name:heading,exact:true}).waitFor()
+      assert.equal(await other.locator('[class*=stepTasks]').first().evaluate(el=>getComputedStyle(el).listStyleType),'disc')
+      await other.locator('summary').click()
+    }
     await summary.click()
+    await step.getByRole('heading',{name:'Choose one change to try',exact:true}).waitFor()
+    await step.getByText('3 of 8 responses',{exact:true}).waitFor()
+    const notes=step.getByRole('textbox',{name:/Step notes/})
+    const draft=step.getByRole('button',{name:'Use suggested action in notes'})
+    await notes.fill('Keep this note')
+    assert.ok(await draft.isDisabled())
+    await notes.clear()
+    await draft.click()
+    const note='Proposed change: '+recommendation
+    assert.equal(await notes.inputValue(),note)
     await step.getByRole('button',{name:'Assigned to'}).click()
     await pc.locator('[popover]:popover-open').getByRole('button',{name:/Front desk lead/}).click()
     await step.getByLabel('Mark complete').check()
@@ -160,7 +182,7 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     }))
     await summary.getByText('Complete · Front desk lead').waitFor()
     assert.deepEqual((await client.query('select dashboard_plan from issue_playbooks where id=$1',[book.id]))
-      .rows[0].dashboard_plan.steps.action,{owner:'Front desk lead',ownerId:assignee.id,done:true,note:''})
+      .rows[0].dashboard_plan.steps.action,{owner:'Front desk lead',ownerId:assignee.id,done:true,note})
 
     const route=origin+'/api/dashboard/chat'
     const body = question => ({product:'Dot',question,workspace:{id:workspace.id,location:locations[0].id},turnId:randomUUID()})

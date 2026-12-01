@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { DashboardFilterLink, DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
 import { createDashboardPlan, updateDashboardPlan } from '@/app/dashboard/workspace-actions'
 import { checked } from '@/lib/pilot/access'
@@ -8,9 +9,24 @@ import { dashboardUrl, dateLabel, feedbackPage, percent, share, shiftDay, worksp
 import { Card, Empty, EvidenceLink, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
 import { FormButton } from './FormButton'
 import { PlaybookAssignee } from './PlaybookAssignee'
+import { PlaybookStepNotes } from './PlaybookStepNotes'
 import { teamDirectory } from '@/lib/workspaceTeam'
 
 const path = '/dashboard/playbooks'
+const notePlaceholders: Record<string, string> = {
+  evidence: 'Example: Most comments mention the same handoff during busy periods.',
+  action: 'What will change, and when will it start?',
+  check: 'What did you see when the team tried the change?',
+  measure: 'Keep, adjust, or stop the change. Add a short reason.',
+}
+
+function GuidanceGroup({ heading, children, link }: { heading: string; children: ReactNode; link?: ReactNode }) {
+  return <div className={styles.stepGuidanceGroup}>
+    <h3>{heading}</h3>
+    <ul className={styles.stepTasks}>{children}</ul>
+    {link}
+  </div>
+}
 
 export async function WorkspacePlaybooks({ query }: { query: Query }) {
   const scope = await workspaceScope(query)
@@ -106,9 +122,11 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
     person.id, person.display_name=== 'Workspace owner' ? person.display_name : person.display_name + ' · ' + (person.is_workspace_owner ? 'Workspace owner' : person.job_title),
   ] as [string,string])]
   const planOwner=people.find(person=>person.id===saved.ownerId)?.display_name ?? saved.owner
+  const suggestedAction=saved.recommendation || book.state.nextAction
+  const followUpDates=`${dateLabel(followStart)}–${dateLabel(followEnd)}`
   return <>
     <p>{[planOwner,scope.locations.find(l=>l.id===book.location_id)?.name,saved.due ? 'Due ' + dateLabel(saved.due) : ''].filter(Boolean).join(' · ')}</p>
-    <details className={styles.planEdit}><summary>Edit</summary>
+    <details id="playbook-plan-settings" className={styles.planEdit}><summary>Edit</summary>
       <form action={updateDashboardPlan.bind(null,book.id,query)} className={styles.settingsForm}>
         <input type="hidden" name="version" value={saved.version ?? 0} />
         <label>Title<input name="title" defaultValue={saved.title || book.theme} maxLength={100} /></label>
@@ -149,41 +167,62 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
           <div className={styles.stepBody}>
             <div className={styles.stepGuidance}>
               {step.key==='evidence' && <>
-                <ol><li>Open the starting feedback and read the original comments for this location.</li>
-                  <li>Note when and where the concern comes up. Look for the same problem across several responses.</li>
-                  <li>Write down the pattern and one or two examples to discuss with your team.</li></ol>
-                <EvidenceLink scope={scope} query={baseline}>Open starting feedback</EvidenceLink>
-                {(book.snapshot.evidence ?? []).length>0 && <ul className={styles.stepEvidence}>{book.snapshot.evidence.slice(0,3).map(item=>
-                  <li key={item.id}><EvidenceLink scope={scope} query={{...baseline,theme:undefined,polarity:undefined,entry:item.id}}>
-                    Open response from {dateLabel(item.at,book.snapshot.timezone)}
-                  </EvidenceLink>{item.excerpt && <p>{item.excerpt}</p>}</li>)}</ul>}
+                <GuidanceGroup heading="Start with the linked feedback"
+                  link={<EvidenceLink scope={scope} query={baseline}>Open starting feedback</EvidenceLink>}>
+                  <li>{book.snapshot.evidence.length ? 'Read the examples below or open the original responses for this location.' : 'Open the original responses for this location.'}</li>
+                </GuidanceGroup>
+                {(book.snapshot.evidence ?? []).length>0 && <ul className={styles.stepEvidence} aria-label="Supporting feedback examples">
+                  {book.snapshot.evidence.slice(0,3).map(item=>
+                    <li key={item.id}><EvidenceLink scope={scope} query={{...baseline,theme:undefined,polarity:undefined,entry:item.id}}>
+                      Open response from {dateLabel(item.at,book.snapshot.timezone)}
+                    </EvidenceLink>{item.excerpt && <p>{item.excerpt}</p>}</li>)}
+                </ul>}
+                <GuidanceGroup heading="Find what repeats">
+                  <li>Look for a shared time, place, or part of the customer experience. A one-line note about the pattern is enough.</li>
+                </GuidanceGroup>
               </>}
               {step.key==='action' && <>
-                <div className={styles.stepRecommendation}><strong>Suggested action</strong><p>{step.instruction}</p></div>
-                <ol><li>Pick one change the team can test at this location. In the notes, write what should change and when it starts.</li>
-                  <li>Choose one team member below. Agree on what they’ll do and when you’ll check in.</li>
-                  <li>Record a starting value for a business measure you already track, such as wait time, refunds, or repeat visits. Use Edit at the top of the plan.</li></ol>
-                <DashboardPanelLink className={styles.textLink} href="/dashboard/team">Open Team directory →</DashboardPanelLink>
+                <div className={styles.stepRecommendation}><h3>Suggested action</h3><p>{step.instruction}</p></div>
+                <GuidanceGroup heading="Choose one change to try">
+                  <li>{suggestedAction ? 'Use the suggestion as a starting point. Add it to your notes in one click and narrow it to one change the team can try.' : 'Choose one change the team can try and add it to your notes.'}</li>
+                  <li>Add a start date if the team needs one.</li>
+                </GuidanceGroup>
+                <GuidanceGroup heading="Give it an owner"
+                  link={<DashboardPanelLink className={styles.textLink} href="/dashboard/team">Open Team directory →</DashboardPanelLink>}>
+                  <li>Use <strong>Assigned to</strong> below to confirm who will try the change and report back.{saved.due && <> The plan is due <strong>{dateLabel(saved.due)}</strong>.</>}</li>
+                </GuidanceGroup>
+                <GuidanceGroup heading="Use the starting numbers">
+                  <li>{baselineTotal>0 ? <>Replova has already saved the baseline of <strong>{baselineConcern} of {baselineTotal} responses</strong>{saved.concerns === undefined ? ' mentioning this theme' : ' raising this concern'}.</> : 'Use the follow-up feedback to start tracking this concern as responses come in.'}</li>
+                  {saved.measure && <li>Also track <strong>{saved.measure.label}</strong>{saved.measure.baseline && <>, starting at <strong>{saved.measure.baseline}</strong></>}.</li>}
+                </GuidanceGroup>
               </>}
               {step.key==='check' && <>
-                <ol><li>Check with the assignee that the change is in use. Watch the process during a comparable day or shift.</li>
-                  <li>Read follow-up feedback for {dateLabel(followStart)}–{dateLabel(followEnd)}. Look for the same concern and any new issues.</li>
-                  <li>Record what was tried and one concrete observation. If little feedback has arrived, keep collecting it.</li></ol>
-                <EvidenceLink scope={scope} query={followUp}>Open follow-up feedback</EvidenceLink>
+                <GuidanceGroup heading="Check that the change is in use">
+                  <li>Ask the assignee what they tried. Record one observation from a similar day or shift.</li>
+                </GuidanceGroup>
+                <GuidanceGroup heading="Look for the same concern"
+                  link={<EvidenceLink scope={scope} query={followUp}>Open follow-up feedback</EvidenceLink>}>
+                  <li>Review feedback from <strong>{followUpDates}</strong>. Note whether the same concern is showing up.</li>
+                  <li>If there are only a few responses, keep collecting feedback before drawing a conclusion.</li>
+                </GuidanceGroup>
               </>}
               {step.key==='measure' && <>
-                <ol><li>Compare how many customers raised the concern in each period and how many responded in total.</li>
-                  <li>Check whether you reached the target. Use Edit at the top of the plan to record the follow-up value for your business measure.</li>
-                  <li>Record your decision to keep, adjust, or stop the change. Mark this step complete when the team agrees on what to do next.</li></ol>
-                <a className={styles.textLink} href="#playbook-outcome">Go to the outcome comparison →</a>
+                <GuidanceGroup heading="Compare the results"
+                  link={<a className={styles.textLink} href="#playbook-outcome">Go to the outcome comparison →</a>}>
+                  <li>Use Replova’s side-by-side comparison to see how often customers raised the concern.{saved.target !== undefined && <> The target is <strong>{percent(saved.target)} or lower</strong>.</>}</li>
+                  {saved.measure && <li>Add the follow-up value for <strong>{saved.measure.label}</strong> in <a className={styles.textLink} href="#playbook-plan-settings">plan settings</a>.</li>}
+                </GuidanceGroup>
+                <GuidanceGroup heading="Decide what happens next">
+                  <li>Keep, adjust, or stop the change. A short reason in the notes gives the team a record for next time.</li>
+                  <li>Mark this step complete once the team agrees on what to do.</li>
+                </GuidanceGroup>
               </>}
             </div>
           <form action={updateDashboardPlan.bind(null,book.id,query)} className={styles.stepForm}>
             <input type="hidden" name="step" value={step.key} />
             <input type="hidden" name="version" value={saved.version ?? 0} />
-            <label className={styles.stepNotes}>Step notes <small>Optional</small>
-              <textarea name="note" rows={2} maxLength={1000} defaultValue={state?.note} placeholder="Record what the team found, decided, or changed." />
-            </label>
+            <PlaybookStepNotes key={state?.note ?? ''} note={state?.note} placeholder={notePlaceholders[step.key]}
+              suggestion={step.key==='action' ? suggestedAction : undefined} />
             <PlaybookAssignee key={saved.version ?? 0} value={assigned?.id ?? (owner ? 'legacy' : '')}
               options={owner && !assigned ? [['legacy',owner+' (previous assignment)'],...teamOptions] : teamOptions} />
             <div className={styles.stepActions}>

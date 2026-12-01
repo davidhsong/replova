@@ -169,8 +169,11 @@
 .stepChevron { width:15px; transition:transform .2s ease; }
 .step[open] .stepChevron { transform:rotate(180deg); }
 .stepBody { border-top:1px solid var(--ui-line); padding:12px 13px 13px; }
-.stepGuidance { display:grid; justify-items:start; gap:10px; margin-bottom:14px; }
-.stepGuidance ol { display:grid; gap:6px; padding-left:19px; margin:0; }
+.stepGuidance { display:grid; gap:12px; margin-bottom:15px; }
+.stepGuidance .stepGuidanceGroup h3,.stepGuidance .stepRecommendation h3 { margin:0 0 4px; font-size:inherit; font-weight:700; }
+.stepTasks { display:grid; gap:4px; margin:0; padding-inline-start:17px; list-style:disc; }
+.stepTasks li::marker { color:#526f85; }
+.stepGuidanceGroup > a { display:inline-block; margin-top:5px; }
 .stepRecommendation { padding:9px 11px; background:#f2f6f8; border:1px solid var(--ui-line); border-radius:5px; }
 .stepRecommendation p,.stepEvidence p { margin-top:4px; color:var(--ui-muted); }
 .stepEvidence { width:100%; display:grid; gap:5px; list-style:none; padding:0; margin:0; }
@@ -178,7 +181,9 @@
 .stepForm { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
 .stepOwner { display:grid; gap:5px; flex:1; min-width:min(100%,145px); font-weight:600; }
 .stepOwner button[aria-expanded] { width:100%; max-width:none; min-height:34px; }
-.stepNotes { display:grid; gap:5px; width:100%; font-weight:600; }
+.stepNotes { display:grid; gap:5px; width:100%; }
+.stepNotesHeading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px 10px; font-weight:600; }
+.stepNotesHeading button:disabled { cursor:default; opacity:.6; }
 .stepNotes small { color:var(--ui-muted); font-weight:400; }
 .stepNotes textarea { width:100%; min-height:54px; padding:8px; border:1px solid var(--ui-line); border-radius:5px; font:inherit; font-weight:400; resize:vertical; }
 .outcome { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:8px; margin:10px 0 0; }
