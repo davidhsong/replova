@@ -20,6 +20,7 @@
 .profileFields small { font-size:11px; font-weight:400; color:#52616e; margin-left:5px; }
 .profileRole { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:12px; }
 .teamChoice button[aria-expanded] { width:100%; max-width:none; min-height:42px; padding:8px 11px; border-color:#bfccd5; border-radius:5px; font-size:13px; }
+.teamDialog form input:not([type=hidden]) { min-height:42px; padding:8px 11px; border-color:#bfccd5; border-radius:5px; font-size:13px; font-weight:400; }
 .teamDialog textarea { resize:vertical; box-sizing:border-box; width:100%; min-height:96px; padding:10px 12px;
   border:1px solid #aabcca; border-radius:5px; background:white; color:#1a2530; font:inherit; font-size:13px; font-weight:400; }
 .teamDialog textarea::placeholder { color:#617482; }
@@ -62,6 +63,8 @@
 @media(max-width:560px) { .filters input[type=search] { flex-basis:100%; } }
 @media(max-width:460px) {
   .profileRole { grid-template-columns:1fr; }
+  .profileFields { gap:12px; }
   .dialogHead,.dialogBody { padding-inline:15px; }
+  .teamDialog form input:not([type=hidden]),.teamDialog textarea { font-size:16px !important; }
   .directoryActions { justify-content:flex-start; }
 }

@@ -47,7 +47,7 @@ export function ScopeBar({ scope, children, comparison, extra, action, readOnly 
     {comparison && <small className={styles.comparison}>{comparison === 'prior'
       ? `Compared with ${dateLabel(shiftDay(start, -days))}–${dateLabel(shiftDay(start, -1))}` : comparison}</small>}
     {extra}
-    <small className={styles.dateRange}>{dateLabel(start)} – {dateLabel(end)}, {end.slice(0, 4)}</small>
+    {q.range!=='all' && <small className={styles.dateRange}>{dateLabel(start)} – {dateLabel(end)}, {end.slice(0, 4)}</small>}
     {action}
   </div>
 }
