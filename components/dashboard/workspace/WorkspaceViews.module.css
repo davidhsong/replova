@@ -249,3 +249,13 @@
 
 .filterOptions { translate:var(--menu-shift,0px) 0; }
 .filterOptions[data-above] { top:auto; bottom:calc(100% + 4px); transform-origin:bottom left; }
+
+.relatedPlaybook { display:grid; justify-items:start; row-gap:7px; padding-block:15px 4px; }
+.relatedPlaybook > p { margin:0; }
+.relatedPlaybook a { margin-top:3px; }
+
+.playbookStart { display:grid; row-gap:12px; }
+.playbookStart > a { justify-self:start; }
+.playbookStart > :is(p,form) { margin-block:0; }
+
+.sampleScope { background:white; border:1px solid #d2dce5; border-radius:4px; padding:5px 8px 5px 22px; color:#15314b; }

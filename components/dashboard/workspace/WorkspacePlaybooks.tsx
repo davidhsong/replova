@@ -65,11 +65,11 @@ export async function WorkspacePlaybooks({ query }: { query: Query }) {
       </Card>
       <Card loading="playbook-plan" title={selected?.title ?? 'Plan your next action'} description={details ? details.state.nextAction : undefined}
         controls={selected && <span className={styles.badge}>{selected.status}</span>}>
-        {details ? <PlanDetails book={details} scope={scope} /> : selected && allowCreate ? <>
+        {details ? <PlanDetails book={details} scope={scope} /> : selected && allowCreate ? <div className={styles.playbookStart}>
           <Empty>Start a plan for this theme using the selected evidence period.</Empty>
           <EvidenceLink scope={scope} query={{ theme:selected.theme ?? undefined, polarity:'concern' }}>Read supporting feedback</EvidenceLink>
           <CreatePlan scope={scope} topics={filtered} theme={selected.theme ?? undefined} />
-        </> : <Empty>Playbooks become available when customer feedback identifies a concern.</Empty>}
+        </div> : <Empty>Playbooks become available when customer feedback identifies a concern.</Empty>}
       </Card>
     </div>
   </div>

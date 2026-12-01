@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
 import type { ReactNode } from 'react'
 import type { Query } from '@/lib/pilot/feedback'
 import { dashboardUrl, dateLabel, shiftDay, type WorkspaceScope } from '@/lib/workspaceFeedback'
@@ -28,11 +28,13 @@ function ScopeIcon({ type }: { type: 'pin' | 'calendar' | 'filter' }) {
       : type === 'calendar' ? 'M3 4h10v10H3zM3 7h10M5 2v4m6-4v4' : 'M2 3h12L9 8v5l-2-1V8z'} />
   </svg>
 }
-export function ScopeBar({ scope, children, comparison, extra, action }: {
-  scope: WorkspaceScope; children?: ReactNode; comparison?: string; extra?: ReactNode; action?: ReactNode;
+export function ScopeBar({ scope, children, comparison, extra, action, readOnly }: {
+  scope: Pick<WorkspaceScope,'location'|'locations'|'q'|'start'|'end'|'days'>; children?: ReactNode; comparison?: string; extra?: ReactNode; action?: ReactNode; readOnly?: boolean;
 }) {
   const { location, locations, q, start, end, days } = scope
   return <div className={styles.toolbar}>
+    {readOnly ? <><span className={styles.scopeControl}><ScopeIcon type="pin" /> <span className={styles.sampleScope}>All locations</span></span>
+      <span className={styles.scopeControl}><ScopeIcon type="calendar" /> <span className={styles.sampleScope}>Last 7 days</span></span></> : <>
     <DateRangeMenu start={q.start} end={q.end} icon={<ScopeIcon type="filter" />} />
     <span className={styles.scopeControl} data-scope-control="location"><ScopeIcon type="pin" /><Select name="location" label="Location" value={location?.id ?? 'all'} options={[
       ['all', 'All locations'], ...locations.map(l => [l.id, l.name] as [string, string]),
@@ -41,7 +43,7 @@ export function ScopeBar({ scope, children, comparison, extra, action }: {
       ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['custom','Custom dates'],
       ...(q.range === 'all' ? [['all', 'All dates'] as [string, string]] : []),
     ]} /></span>
-    {children}
+    {children}</>}
     {comparison && <small className={styles.comparison}>{comparison === 'prior'
       ? `Compared with ${dateLabel(shiftDay(start, -days))}–${dateLabel(shiftDay(start, -1))}` : comparison}</small>}
     {extra}
@@ -49,16 +51,16 @@ export function ScopeBar({ scope, children, comparison, extra, action }: {
     {action}
   </div>
 }
-export function ViewFilters({ path, scope, children, card }: { path: string; scope: WorkspaceScope; children: ReactNode; card?: string }) {
+export function ViewFilters({ path, scope, children, card }: { path: string; scope: Pick<WorkspaceScope,'q'>; children: ReactNode; card?: string }) {
   return <DashboardFilters key={JSON.stringify(scope.q)} path={path} card={card}>
     {scope.q.product && <input type="hidden" name="product" value={scope.q.product} />}
     {children}
   </DashboardFilters>
 }
-export function EvidenceLink({ scope, query, children }: { scope: WorkspaceScope; query: Query; children: ReactNode }) {
-  return <Link className={styles.textLink} href={dashboardUrl('/dashboard/feedback', scope.query, {
+export function EvidenceLink({ scope, query, children }: { scope: Pick<WorkspaceScope,'query'|'start'|'end'>; query: Query; children: ReactNode }) {
+  return <DashboardPanelLink className={styles.textLink} href={dashboardUrl('/dashboard/feedback', scope.query, {
     start: scope.start, end: scope.end, ...query,
-  })}>{children} <span aria-hidden="true">→</span></Link>
+  })}>{children} <span aria-hidden="true">→</span></DashboardPanelLink>
 }
 export function Empty({ children }: { children: ReactNode }) {
   return <p className={styles.empty}>{children}</p>

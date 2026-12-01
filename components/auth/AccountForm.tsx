@@ -10,6 +10,7 @@ import {
   type FormEvent,
 } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
+import { LoadingRegion } from '@/components/brand/ReplovaLoading'
 import { HeadingText } from '@/components/HeadingText'
 import { authLinkErrorMessage } from '@/lib/authError'
 import { authHref, authScreens, type AuthScreen } from '@/lib/authScreens'
@@ -89,12 +90,14 @@ export function AccountForm({
   purpose,
   recoverySite,
   embedded = false,
+  linkEntry = false,
 }: {
   mode: AuthScreen
   next?: string
   purpose?: string
   recoverySite?: 'live' | 'staging'
   embedded?: boolean
+  linkEntry?: boolean
 }) {
   const [draftEmail, setEmail] = useState<string | null>(null)
   const [password, setPassword] = useState('')
@@ -104,7 +107,10 @@ export function AccountForm({
   const [challenge, setChallenge] = useState<'' | 'current' | 'nonce'>('')
   const [busy, setBusy] = useState(false)
   const locked = useRef(false)
-  const restored = useRef(false)
+  const restored = useRef('')
+  const linkTokens = useRef<{ accessToken:string; refreshToken:string; recovery:boolean } | null>(null)
+  const [sessionCheck, setSessionCheck] = useState<'checking' | 'anonymous' | 'retry'>(mode === 'login' ? 'checking' : 'anonymous')
+  const [checkAttempt, setCheckAttempt] = useState(0)
   const [error, setError] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [notice, setNotice] = useState('')
@@ -156,41 +162,51 @@ export function AccountForm({
     return () => clearTimeout(timer)
   }, [mailState])
   useEffect(() => {
-    if (restored.current) return
-    restored.current = true
+    const check = JSON.stringify([mode,next,checkAttempt])
+    if (restored.current === check) return
+    restored.current = check
     async function restore() {
       const fragment = new URLSearchParams(location.hash.slice(1))
       const accessToken = fragment.get('access_token'),
         refreshToken = fragment.get('refresh_token')
       const message = authLinkErrorMessage(location.search, location.hash)
+      if (accessToken && refreshToken) linkTokens.current = { accessToken, refreshToken, recovery: fragment.get('type') === 'recovery' }
       if (accessToken || refreshToken || fragment.has('error'))
         history.replaceState(
           history.state,
           '',
           location.pathname + location.search,
         )
-      if (accessToken && refreshToken) {
+      const incoming = linkTokens.current
+      if (incoming) {
         const result = await fetch('/api/auth/session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ accessToken, refreshToken }),
+          body: JSON.stringify({ accessToken:incoming.accessToken, refreshToken:incoming.refreshToken }),
         })
-        if (result.ok)
-          location.replace(
-            fragment.get('type') === 'recovery' ? '/update-password' : next,
-          )
+        if (result.status >= 500) throw new Error('Session verification unavailable')
+        linkTokens.current = null
+        if (result.ok) location.replace(incoming.recovery ? '/update-password' : next)
         else location.replace(authHref('expired', next))
       } else if (message && mode !== 'expired') {
         location.replace(authHref('expired', next))
       } else if (!message && (mode === 'login' || mode === 'signup')) {
         const result = await fetch('/api/auth/session', { cache: 'no-store' })
-        if ((await result.json()).authenticated) location.replace(next)
+        if (!result.ok) throw new Error('Session verification unavailable')
+        if ((await result.json()).authenticated) {
+          location.replace(next)
+        } else if (linkEntry) {
+          location.replace(authHref('expired', next))
+        } else {
+          setSessionCheck('anonymous')
+        }
       }
     }
-    void restore().catch(() =>
-      setError('Unable to check your session. Please refresh and try again.'),
-    )
-  }, [mode, next])
+    void restore().catch(() => {
+      if (mode === 'login') setSessionCheck('retry')
+      else setError('Unable to check your session. Please refresh and try again.')
+    })
+  }, [checkAttempt, linkEntry, mode, next])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -308,6 +324,17 @@ export function AccountForm({
       : purpose === 'verify'
         ? 'verify'
         : 'link'
+  if (mode === 'login' && sessionCheck === 'checking')
+    return <LoadingRegion viewport label="Checking your session…" />
+  if (mode === 'login' && sessionCheck === 'retry')
+    return <main className={styles.shell}><section className={styles.card}>
+      <h1>Unable to check your session</h1>
+      <p>Try again to continue.</p>
+      <button type="button" className={styles.primary} onClick={() => {
+        setSessionCheck('checking')
+        setCheckAttempt(attempt => attempt + 1)
+      }}>Try again</button>
+    </section></main>
   const Root = embedded ? 'div' : 'main'
   return (
     <Root className={embedded ? styles.embedded : styles.shell} id={embedded ? undefined : "main-content"}>

@@ -64,7 +64,7 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
             {matches?.total ? <EvidenceLink scope={scope} query={{ theme:selected.key, polarity }}>View all {matches.total} responses</EvidenceLink>
               : <Empty>No {polarity === 'concern' ? 'concerns' : 'praise'} in this period.</Empty>}
           </section>
-          <section className={styles.section}><h2>Related playbook</h2><p>{related?.theme ?? `Review ${selected.name.toLowerCase()}`}</p>
+          <section className={styles.section + ' ' + styles.relatedPlaybook}><h2>Related playbook</h2><p>{related?.theme ?? `Review ${selected.name.toLowerCase()}`}</p>
             {target && <Link className={styles.button + ' ' + styles.primary}
               href={dashboardUrl('/dashboard/playbooks', scope.query, { start:scope.start, end:scope.end, location:target, theme:selected.key, polarity, plan:related?.id })}>Open playbook</Link>}
           </section>

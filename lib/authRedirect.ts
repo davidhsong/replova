@@ -119,7 +119,7 @@ export function getAuthEmailRedirectTo(
   const origin = resolveBrowserAuthOrigin(request, environment)
   if (!origin) return null
 
-  const redirect = new URL('/signin', origin)
+  const redirect = new URL('/auth/link', origin)
   redirect.searchParams.set('next', safeRedirectPath(nextPath))
   return redirect.toString()
 }

@@ -25,7 +25,12 @@ export async function GET() {
   const { data: { user }, error } = await supabase.auth.getUser()
 
   if (error) {
-    await supabase.auth.signOut().catch(() => undefined)
+    if (error.name !== 'AuthSessionMissingError' &&
+        (error.name === 'AuthRetryableFetchError' || !error.status || error.status >= 500)) {
+      return json({ error: 'Unable to check your session' }, 503)
+    }
+    if (error.name !== 'AuthSessionMissingError')
+      await supabase.auth.signOut({ scope:'local' }).catch(() => undefined)
     return json({ authenticated: false, configured: true })
   }
 
@@ -52,15 +57,20 @@ export async function POST(request: NextRequest) {
 
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
-  const { error } = await supabase.auth.setSession({
+  const { data, error } = await supabase.auth.setSession({
     access_token: body.accessToken,
     refresh_token: body.refreshToken,
   })
 
-  if (error) return json({ error: 'The sign-in link is invalid or expired' }, 401)
+  if (error) {
+    if (error.name === 'AuthRetryableFetchError' || (error.status ?? 0) >= 500)
+      return json({ error: 'Unable to check your session' }, 503)
+    return json({ error: 'The sign-in link is invalid or expired' }, 401)
+  }
 
-  const { data: { user }, error: userError } = await supabase.auth.getUser()
-  if (userError || !user?.email_confirmed_at) {
+  // setSession verifies the access token with Auth, or refreshes it through Auth.
+  // Use the returned identity before reading any cookies written in this response.
+  if (!data.user?.email_confirmed_at) {
     await supabase.auth.signOut({scope:'local'})
     return json({ error: 'Unable to verify the signed-in account' }, 401)
   }

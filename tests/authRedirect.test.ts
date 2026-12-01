@@ -34,7 +34,7 @@ test('production magic links return to production and preserve the feedback demo
 
   assert.equal(
     redirect,
-    'https://www.replova.app/signin?next=%2Fdashboard%2Ffeedback-demo'
+    'https://www.replova.app/auth/link?next=%2Fdashboard%2Ffeedback-demo'
   )
 })
 
@@ -52,7 +52,7 @@ test('Vercel Preview magic links use the current allowlisted deployment instead 
       '/dashboard/feedback-demo',
       environment
     ),
-    `${previewOrigin}/signin?next=%2Fdashboard%2Ffeedback-demo`
+    `${previewOrigin}/auth/link?next=%2Fdashboard%2Ffeedback-demo`
   )
   assert.equal(
     getAuthEmailRedirectTo(
@@ -60,7 +60,7 @@ test('Vercel Preview magic links use the current allowlisted deployment instead 
       '/dashboard/feedback-demo',
       { ...productionEnvironment, NEXT_PUBLIC_VERCEL_URL: previewHost }
     ),
-    `${previewOrigin}/signin?next=%2Fdashboard%2Ffeedback-demo`
+    `${previewOrigin}/auth/link?next=%2Fdashboard%2Ffeedback-demo`
   )
 })
 
@@ -78,7 +78,7 @@ test('Playbook demo sign-in returns to the same Preview deployment', () => {
       '/dashboard/playbook/demo',
       environment
     ),
-    `${previewOrigin}/signin?next=%2Fdashboard%2Fplaybook%2Fdemo`
+    `${previewOrigin}/auth/link?next=%2Fdashboard%2Fplaybook%2Fdemo`
   )
   assert.equal(
     getAuthCallbackRedirects(
@@ -102,7 +102,7 @@ test('localhost development magic links remain on localhost', () => {
       '/dashboard/feedback-demo',
       environment
     ),
-    'http://localhost:3000/signin?next=%2Fdashboard%2Ffeedback-demo'
+    'http://localhost:3000/auth/link?next=%2Fdashboard%2Ffeedback-demo'
   )
 })
 
@@ -115,15 +115,15 @@ test('internal destinations retain query and hash while external destinations fa
       '/dashboard/feedback-demo?view=issues#open',
       productionEnvironment
     ),
-    'https://www.replova.app/signin?next=%2Fdashboard%2Ffeedback-demo%3Fview%3Dissues%23open'
+    'https://www.replova.app/auth/link?next=%2Fdashboard%2Ffeedback-demo%3Fview%3Dissues%23open'
   )
   assert.equal(
     getAuthEmailRedirectTo(request, 'https://attacker.example/steal', productionEnvironment),
-    'https://www.replova.app/signin?next=%2Fdashboard'
+    'https://www.replova.app/auth/link?next=%2Fdashboard'
   )
   assert.equal(
     getAuthEmailRedirectTo(request, '//attacker.example/steal', productionEnvironment),
-    'https://www.replova.app/signin?next=%2Fdashboard'
+    'https://www.replova.app/auth/link?next=%2Fdashboard'
   )
 })
 
@@ -146,7 +146,7 @@ test('untrusted origins and spoofed hosts cannot control authentication redirect
       '/dashboard/feedback-demo',
       productionEnvironment
     ),
-    'https://www.replova.app/signin?next=%2Fdashboard%2Ffeedback-demo'
+    'https://www.replova.app/auth/link?next=%2Fdashboard%2Ffeedback-demo'
   )
   assert.equal(
     getAuthEmailRedirectTo(

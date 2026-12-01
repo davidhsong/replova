@@ -276,7 +276,7 @@ export function DeviceSetup({ launch }: { launch?: string }) {
               <span>{i < active ? '✓' : i + 1}</span>{label}</li>)}</ol>}
         <h2 tabIndex={-1} ref={heading} id="device-setup-title">{titles[step]}</h2>
         {step === 'entry' && <>
-          <p className={styles.sub}>Scan the setup card inside your Replova box with your phone camera, or enter its code here.</p>
+          <p className={styles.sub}>Have your device and an NFC-capable phone ready. For a boxed Replova device, scan the setup card with your phone camera or enter the printed code below.</p>
           <form onSubmit={event => {
             event.preventDefault()
             void run('Finding device…', async () => handlePackaged(await findPackagedDevice(code)))
@@ -288,6 +288,15 @@ export function DeviceSetup({ launch }: { launch?: string }) {
               <button className={styles.primary} disabled={Boolean(busy)}>Find device</button>
             </div>
           </form>
+          <details className={styles.help}><summary>See all setup steps</summary>
+            <ol className={styles.instructions}>
+              <li><strong>Identify the device.</strong> Use the private card for a boxed device. Choose <strong>Set up a blank NFC tag</strong> only for an unused, writable sticker or placard.</li>
+              <li><strong>Choose the location and placement.</strong> Pick the branch, then name the exact spot customers will use, such as Front desk.</li>
+              <li><strong>Continue on your phone.</strong> If you started on a computer, scan the QR code on the screen and sign in to the same workspace if asked.</li>
+              <li><strong>Write the link on blank tags.</strong> Use the phone instructions. Boxed devices already contain a feedback link and skip this step.</li>
+              <li><strong>Test and confirm.</strong> Put the device where customers will use it, start a tap test on your phone, and confirm the location and placement. After confirmation, the device appears in Live Devices.</li>
+            </ol>
+          </details>
           <div className={styles.separated}><SetupOption title="Set up a blank NFC tag" detail="Use your phone to write its feedback link."
             disabled={Boolean(busy)} onClick={beginBlank} /></div>
           {drafts.length > 0 && <div className={styles.separated}><h3>Continue a saved setup</h3>
@@ -305,7 +314,7 @@ export function DeviceSetup({ launch }: { launch?: string }) {
             : 'Choose the tag’s location and give the spot a name you’ll recognize.'}</p>
           {grant && <DeviceSummary product={product} title={deviceLabel(product)} detail="Recognized from the setup card" />}
           {locations.length === 0 ? <form onSubmit={addLocation}>
-            <p className={styles.box}>Add your first location to continue setting up this device.</p>
+            <p className={styles.box}>Enter the name of the branch or business where this device will be used. Select Create location, then enter the exact placement.</p>
             <label className={styles.field} htmlFor="device-new-location">Location name</label>
             <input id="device-new-location" name="name" required minLength={2} maxLength={200} placeholder="Location name" />
             <Footer back={() => go('entry')} label="Back"><button className={styles.primary} disabled={Boolean(busy)}>Create location</button></Footer>
@@ -325,7 +334,7 @@ export function DeviceSetup({ launch }: { launch?: string }) {
           </form>}
         </>}
         {step === 'handoff' && draft && <>
-          <p className={styles.sub}>Open this on a phone signed in to the same workspace. This window updates when setup finishes.</p>
+          <p className={styles.sub}>On your phone, open the camera and scan this QR code, or copy and send yourself the private setup link. Sign in to the same Replova workspace if asked. This window updates when your phone confirms the device.</p>
           {summary}
           {handoff && <div className={styles.handoff}>
             {/* Generated on the server from the private, short-lived handoff URL. */}
@@ -347,7 +356,12 @@ export function DeviceSetup({ launch }: { launch?: string }) {
           <p className={styles.sub}>Confirm the correct placement opens before adding it to Live Devices. A test adds zero customer responses.</p>
           {summary}
           <div className={styles.box}><strong>Test it where customers will tap</strong>
-            <p>Unlock your phone. Hold the top of an iPhone or the NFC area on the back of an Android phone against the tap mark. Open the link or notification.</p></div>
+            <ol className={styles.instructions}>
+              <li>Place the device at its final spot, with the tap mark easy to reach.</li>
+              <li>On your unlocked phone, select <strong>Start tap test</strong>. For Android, check that NFC is enabled.</li>
+              <li>Hold the top of an iPhone or the back NFC area of an Android phone against the tap mark. Open the notification in the same browser you used to start the test.</li>
+              <li>Check the business, location, and placement on the page. If they match, select <strong>Confirm this device</strong>, then <strong>View device</strong>.</li>
+            </ol></div>
           <details className={styles.help}><summary>Nothing opens?</summary><ul>
             <li>Lift the phone away and tap again. On iPhone, close the camera or NFC writing app first. On Android, check that NFC is enabled.</li>
             <li>Try the tag away from metal, then test again in its final position.</li>
@@ -359,7 +373,7 @@ export function DeviceSetup({ launch }: { launch?: string }) {
           <p className={styles.sub}>Hold the unlocked phone against the NFC mark and open its notification.</p>
           {summary}
           <ReplovaLoading label="Waiting for tap confirmation…" />
-          <p className={styles.small}>Use the same browser for setup and the tap. Confirm the placement on the page that opens. This test window lasts 10 minutes.</p>
+          <p className={styles.small}>The test stays open for 10 minutes. If the wrong device opens, go back and tap the intended device. If time runs out, go back and start a fresh test.</p>
           <Footer back={() => go('test')} label="Back"><button type="button" className={styles.secondary} disabled={Boolean(busy)} onClick={checkStatus}>Check status</button></Footer>
         </>}
         {step === 'ready' && draft && <>

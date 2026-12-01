@@ -90,12 +90,16 @@ export function WriteDevice({ draft, method, setMethod, copy, close, busy, run, 
           disabled={busy} onClick={() => { setMethod(value); setError('') }}>{label}</button>)}
     </div>
     {method === 'browser' ? <div className={styles.box}><strong>Write with this phone</strong>
-      <p>Hold a blank writable tag nearby. Allow NFC when Chrome asks, then keep the phone still until it finishes.</p></div> :
+      <ol className={styles.instructions}>
+        <li>Unlock your Android phone, enable NFC, and keep the blank, writable tag nearby.</li>
+        <li>Choose <strong>Write to blank tag</strong> and allow NFC access in Chrome.</li>
+        <li>Hold the back NFC area of your phone against the tag until writing finishes. Continue to the tap test when prompted.</li>
+      </ol></div> :
       <>
         <ol className={styles.instructions}>
           <li>Copy the device link below. Open NFC Tools and use its <strong>Read</strong> tab to check that the tag is blank and writable.</li>
           <li>Choose <strong>Write → Add a record → URL / URI</strong>. Enter the link once, including the HTTPS prefix, and save the record.</li>
-          <li>Select <strong>Write</strong>. Hold the phone against the tag until the app reports success, then return here.</li>
+          <li>Select <strong>Write</strong>. Hold the phone against the tag until the app reports success, then return here and choose <strong>I wrote the link</strong>.</li>
         </ol>
         <a className={styles.secondary} target="_blank" rel="noopener noreferrer" href={method === 'iphone'
           ? 'https://apps.apple.com/app/nfc-tools/id1252962749'

@@ -22,9 +22,22 @@ export const WorkspaceNavigation = createContext<{
   scope: string
   filterPending: boolean
   loadingCard?: string
+  preview?: boolean
   navigate: (url: string) => void
   filter: (url: string, card?: string) => void
 }>({ active: '', scope: '', filterPending: false, navigate: () => {}, filter: () => {} })
+
+function previewHref(path: string) {
+  const segment = path.split('?')[0].split('/')[2]
+  return '#demo-' + (segment || 'overview')
+}
+
+export function DashboardPanelLink({ href, ...props }: Omit<FilterLinkProps, 'card'>) {
+  const { preview, navigate } = useContext(WorkspaceNavigation)
+  return <Link {...props} href={preview ? previewHref(href) : href} onNavigate={event => {
+    if (preview) { event.preventDefault(); navigate(href) }
+  }} />
+}
 
 export function dashboardPageLabel(pathname: string) {
   const primary = primaryPages.find(([path]) => pathname === path)
@@ -47,7 +60,7 @@ export function DashboardFilterLink({ href, card, ...props }: FilterLinkProps) {
 
 const icons = [
   'M2 20h20M4 20v-6h4v6m2 0V9h4v11m2 0V4h4v16',
-  'M8 17H4l-2 2v-5a5 5 0 0 1 5-5h5a5 5 0 1 1 0 10H8m7-10h2a4 4 0 0 1 4 4v3l-2-2h-1M6 13h6m-6 3h3',
+  'M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM7 9h10M7 13h7',
   'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 11h8m-8 4h8m-8 3h6',
   'M4 10a3 3 0 0 1 0 4m4-7a7 7 0 0 1 0 10m4-13a11 11 0 0 1 0 16m4-19a15 15 0 0 1 0 22',
@@ -55,7 +68,7 @@ const icons = [
 
 export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
   const router = useRouter()
-  const { active, scope, navigate } = useContext(WorkspaceNavigation)
+  const { active, scope, navigate, preview } = useContext(WorkspaceNavigation)
   const index = primaryPages.findIndex(([path]) => path === active || path !== '/dashboard' && active.startsWith(path + '/'))
   const offsets = [0, 82.53, 176.68, 248.78, 333.4]
   const sizes = [61.7, 79.7, 57.1, 68.5, 76.8]
@@ -68,9 +81,9 @@ export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
   } as React.CSSProperties
   return <nav className={variant === 'side' ? styles.side : styles.top} aria-label={variant === 'side' ? 'Workspace navigation' : 'Dashboard tabs'} style={style}>
     <span aria-hidden="true" className={styles.indicator} data-active={index >= 0} />
-    {primaryPages.map(([path, label], i) => <Link key={path} href={path + scope}
+    {primaryPages.map(([path, label], i) => <Link key={path} href={preview ? previewHref(path) : path + scope}
       aria-current={i === index ? 'page' : undefined}
-      onMouseEnter={() => { if (i !== index) router.prefetch(path + scope) }}
+      onMouseEnter={() => { if (!preview && i !== index) router.prefetch(path + scope) }}
       onFocus={() => { if (i !== index) router.prefetch(path + scope) }}
       onNavigate={event => { event.preventDefault(); navigate(path + scope) }}>
       {variant === 'side' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[i]} /></svg>}

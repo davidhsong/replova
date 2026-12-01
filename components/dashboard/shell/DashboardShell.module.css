@@ -67,22 +67,22 @@
 .backdrop { position:fixed; inset:0; border:0; z-index:61; background:#10182840; }
 .previewShell.shell { width:1520px; height:860px; }
 @media (max-width:899px) {
-  .shell.shell:not(.previewShell) { grid-template-columns:minmax(0,1fr); border-radius:12px; padding:4px; }
-  :where(.shell:not(.previewShell)) .workspace { margin:0; border-radius:10px; }
-  :where(.shell:not(.previewShell)) .menuButton { display:grid; }
-  :where(.shell:not(.previewShell)) .collapseButton { display:none; }
-  :where(.shell:not(.previewShell)) .navigationSlot, :where(.shell:not(.previewShell)) .assistantSlot { position:fixed; z-index:62; top:var(--sheet-top,0px); height:var(--sheet-height,100dvh); max-height:100dvh; transition:transform var(--motion),opacity var(--motion); }
-  :where(.shell:not(.previewShell)) .navigationSlot { left:0; width:min(270px,88vw); background:#f3f4f6; transform:translateX(-105%); }
-  :where(.shell:not(.previewShell)) .navigationOpen { transform:none; }
-  :where(.shell:not(.previewShell)) .assistantSlot { right:0; width:min(370px,100vw); margin:0; border-radius:12px 0 0 12px; transform:translateX(105%); }
-  :where(.shell:not(.previewShell)) .assistantSlot[data-open=true][data-sheet=true] { transform:translateX(0); }
-  :where(.shell:not(.previewShell)) .assistantSlot:not([data-sheet=true]) { transform:translateX(105%); opacity:0; pointer-events:none; }
-  :where(.shell:not(.previewShell)) .assistantSlot > aside { width:100%; }
-  :where(.shell:not(.previewShell)) .header { padding-inline:10px; }
+  .shell.shell:is(:not(.previewShell),[data-reference-dashboard=true]) { grid-template-columns:minmax(0,1fr); border-radius:12px; padding:4px; }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .workspace { margin:0; border-radius:10px; }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .menuButton { display:grid; }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .collapseButton { display:none; }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .navigationSlot, :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .assistantSlot { position:fixed; z-index:62; top:var(--sheet-top,0px); height:var(--sheet-height,100dvh); max-height:100dvh; transition:transform var(--motion),opacity var(--motion); }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .navigationSlot { left:0; width:min(270px,88vw); background:#f3f4f6; transform:translateX(-105%); }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .navigationOpen { transform:none; }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .assistantSlot { right:0; width:min(370px,100vw); margin:0; border-radius:12px 0 0 12px; transform:translateX(105%); }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .assistantSlot[data-open=true][data-sheet=true] { transform:translateX(0); }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .assistantSlot:not([data-sheet=true]) { transform:translateX(105%); opacity:0; pointer-events:none; }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .assistantSlot > aside { width:100%; }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .header { padding-inline:10px; }
 }
 @media (max-width:639px) {
-  :where(.shell:not(.previewShell)) .workspaceName, :where(.shell:not(.previewShell)) .planLabel { display:none; }
-  :where(.shell:not(.previewShell)) .breadcrumbs { font-size:12px; }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .workspaceName, :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .planLabel { display:none; }
+  :where(.shell:not(.previewShell), .previewShell[data-reference-dashboard=true]) .breadcrumbs { font-size:12px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .shell.shell,.navigationSlot,.assistantSlot { transition:none !important; }
@@ -122,3 +122,10 @@
 @media (prefers-reduced-motion:reduce) { .assistantToggle .assistantChevron { transition:none; } }
 
 .filterOverlay:not(:has([role=status])) { visibility:hidden; }
+
+.navigationPending[data-billing] { inset-block-start:52px; }
+@media(max-width:899px) {
+  .navigationPending[data-billing] { inset-block-start:38px; }
+  .previewShell.shell[data-reference-dashboard=true] { position:relative; width:100%; height:100%; }
+  .previewShell[data-reference-dashboard=true] :is(.navigationSlot,.assistantSlot,.backdrop) { position:absolute; height:100%; }
+}

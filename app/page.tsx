@@ -6,7 +6,7 @@ import { DemoCta } from '@/components/marketing/IndustryBooking'
 import { MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
 import { VisitWorkflow } from '@/components/marketing/VisitWorkflow'
 import { HomeFaq } from '@/components/marketing/HomeFaq'
-import { FeedbackDashboard } from '@/components/marketing/FeedbackDashboard'
+import { LiveDashboardDemo } from '@/components/marketing/LiveDashboardDemo'
 import { PageHero } from '@/components/marketing/MarketingPage'
 import { ResearchProof } from '@/components/marketing/ResearchProof'
 import { Eyebrow } from '@/components/marketing/Eyebrow'
@@ -111,8 +111,12 @@ export default function Home() {
         <PageHero
           label="Private feedback for local businesses"
           title={<HeadingText display accent="your next advantage">Turn every feedback into</HeadingText>}
-          lead={<>The <Link href="/products/replova-dot">Dot sticker</Link> and <Link href="/products/replova-tap">Tap placard</Link> collect private customer feedback by location. Track recurring issues and fixes in Playbooks. <Link href="/products/replova-ai">Replova AI</Link> is in development for Google review replies and trends.</>}
-          media={<FeedbackDashboard />}
+          lead={<>
+            <span>Collect private, location-specific feedback with the <Link href="/products/replova-dot">Dot sticker</Link> or <Link href="/products/replova-tap">Tap placard</Link>.</span>
+            <span>Find recurring issues and track fixes in Playbooks.</span>
+            <span className="home-hero-roadmap">In development · <Link href="/products/replova-ai">Replova AI</Link> for Google review replies and trends.</span>
+          </>}
+          media={<LiveDashboardDemo />}
         >
           <DemoCta />
         </PageHero>

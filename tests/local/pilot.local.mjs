@@ -181,8 +181,9 @@ async function run() {
   const profile=process.argv.includes('--profile-navigation')
   const deviceRun=process.argv.includes('--add-device')
   const polish=process.argv.includes('--dashboard-polish')
+  const publicAuth=process.argv.includes('--auth-and-preview')
   const trips=[]
-  const evidenceRun=polish || deviceRun || profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
+  const evidenceRun=publicAuth || polish || deviceRun || profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
   const secondUser={...actor,id:randomUUID(),email:'second@example.invalid'}
   const secondSession={...session,user:secondUser,access_token:jwt('authenticated',secondUser.id)}
   if (evidenceRun) {
@@ -315,7 +316,7 @@ async function run() {
     'postcss.config.mjs',
   ])
     cpSync(f, path.join(site, f), { recursive: true })
-  const devTrace = (polish && process.argv.includes('--dev')) || process.env.DASHBOARD_KIT_DEV === '1' && process.argv.includes('--dashboard-kit')
+  const devTrace = ((polish || publicAuth) && process.argv.includes('--dev')) || process.env.DASHBOARD_KIT_DEV === '1' && process.argv.includes('--dashboard-kit')
   if (evidenceRun && !devTrace) cpSync(path.join(root,'node_modules'),path.join(site,'node_modules'),{recursive:true})
   else symlinkSync(path.join(root, 'node_modules'), path.join(site, 'node_modules'), 'junction')
   const env = {
@@ -410,7 +411,8 @@ net.Socket.prototype.connect=function(...args){
     } catch {}
     await delay(500)
   }
-  if (polish) await (await import('./dashboardPolish.mjs')).checkDashboardPolish({origin,session,secondSession,client})
+  if (publicAuth) await (await import('./authAndPreview.mjs')).checkAuthAndPreview({origin,session})
+  else if (polish) await (await import('./dashboardPolish.mjs')).checkDashboardPolish({origin,session,secondSession,client})
   else if (deviceRun) await (await import('./addDevice.mjs')).checkAddDevice({origin,session,secondSession,client})
   else if (profile) {
     if (!devTrace) await profileNavigation({origin,session,client,trips})

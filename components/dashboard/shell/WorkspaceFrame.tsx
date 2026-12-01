@@ -36,19 +36,20 @@ type Props = {
 
 export default function WorkspaceFrame({ children, sidebar, workspaceName, breadcrumbLocation, product, pathname, activePath, primary, filterPending, plan, workspace, identity }: Props) {
   const narrowViewport = useSyncExternalStore(subscribe, () => matchMedia(compactQuery).matches, () => false)
-  const compact = Boolean(workspace) && narrowViewport
+  const compact = Boolean(workspace || primary) && narrowViewport
   const [desktopChat, setDesktopChat] = useState(true)
   const [sheet, setSheet] = useState<'navigation' | 'chat' | null>(null)
   const [collapsed, setCollapsed] = useState(false)
   const chatOpen = compact ? sheet === 'chat' : desktopChat
   const navOpen = compact && sheet === 'navigation'
   const navHidden = compact ? !navOpen : Boolean(primary && collapsed)
+  const liveWorkspace = Boolean(workspace)
   const scroller = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     if (!pathname) return
     scroller.current?.scrollTo({ top:0, behavior:'instant' })
-    if (narrowViewport) window.scrollTo({ top:0, behavior:'instant' })
-  }, [activePath, pathname, narrowViewport])
+    if (narrowViewport && liveWorkspace) window.scrollTo({ top:0, behavior:'instant' })
+  }, [activePath, pathname, narrowViewport, liveWorkspace])
   const panel = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -72,7 +73,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
     return () => window.removeEventListener('replova:close-assistant', close)
   }, [])
   useEffect(() => {
-    if (!compact || !sheet) return
+    if (!liveWorkspace || !compact || !sheet) return
     const original = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const viewport = window.visualViewport
@@ -89,7 +90,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
       viewport?.removeEventListener('resize', resize)
       viewport?.removeEventListener('scroll', resize)
     }
-  }, [compact, sheet])
+  }, [liveWorkspace, compact, sheet])
   useEffect(() => {
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
@@ -117,8 +118,8 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
         trigger={trigger} navTrigger={navTrigger} navigationOpen={navOpen} navigationCollapsed={collapsed} assistantOpen={chatOpen}
         onNavigationToggle={() => setSheet(navOpen ? null : 'navigation')}
         onNavigationCollapseToggle={() => setCollapsed(!collapsed)} onAssistantToggle={toggleChat} />
-      {primary && <DashboardNavigation variant="top" />}
-      {primary && activePath && activePath !== pathname && !filterPending && <div className={styles.navigationPending}>
+      {primary && (activePath ?? pathname) !== '/dashboard/billing' && <DashboardNavigation variant="top" />}
+      {primary && activePath && activePath !== pathname && !filterPending && <div className={styles.navigationPending} data-billing={(activePath ?? pathname) === '/dashboard/billing' || undefined}>
         <ReplovaLoading label={`Loading ${dashboardPageLabel(activePath)}`} delay={200} />
       </div>}
       <Content className={`${preview ? '' : 'main'} ${styles.contentFrame}`} id={preview ? 'demo-work' : 'main-content'}>{primary ? <PanelTransition pathname={pathname!}><FilterMenus>{children}</FilterMenus></PanelTransition> : children}</Content>

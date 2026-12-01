@@ -72,12 +72,14 @@ export function FilterSelect({ name, label, value, options }: {
 }) {
   const { set } = useContext(MenuContext)
   const input = useRef<HTMLInputElement>(null)
-  const selected = options.find(([key]) => key === value) ?? options[0]
+  const [choice, setChoice] = useState(value)
+  const selected = options.find(([key]) => key === choice) ?? options[0] ?? ['',label]
   return <FilterMenu label={label} title={selected[1]}>
     <input name={name} type="hidden" defaultValue={selected[0]} ref={input} />
     {options.map(([key, text]) => <button type="button" key={key} aria-pressed={key === selected[0]} onClick={event => {
       const form = input.current?.form
       if (input.current) input.current.value = key
+      setChoice(key)
       dismissMenu(event, set)
       if (name === 'range' && key === 'custom') {
         form?.querySelector<HTMLButtonElement>('[data-date-toggle]')?.click()

@@ -66,7 +66,8 @@ export async function checkDashboardPolish({ origin, session, secondSession, cli
     await openMenu()
     await menu.getByRole('menuitem',{name:'Billing'}).click()
     await page.waitForURL('**/dashboard/billing')
-    await page.getByRole('navigation',{name:'Dashboard tabs'}).waitFor()
+    await page.getByRole('navigation',{name:'Workspace navigation'}).waitFor()
+    assert.equal(await page.getByRole('navigation',{name:'Dashboard tabs'}).count(),0)
     await go('/devices?location=all')
     const directory = page.getByRole('heading',{name:'Device directory'}).locator('..').locator('..').locator('..')
     await page.route(url=>url.searchParams.get('sort')==='name',async route=>{
