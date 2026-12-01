@@ -170,7 +170,9 @@
 .step[open] .stepChevron { transform:rotate(180deg); }
 .stepBody { border-top:1px solid var(--ui-line); padding:12px 13px 13px; }
 .stepGuidance { display:grid; gap:12px; margin-bottom:15px; }
-.stepGuidance .stepGuidanceGroup h3,.stepGuidance .stepRecommendation h3 { margin:0 0 4px; font-size:inherit; font-weight:700; }
+:global(#main-content) .stepGuidance :is(.stepGuidanceGroup,.stepRecommendation) h3 {
+  margin:0 0 4px; font-size:12px; font-weight:700; line-height:1.35; letter-spacing:normal;
+}
 .stepTasks { display:grid; gap:4px; margin:0; padding-inline-start:17px; list-style:disc; }
 .stepTasks li::marker { color:#526f85; }
 .stepGuidanceGroup > a { display:inline-block; margin-top:5px; }

@@ -113,7 +113,7 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     assert.match(await passwordToggle.evaluate(el=>getComputedStyle(el.parentElement,'::details-content').transitionProperty),/block-size/)
     for(const field of ['New password','Confirm new password']){
       const input=pc.getByLabel(field,{exact:true})
-      assert.equal(await input.isVisible(),true)
+      await input.waitFor({state:'visible'})
       assert.equal(await input.evaluate(el=>Math.round(el.getBoundingClientRect().height)),44)
     }
     await pc.getByLabel('New password',{exact:true}).fill('shortpass')
