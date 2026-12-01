@@ -76,7 +76,7 @@ function FilterMenu({ label, title, icon, date, children }: {
   return <div className={styles.filterMenu} data-filter-menu="" data-open={open} data-dates-menu={date || undefined}
     onBlur={event => { if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) set('') }}
     onKeyDown={event => {
-      if (event.key === 'Escape' && open) { event.stopPropagation(); close(); return }
+      if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close(); return }
       if (!date && ['ArrowDown','ArrowUp','Home','End'].includes(event.key)) {
         event.preventDefault()
         const buttons = [...(panel.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
