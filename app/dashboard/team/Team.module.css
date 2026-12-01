@@ -3,9 +3,40 @@
 .columns { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:start; gap:18px; }
 .filters { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .filters input { min-width:0; flex:1 0 138px; }
-.addMember { display:inline-flex; align-items:center; gap:5px; flex:none; }
+.addMember { display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:none; min-height:38px;
+  padding:7px 12px; border:1px solid #18354f; border-radius:6px; background:#18354f; color:#fff; font:inherit; font-weight:650; cursor:pointer; }
+.addMember:hover { background:#294b69; border-color:#294b69; }
 .addMember span { font-size:16px; line-height:1; }
-.editorIntro { margin:0 0 13px; color:#4c6174; }
+.directoryActions { display:flex; justify-content:flex-end; margin:-3px 0 10px; }
+.manageButton { padding:4px 0; border:0; background:transparent; color:#294b69; text-decoration:underline; text-underline-offset:3px; font:inherit; cursor:pointer; }
+.teamDialog.teamDialog { left:50%; width:min(560px,calc(100vw - 28px)); }
+.dialogHead { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding:20px 22px 16px; background:#f7f9fa; border-bottom:1px solid #dce4e9; }
+.dialogHead h2 { margin:0 0 4px; font-size:22px; line-height:1.2; }
+.dialogHead p,.aiDraft p,.optionEditor p { margin:0; color:#4c6174; }
+.dialogHead button { flex:none; }
+.dialogBody { padding:19px 22px 20px; }
+.profileFields,.profileFields label,.teamChoice,.optionEditor label { display:grid; gap:6px; min-width:0; font-weight:600; }
+.profileFields { gap:15px; }
+.profileFields small { font-size:11px; font-weight:400; color:#52616e; margin-left:5px; }
+.profileRole { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:12px; }
+.teamChoice button[aria-expanded] { width:100%; max-width:none; min-height:42px; padding:8px 11px; border-color:#bfccd5; border-radius:5px; font-size:13px; }
+.teamDialog textarea { resize:vertical; box-sizing:border-box; width:100%; min-height:96px; padding:10px 12px;
+  border:1px solid #aabcca; border-radius:5px; background:white; color:#1a2530; font:inherit; font-size:13px; font-weight:400; }
+.teamDialog textarea::placeholder { color:#617482; }
+.aiDraft { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px;
+  padding:10px 12px; border:1px solid #dce4e9; border-radius:6px; background:#f4f7f9; font-weight:400; }
+.aiDraft p { flex:1 1 190px; font-size:12px; }
+.aiDraft button { min-height:34px; }
+.optionToolbar,.optionActions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.optionTabs { display:flex; gap:3px; padding:3px; background:#edf2f5; border-radius:6px; }
+.optionTabs button { border:1px solid transparent; background:transparent; border-radius:4px; padding:6px 9px; color:#324f65; }
+.optionTabs button[aria-pressed=true] { background:white; border-color:#d4dfe7; font-weight:650; }
+.optionEditor { display:grid; gap:8px; margin-top:12px; padding:12px; background:#f4f7f9; border:1px solid #dce4e9; border-radius:6px; }
+.optionsList { list-style:none; padding:0; margin:13px 0 0; }
+.optionsList li { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto auto; gap:7px; padding:9px 0; border-top:1px solid #dce4e9; }
+.optionsList li div { overflow-wrap:anywhere; }
+.optionsList small { display:block; color:#4c6174; }
+.optionEmpty { color:#4c6174; margin:18px 0 3px; }
 .directory,.chart { list-style:none; padding:0; margin:10px 0 0; }
 .directory li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; padding:12px 0; border-top:1px solid #dce4e9; align-items:center; }
 .directory li strong { font-size:13px; }
@@ -29,3 +60,8 @@
 .remove { color:#8b4235; background:#fff; border:1px solid #dcbfb9; border-radius:5px; min-height:38px; padding:7px 10px; }
 @media(max-width:1120px) { .columns { grid-template-columns:1fr; } }
 @media(max-width:560px) { .filters input[type=search] { flex-basis:100%; } }
+@media(max-width:460px) {
+  .profileRole { grid-template-columns:1fr; }
+  .dialogHead,.dialogBody { padding-inline:15px; }
+  .directoryActions { justify-content:flex-start; }
+}

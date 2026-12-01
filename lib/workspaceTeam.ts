@@ -3,11 +3,18 @@ import { checked } from '@/lib/pilot/access'
 import type { WorkspaceScope } from './workspaceFeedback'
 
 export type TeamMember = { id:string; display_name:string; job_title:string; department:string; responsibilities:string }
+export type TeamOptionKind = 'department' | 'title'
+export type TeamOption = { id:string; kind:TeamOptionKind; name:string }
 type TeamStats = { id:string; private_count:number; public_count:number }
 
 export async function teamDirectory(scope: Pick<WorkspaceScope,'admin'|'workspace'>) {
   return checked(await scope.admin.from('playbook_people').select('id,display_name,job_title,department,responsibilities')
     .eq('workspace_id',scope.workspace.id).eq('active',true).order('display_name').order('id').returns<TeamMember[]>()) ?? []
+}
+
+export async function teamOptions(scope: Pick<WorkspaceScope,'admin'|'workspace'>) {
+  return checked(await scope.admin.from('team_directory_options').select('id,kind,name')
+    .eq('workspace_id',scope.workspace.id).order('name').order('id').returns<TeamOption[]>()) ?? []
 }
 
 export async function teamStats(scope: Pick<WorkspaceScope,'admin'|'workspace'|'ids'>, employee?:string) {

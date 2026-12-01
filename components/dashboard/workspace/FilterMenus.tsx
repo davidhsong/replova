@@ -125,6 +125,18 @@ export function FilterSelect({ name, label, value, options }: {
   </FilterMenu>
 }
 
+export function ChoiceMenu({label, value, options, onSelect, placeholder}: {
+  label:string; value:string; options:[string,string][]; onSelect:(value:string)=>void; placeholder:string
+}) {
+  const {set}=useContext(MenuContext)
+  return <FilterMenu label={label} title={options.find(([id])=>id===value)?.[1] ?? placeholder}>
+    {options.map(([id,text])=><button key={id} type="button" aria-pressed={id===value} onClick={event=>{
+      dismissMenu(event,set)
+      onSelect(id)
+    }}>{text}</button>)}
+  </FilterMenu>
+}
+
 export function DateRangeMenu({ start, end, icon }: { start?: string; end?: string; icon: ReactNode }) {
   const { set } = useContext(MenuContext)
   return <FilterMenu label="Custom dates" icon={icon} date>

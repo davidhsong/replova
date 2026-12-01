@@ -17,7 +17,8 @@ export async function WorkspaceFeedback({ query }: { query: Query }) {
   const [result, summary, devices, employees] = await Promise.all([feedbackPage(scope, page * pageSize), workspaceSummary(scope), workspaceDevices(scope),teamDirectory(scope)])
   const { total, written, rows } = result
   const mentioned=employees.find(person=>person.id===query.employee)
-  return <div className={styles.view} data-view="feedback">
+  const responseLabel=total===1 ? 'response' : 'responses'
+  return <div className={styles.view} data-view="feedback" data-employee-filter={mentioned ? true : undefined}>
     <h1 className={styles.srOnly}>All Feedback</h1>
     <ViewFilters path={path} scope={scope} card="feedback-results">
       {query.entry && <input type="hidden" name="entry" value={query.entry} />}
@@ -37,23 +38,33 @@ export async function WorkspaceFeedback({ query }: { query: Query }) {
           options={[[ '', 'All mentions'], ['concern','Concerns'], ['praise','Praise']]} />}
       </ScopeBar>
       <div className={styles.inlineFilters} data-card-filter>
-        <div><h2>Customer feedback</h2><p>{total} responses · {written} with written comments</p></div>
-        {mentioned && <p>{total ? 'Mentions of ' + mentioned.display_name : 'No private feedback mentions ' + mentioned.display_name + ' in this view.'}</p>}
-        <label className={styles.checkbox}><input name="written" type="checkbox" value="1" defaultChecked={query.written === '1'} /> Written only</label>
-        <a href={dashboardUrl('/api/dashboard/feedback/export', query, { page: undefined })} className={styles.button}>↓ Export CSV</a>
-        <div className={styles.search}><input name="search" type="search" aria-label="Search comments or placements" placeholder="Search comments or placements" defaultValue={query.search} />
-          <button type="submit" aria-label="Search feedback"><svg viewBox="0 0 20 20" aria-hidden="true">
-            <circle cx="8.5" cy="8.5" r="4.75" /><path d="m12 12 4.5 4.5" />
-          </svg></button></div>
-        <div className={styles.segments} aria-label="Review status">
-          {[['', 'All responses'], ['pending','To review'], ['reviewed','Reviewed']].map(([value, label]) => <DashboardFilterLink
-            key={label} card="feedback-results" aria-current={(query.review ?? '') === value ? 'true' : undefined}
-            href={dashboardUrl(path, query, { review: value, page: undefined })}>{label}</DashboardFilterLink>)}
-          {query.review && <input type="hidden" name="review" value={query.review} />}
+        <div className={styles.feedbackToolbarHead}>
+          <div><h2>Customer feedback</h2><p>{total} {responseLabel} · {written} with written comments</p></div>
+          <a href={dashboardUrl('/api/dashboard/feedback/export', query, { page: undefined })} className={styles.button}>↓ Export CSV</a>
         </div>
-        <Select name="sort" label="Sort feedback" value={query.sort} options={[
-          ['newest','Newest first'], ['oldest','Oldest first'], ['highest','Highest rating'], ['lowest','Lowest rating'],
-        ]} />
+        {mentioned && <div className={styles.employeeBadge}>
+          <span>Mentions of <strong>{mentioned.display_name}</strong></span>
+          <DashboardFilterLink card="feedback-results" aria-label={'Clear employee filter for '+mentioned.display_name}
+            href={dashboardUrl(path,query,{employee:undefined,entry:undefined,page:undefined})}>×</DashboardFilterLink>
+        </div>}
+        <div className={styles.feedbackToolbarControls}>
+          <div className={styles.search}><input name="search" type="search" aria-label="Search comments or placements" placeholder="Search comments or placements" defaultValue={query.search} />
+            <button type="submit" aria-label="Search feedback"><svg viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="8.5" cy="8.5" r="4.75" /><path d="m12 12 4.5 4.5" />
+            </svg></button></div>
+          <div className={styles.feedbackToolbarActions}>
+            <label className={styles.checkbox}><input name="written" type="checkbox" value="1" defaultChecked={query.written === '1'} /> Written only</label>
+            <div className={styles.segments} aria-label="Review status">
+              {[['', 'All responses'], ['pending','To review'], ['reviewed','Reviewed']].map(([value, label]) => <DashboardFilterLink
+                key={label} card="feedback-results" aria-current={(query.review ?? '') === value ? 'true' : undefined}
+                href={dashboardUrl(path, query, { review: value, page: undefined })}>{label}</DashboardFilterLink>)}
+              {query.review && <input type="hidden" name="review" value={query.review} />}
+            </div>
+            <Select name="sort" label="Sort feedback" value={query.sort} options={[
+              ['newest','Newest first'], ['oldest','Oldest first'], ['highest','Highest rating'], ['lowest','Lowest rating'],
+            ]} />
+          </div>
+        </div>
       </div>
     </ViewFilters>
     <section className={styles.feedbackList} aria-label="Customer responses">
@@ -74,9 +85,9 @@ export async function WorkspaceFeedback({ query }: { query: Query }) {
             <FormButton>{row.reviewed_at ? 'Mark to review' : 'Mark reviewed'}</FormButton>
           </form>
         </div> }))} />
-      {!rows.length && <Empty>{total ? 'No responses on this page.' : 'No customer responses match these filters.'}</Empty>}
+      {!rows.length && <Empty>{total ? 'No responses on this page.' : mentioned ? 'No private feedback mentions '+mentioned.display_name+' in this view.' : 'No customer responses match these filters.'}</Empty>}
       <footer className={styles.pager}>
-        <span>{rows.length ? `${page * pageSize + 1}–${page * pageSize + rows.length} of ${total} responses` : `${total} responses`}</span>
+        <span>{rows.length && total>1 ? `${page * pageSize + 1}–${page * pageSize + rows.length} of ${total} responses` : `${total} ${responseLabel}`}</span>
         <div>{page > 0 && <DashboardFilterLink card="feedback-results" className={styles.button} aria-label="Previous page" href={dashboardUrl(path, query, { page: String(page - 1) })}>‹</DashboardFilterLink>}
           {(page + 1) * pageSize < total && <DashboardFilterLink card="feedback-results" className={styles.button} aria-label="Next page" href={dashboardUrl(path, query, { page: String(page + 1) })}>›</DashboardFilterLink>}</div>
       </footer>
