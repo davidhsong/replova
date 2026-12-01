@@ -22,9 +22,11 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
   const password = body.password
   if ((action === 'signup' || action === 'update') && !validNewPassword(password))
     return reply(
-      { field: 'password', error: 'Use a password or passphrase of at least 15 characters.' },
+      { field: 'password', error: 'Enter a password.' },
       400,
     )
+  if ((action === 'signup' || action === 'update') && body.confirmation !== password)
+    return reply({ field: 'password', error: 'Passwords don’t match.' }, 400)
 
   const jar = await cookies()
   const auth = createClient(jar).auth

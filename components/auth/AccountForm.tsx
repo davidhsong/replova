@@ -140,7 +140,7 @@ export function AccountForm({
     emailEntry && !validEmail
       ? 'Enter a valid email address.'
       : choosing && !validNewPassword(password)
-        ? 'Use at least 15 characters for your new password.'
+        ? 'Enter your new password.'
         : choosing && password !== confirmationValue
           ? 'Confirm your new password to continue.'
           : challenge === 'current' && !current
@@ -236,6 +236,7 @@ export function AccountForm({
         body: JSON.stringify({
           ...(emailEntry ? { email: email.trim() } : {}),
           ...(choosing || mode === 'login' ? { password } : {}),
+          ...(choosing ? { confirmation: confirmationValue } : {}),
           ...(challenge === 'current' ? { currentPassword: current } : {}),
           ...(challenge === 'nonce' ? { nonce: nonce.trim() } : {}),
           next,

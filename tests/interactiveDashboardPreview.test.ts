@@ -10,12 +10,15 @@ test('public pages share a reduced overview', async () => {
   }
 })
 
-test('public overview uses sample feedback and exposes no navigation or actions', async () => {
+test('public overview uses sample feedback and offers only a booking reply', async () => {
   const sample = await readFile('components/marketing/LiveDashboardDemo.tsx','utf8')
   const frame = await readFile('components/marketing/FeedbackDashboard.tsx','utf8')
+  const chat = await readFile('components/marketing/PublicDemoChat.tsx','utf8')
   assert.match(sample, /Sample responses this week/)
   assert.match(frame, /Illustrative data/)
-  for (const source of [sample,frame]) {
+  assert.match(sample, /<PublicDemoChat/)
+  assert.match(chat, /<IndustryDemoLink[^>]*>\{publicDemoReply\}/)
+  for (const source of [sample,frame,chat]) {
     assert.doesNotMatch(source, /WorkspaceFrame|DashboardNavigation|fetch\s*\(|getSupabase|href=/)
   }
 })

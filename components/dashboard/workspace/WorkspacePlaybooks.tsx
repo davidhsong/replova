@@ -129,14 +129,26 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
     <section className={styles.section}><div className={styles.cardHeader}><div><h2>Action checklist</h2><p>Open a step for instructions and an owner.</p></div><small>{done} of 4 complete</small></div>
       <ul className={styles.checklist}>{planSteps(book).map(step => {
         const state = saved.steps?.[step.key]
-        return <li key={step.key}><details><summary>{state?.done ? '☑' : '☐'} {step.title} <small>{state?.owner || saved.owner}</small></summary>
-          <p>{step.instruction}</p><form action={updateDashboardPlan.bind(null,book.id,query)} className={styles.settingsForm}>
+        const owner = state?.owner || saved.owner
+        return <li key={step.key}><details className={styles.step}><summary>
+          <span className={styles.stepStatus} data-complete={Boolean(state?.done)} aria-hidden="true">
+            {state?.done && <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="m3 8 3 3 7-7" /></svg>}
+          </span>
+          <span className={styles.stepTitle}><strong>{step.title}</strong>
+            <small>{state?.done ? 'Complete' : 'Open'}{owner ? ' · ' + owner : ''}</small>
+          </span>
+          <svg className={styles.stepChevron} viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </summary>
+          <div className={styles.stepBody}><p>{step.instruction}</p>
+          <form action={updateDashboardPlan.bind(null,book.id,query)} className={styles.stepForm}>
             <input type="hidden" name="step" value={step.key} />
             <input type="hidden" name="version" value={saved.version ?? 0} />
-            <label>Assigned to<input name="owner" maxLength={80} defaultValue={state?.owner || saved.owner} /></label>
-            <label><input type="checkbox" name="done" value="1" defaultChecked={state?.done} /> Complete</label>
-            <FormButton>Save step</FormButton>
-          </form>
+            <label className={styles.stepOwner}>Assigned to<input name="owner" placeholder="Team member’s name" maxLength={80} defaultValue={owner} /></label>
+            <div className={styles.stepActions}>
+              <label><input type="checkbox" name="done" value="1" defaultChecked={state?.done} /> Mark complete</label>
+              <FormButton primary>Save step</FormButton>
+            </div>
+          </form></div>
         </details></li>
       })}</ul>
     </section>

@@ -34,6 +34,7 @@
   font-weight: 640;
 }
 .card form,
+.embedded form,
 .content {
   display: grid;
   gap: 15px;
@@ -47,8 +48,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.card a:focus-visible,
-.card button:focus-visible {
+:is(.card,.embedded) :is(a,button):focus-visible {
   outline: 3px solid #476d93;
   outline-offset: 3px;
 }
@@ -72,7 +72,7 @@
 .labelRow a {
   font-weight: 450;
 }
-.card input {
+:is(.card,.embedded) input {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -85,17 +85,17 @@
   font: inherit;
   font-size: 16px;
 }
-.card input:focus {
+:is(.card,.embedded) input:focus {
   outline: 2px solid #466b91;
   outline-offset: 1px;
 }
-.card input[aria-invalid='true'] {
+:is(.card,.embedded) input[aria-invalid='true'] {
   border-color: #ab3939;
 }
 .secret {
   position: relative;
 }
-.secret input {
+:is(.card,.embedded) .secret input {
   padding-right: 46px;
 }
 .secret button {

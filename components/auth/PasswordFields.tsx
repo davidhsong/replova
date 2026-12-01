@@ -1,6 +1,6 @@
 'use client'
 import { useRef, useState, type ReactNode } from 'react'
-import { minimumPasswordLength, passwordStrength } from '@/lib/passwordPolicy'
+import { passwordStrength } from '@/lib/passwordPolicy'
 import styles from './Auth.module.css'
 
 export function PasswordField({
@@ -111,12 +111,9 @@ export function NewPasswordFields({
           value={password}
           onChange={setPassword}
           autoComplete="new-password"
-          description="password-policy strength-label password-error"
+          description="strength-label password-error"
           invalid={!!error}
         />
-        <p id="password-policy" className={styles.hint}>
-          At least {minimumPasswordLength} characters. Spaces are welcome.
-        </p>
         <div className={styles.meter} data-score={score} aria-hidden="true">
           {[1, 2, 3, 4].map((n) => (
             <i key={n} data-filled={n <= score} />

@@ -15,6 +15,12 @@
 .overview > figure { margin-top:16px; }
 .highlights article { padding-top:13px; margin-top:13px; border-top:1px solid #e2e9ee; }
 .highlights h3 + p { margin-top:4px; }
+.demoChat { border-top:1px solid #e2e9ee; margin-top:13px; padding-top:12px; }
+.demoChat summary { cursor:pointer; font-size:13px; font-weight:650; }
+.demoChat form { display:flex; gap:6px; margin-top:8px; }
+.demoChat input { flex:1; width:0; min-width:0; background:#f7f9fb; border:1px solid #cfdce6; border-radius:6px; padding:7px 8px; font:inherit; font-size:12px; color:inherit; }
+.demoChat button { border:0; border-radius:6px; background:#243e56; color:white; padding:6px 10px; font:inherit; font-size:12px; cursor:pointer; }
+.demoChat a { display:inline-block; margin-top:8px; font-size:13px; font-weight:600; text-decoration:underline; text-underline-offset:2px; }
 @media(min-width:900px) and (prefers-reduced-motion:no-preference) {
  .preview[data-enter=waiting] :is(.overview,.highlights) { opacity:0; }
  .preview[data-enter=true] .overview { animation:overview-reveal .55s ease both; }

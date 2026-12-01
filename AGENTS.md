@@ -34,7 +34,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ### `/onboard` ? Account creation
 
 - Public email/password signup uses managed Supabase signup. Verify the address once, then provision the default workspace through the verified transactional RPC. No listing, business name or payment is required.
-- New passwords and recovered passwords require at least 15 characters. Set or reset password uses Supabase recovery, including for legacy identities.
+- New and recovered passwords must match their confirmation and satisfy the managed Supabase Auth policy. Set or reset password uses Supabase recovery, including for legacy identities.
 
 ### `/auth/callback` ? Auth callback
 

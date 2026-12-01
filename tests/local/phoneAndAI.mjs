@@ -78,6 +78,66 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
       (select count(*)::int from tap_feedback where placard_id=$1) responses`,[device.id])
     assert.deepEqual(counts,{devices:1,responses:0})
 
+    const {rows:[encounter]}=await client.query('select encounter from tap_open($1,false)',[device.id])
+    await client.query("select tap_submit($1,$2,5,'')",[device.id,encounter.encounter])
+    await client.query("update tap_placards set device_name='North counter device' where id=$1",[device.id])
+    const devicesPath='/dashboard/devices?location='+locations[1].id
+    await pc.goto(origin+devicesPath)
+    const node=pc.getByRole('button',{name:/North counter device, .*1 response/})
+    await node.hover()
+    const tip=pc.getByRole('tooltip')
+    assert.match(await tip.innerText(),/Responses\s+1/)
+    assert.match(await tip.innerText(),/Location\s+North branch/)
+    assert.match(await tip.innerText(),/Placement\s+QA front counter/)
+    assert.notEqual(await tip.evaluate(el=>getComputedStyle(el).animationName),'none')
+    const mobileOwner=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium'})
+    await mobileOwner.addCookies(signedIn(session,origin))
+    const ownerPage=await mobileOwner.newPage()
+    await ownerPage.goto(origin+devicesPath)
+    await ownerPage.getByRole('button',{name:/North counter device, .*1 response/}).tap()
+    await ownerPage.getByRole('tooltip').getByText('North branch').waitFor()
+
+    await pc.goto(origin+'/dashboard/settings')
+    const passwordToggle=pc.getByText('Change password',{exact:true})
+    await passwordToggle.click()
+    assert.match(await passwordToggle.evaluate(el=>getComputedStyle(el.parentElement,'::details-content').transitionProperty),/block-size/)
+    for(const field of ['New password','Confirm new password']){
+      const input=pc.getByLabel(field,{exact:true})
+      assert.equal(await input.isVisible(),true)
+      assert.equal(await input.evaluate(el=>Math.round(el.getBoundingClientRect().height)),44)
+    }
+    await pc.getByLabel('New password',{exact:true}).fill('shortpass')
+    await pc.getByLabel('Confirm new password',{exact:true}).fill('different')
+    await pc.getByText('Passwords don’t match',{exact:true}).waitFor()
+    assert.equal(await pc.getByRole('button',{name:'Save password'}).isEnabled(),false)
+    await pc.getByLabel('Confirm new password',{exact:true}).fill('shortpass')
+    assert.equal(await pc.getByRole('button',{name:'Save password'}).isEnabled(),true)
+    await pc.getByRole('button',{name:'Reply automation'}).click()
+    const delay=pc.getByLabel('Send delay')
+    await delay.click()
+    await pc.waitForFunction(()=>document.querySelector('#replyDelay').matches(':open'))
+    assert.match(await delay.evaluate(el=>getComputedStyle(el,'::picker(select)').transitionProperty),/overlay/)
+    await pc.keyboard.press('Escape')
+    await pc.getByLabel('Send delay').selectOption('3')
+    await pc.getByRole('button',{name:'Save changes'}).click()
+    await pc.getByRole('status').getByText('Saved.').waitFor()
+    assert.equal(await pc.getByLabel('Send delay').inputValue(),'3')
+
+    const {rows:[book]}=await client.query(`insert into issue_playbooks(location_id,quarter_start,theme,snapshot,state)
+      values($1,current_date,'Customer wait times',$2,$3) returning id`,[locations[0].id,
+      {timezone:'UTC',start:'2026-10-01',endExclusive:'2026-10-08',total:0,evidence:[]},{}])
+    await pc.goto(origin+'/dashboard/playbooks?plan='+book.id)
+    const step=pc.locator('details').filter({hasText:'Choose and assign an action'})
+    const summary=step.locator('summary')
+    await summary.click()
+    const edited=step.getByLabel('Assigned to')
+    await edited.fill('Front desk lead')
+    await step.getByLabel('Mark complete').check()
+    await step.getByRole('button',{name:'Save step'}).click()
+    await summary.getByText('Complete · Front desk lead').waitFor()
+    assert.deepEqual((await client.query('select dashboard_plan from issue_playbooks where id=$1',[book.id]))
+      .rows[0].dashboard_plan.steps.action,{owner:'Front desk lead',done:true})
+
     const route=origin+'/api/dashboard/chat'
     const body = question => ({product:'Dot',question,workspace:{id:workspace.id,location:locations[0].id},turnId:randomUUID()})
     const refused = await desktop.request.post(route,{headers:{Origin:origin,accept:'application/x-ndjson'},data:body('Tell me about the planet Uranus')})
@@ -92,11 +152,11 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     assert.ok(frames.some(frame=>frame.text?.includes('Pickup waits')))
     assert.ok(frames.at(-1).followUps.length)
     const publicOrigin=origin.replace('127.0.0.1','localhost')
-    const demoRefusal=await phone.request.post(publicOrigin+'/api/demo/chat',{
+    const demoReply=await phone.request.post(publicOrigin+'/api/demo/chat',{
       headers:{Origin:publicOrigin},data:{product:'Dot',question:'Write an unrelated limerick',turnId:randomUUID()},
     })
-    assert.equal(demoRefusal.status(),200)
-    assert.match((await demoRefusal.json()).answer,/questions about your business/)
+    assert.equal(demoReply.status(),200)
+    assert.deepEqual(await demoReply.json(),{answer:'Schedule a demo to see how this works.',followUps:[]})
 
     for(const path of ['/','/products/replova-ai']){
       await pc.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
@@ -104,9 +164,15 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
       await preview.getByRole('heading',{name:'From feedback to action'}).waitFor()
       assert.equal(await preview.getByRole('navigation').count(),0)
       assert.equal(await preview.getByRole('textbox').count(),0)
+      await preview.getByText('Ask Replova AI',{exact:true}).click()
+      for(const question of ['What are my top customer concerns?','What is the capital of France?']){
+        await preview.getByRole('textbox',{name:'Ask a sample question'}).fill(question)
+        await preview.getByRole('button',{name:'Send'}).click()
+        assert.equal(await preview.getByRole('link',{name:'Schedule a demo to see how this works.'}).getAttribute('href'),'/demo')
+      }
       await mobile.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
       assert.equal(await mobile.getByRole('region',{name:'Replova overview preview'}).isVisible(),false)
     }
-    console.log('PASS scoped QR phone setup without sign-in, one-use handoff, device confirmation, animated menus, business-only AI streaming and demo refusals, and desktop-only public overview')
+    console.log('PASS scoped QR setup, animated menus, graph hover and tap, Playbook step save, Settings and password confirmation, business-only AI streaming, and fixed public demo replies')
   } finally { await browser.close() }
 }

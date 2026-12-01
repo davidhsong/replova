@@ -232,21 +232,19 @@ export default function CompetitorsPage() {
             onClick={() => restaurant && void discoverNearby(restaurant.id)}>
             {autoDiscovering ? 'Discovering…' : 'Auto-discover nearby'}
           </button>
-          {showDropdown && (
-            <div className="competitor-search-results">
-              {searchResults.map(result => {
-                const added = competitors.some(competitor => competitor.googlePlaceId === result.placeId)
-                return (
-                  <div key={result.placeId}>
-                    <span><strong>{result.name}</strong><small>{result.address}{result.rating !== null ? ` · ${result.rating.toFixed(1)}★` : ''}</small></span>
-                    <button type="button" className="btn btn-quiet btn-sm" disabled={added || addingId === result.placeId} onClick={() => addCompetitor(result.placeId)}>
-                      {added ? 'Added' : addingId === result.placeId ? 'Adding…' : 'Add'}
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          )}
+          <div className="competitor-search-results" data-open={showDropdown} inert={!showDropdown}>
+            {searchResults.map(result => {
+              const added = competitors.some(competitor => competitor.googlePlaceId === result.placeId)
+              return (
+                <div key={result.placeId}>
+                  <span><strong>{result.name}</strong><small>{result.address}{result.rating !== null ? ` · ${result.rating.toFixed(1)}★` : ''}</small></span>
+                  <button type="button" className="btn btn-quiet btn-sm" disabled={added || addingId === result.placeId} onClick={() => addCompetitor(result.placeId)}>
+                    {added ? 'Added' : addingId === result.placeId ? 'Adding…' : 'Add'}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
         </div>
 
         {error && <p className="simple-message is-error">{error}</p>}

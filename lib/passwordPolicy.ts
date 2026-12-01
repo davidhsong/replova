@@ -1,8 +1,7 @@
-export const minimumPasswordLength = 15
 export function validNewPassword(value: unknown): value is string {
-  return typeof value === 'string' && Array.from(value).length >= minimumPasswordLength
+  return typeof value === 'string' && value.length > 0
 }
-// Advisory only. The server enforces validNewPassword independently of this estimate.
+// Advisory only. Supabase applies its password policy during signup and updates.
 export function passwordStrength(password: string) {
   const characters = Array.from(password)
   const lower = password.toLowerCase()

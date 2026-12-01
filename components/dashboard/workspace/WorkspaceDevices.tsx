@@ -37,9 +37,11 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
     const key = (ids.has(placard_id) ? placard_id : '') + day
     points.set(key, (points.get(key) ?? 0) + n)
   }
-  const chart = [...best.map(d => ({ id:d.id, name:d.name || d.placement || 'Device' })),
-    ...(devices.length > best.length ? [{ id:'', name:`Other (${devices.length - best.length})` }] : [])]
-    .map(d => ({ name:d.name, values:columns.map(c => points.get(d.id + c.day) ?? 0) }))
+  const chart = [...best.map(d => ({
+    id:d.id, name:d.name || d.placement || 'Device', location:d.location,
+    placement:d.placement ?? undefined, type:d.type ? 'Replova ' + d.type : undefined,
+  })), ...(devices.length > best.length ? [{ id:'', name:`Other (${devices.length - best.length})`, type:'Combined devices' }] : [])]
+    .map(({ id, ...device }) => ({ ...device, values:columns.map(c => points.get(id + c.day) ?? 0) }))
   const rows = ['Tap','Dot', ...devices.some(d => !d.type) ? ['Unspecified'] : []].map(type => ({
     type, count:devices.filter(d => (d.type ?? 'Unspecified') === type).length,
     feedback:devices.filter(d => (d.type ?? 'Unspecified') === type).reduce((n,d) => n + d.n,0),

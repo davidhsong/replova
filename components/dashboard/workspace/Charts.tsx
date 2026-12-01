@@ -1,11 +1,13 @@
 import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import type { Day } from '@/lib/workspaceFeedback'
+import { DeviceChartPoints } from './DeviceChartPoints'
 import styles from './WorkspaceViews.module.css'
 
 const ratingColors = ['#294b6c','#a9b8c5','#b98260']
 const lineColors = ['#23496e','#468277','#526fb3','#835988','#8f9ba6']
-type Column = { label: string; values: number[] }
-type Series = { name: string; values: number[] }
+type Column = { label: string; values: number[]; day?: string }
+type Series = { name: string; values: number[]; location?: string; placement?: string; type?: string }
+const pointDate = new Intl.DateTimeFormat('en-US',{ month:'short', day:'numeric', year:'numeric', timeZone:'UTC' })
 
 export function Chart({ columns, series, mode = 'ratings', label, large = false, destinations, selected }: {
   columns: Column[]; series?: Series[]; mode?: 'ratings' | 'themes' | 'devices'; label: string; large?: boolean; destinations?: string[]; selected?: number;
@@ -23,6 +25,7 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
   return <figure className={styles.chart} aria-label={label}>
     {mode === 'ratings' && <figcaption>Daily responses</figcaption>}
     {mode === 'themes' && <Legend mode="themes" labels={['Praise','Concerns']} />}
+    <div className={styles.chartPlot}>
     <svg viewBox={`0 0 ${w} ${h}`} role={destinations ? 'group' : 'img'} aria-label={label}>
       {Array.from({ length: 5 }, (_, i) => <g key={i}>
         <line x1={left} x2={right} y1={y(i * step)} y2={y(i * step)} stroke="#dce4e9" strokeDasharray={i ? '2 3' : undefined} />
@@ -51,9 +54,17 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
       })}
       {series?.map((s, i) => <g key={s.name}>
         <polyline points={s.values.map((n, j) => `${x(j)},${y(n)}`).join(' ')} fill="none" stroke={lineColors[i]} strokeWidth="1.4" strokeDasharray={i === 4 ? '4 3' : undefined} />
-        {columns.length < 17 && i !== 4 && s.values.map((n, j) => <circle key={j} cx={x(j)} cy={y(n)} r="2" fill="white" stroke={lineColors[i]} />)}
+        {(columns.length < 17 || mode === 'devices') && s.values.map((n, j) =>
+          <circle key={j} cx={x(j)} cy={y(n)} r={columns.length < 17 ? 2 : 1} fill="white" stroke={lineColors[i]} />)}
       </g>)}
     </svg>
+    {mode === 'devices' && series && series.length > 0 && <DeviceChartPoints width={w} height={h}
+      key={JSON.stringify(series) + columns[0]?.day}
+      rows={series.map(({values,...device},i) => values.map((count,j) => ({
+        ...device, x:x(j), y:y(count), count, color:lineColors[i],
+        date:columns[j].day ? pointDate.format(new Date(columns[j].day + 'T00:00:00Z')) : columns[j].label,
+      })))} />}
+    </div>
   </figure>
 }
 

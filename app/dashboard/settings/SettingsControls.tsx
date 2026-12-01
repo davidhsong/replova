@@ -134,44 +134,33 @@ export default function SettingsControls({ email, workspaceName, locations, inte
           </> : <p>Add or select an active workspace location to manage automatic analysis.</p>}
         </section>}
 
-        {panel === 'replies' && initial !== null && <section className={styles.panel}>
-          <div className="simple-section-heading">
-            <div>
-              <h2><HeadingText>Reply automation</HeadingText></h2>
-              <p>Keep replies manual, or automatically send safe high-rating responses.</p>
-            </div>
-          </div>
-
-            <div className="simple-setting-rows">
-              <div className="simple-setting-row">
-                <div><strong>Auto-reply</strong><span>Only positive 4- and 5-star reviews.</span></div>
-                <Toggle
-                  label="Auto-reply"
-                  on={replySettings.auto_reply_enabled}
-                  onChange={value => setReplySettings(current => ({ ...current, auto_reply_enabled: value }))}
-                  disabled={savingSettings}
-                />
-              </div>
-              <label className="simple-setting-row" htmlFor="replyDelay">
-                <div><strong>Send delay</strong><span>Wait before publishing an automatic reply.</span></div>
-                <select
-                  id="replyDelay"
-                  value={replySettings.auto_reply_delay_hours}
-                  onChange={event => setReplySettings(current => ({ ...current, auto_reply_delay_hours: Number(event.target.value) }))}
-                >
-                  {[1, 2, 4, 8, 12, 24].map(hours => <option key={hours} value={hours}>{hours} hour{hours === 1 ? '' : 's'}</option>)}
-                </select>
-              </label>
-            </div>
-
-          <div className="simple-settings-actions">
-            <button type="button" className="btn btn-primary" onClick={saveReplySettings} disabled={savingSettings}>
-              Save changes
-            </button>
-            {savingSettings && <div className={styles.saving}><ReplovaLoading delay={200} label="Saving reply settings…" /></div>}
-            {settingsResult && <span className={settingsResult.ok ? 'c-pos' : 'c-neg'}>{settingsResult.message}</span>}
-          </div>
-        </section>}
+            {panel === 'replies' && initial !== null && <section className={styles.panel}>
+              <h2>Reply automation</h2>
+              <p className={styles.replyIntro}>Manage how Replova responds to positive Google reviews.</p>
+              <form className={styles.replyForm} onSubmit={event => { event.preventDefault(); void saveReplySettings() }}>
+                <div className={styles.replyRow}>
+                  <div><strong>Auto-reply</strong><p>Automatically reply to eligible 4- and 5-star reviews.</p></div>
+                  <Toggle label="Auto-reply" on={replySettings.auto_reply_enabled} disabled={savingSettings}
+                    onChange={value => setReplySettings(current => ({ ...current, auto_reply_enabled: value }))} />
+                </div>
+                <div className={styles.replyRow}>
+                  <div><label htmlFor="replyDelay">Send delay</label><p id="reply-delay-note">Time to wait before posting an automatic reply.</p></div>
+                  <select id="replyDelay" aria-describedby="reply-delay-note" disabled={savingSettings}
+                    value={replySettings.auto_reply_delay_hours}
+                    onChange={event => setReplySettings(current => ({ ...current, auto_reply_delay_hours: Number(event.target.value) }))}>
+                    {Array.from({ length:24 }, (_, index) => index + 1).map(hours =>
+                      <option key={hours} value={hours}>{hours} {hours === 1 ? 'hour' : 'hours'}</option>)}
+                  </select>
+                </div>
+                <footer className={styles.replyFooter}>
+                  <div role="status">
+                    {savingSettings && <ReplovaLoading delay={200} label="Saving reply settings…" />}
+                    {settingsResult && <span className={settingsResult.ok ? 'c-pos' : 'c-neg'}>{settingsResult.message}</span>}
+                  </div>
+                  <button type="submit" className="btn btn-primary" disabled={savingSettings}>Save changes</button>
+                </footer>
+              </form>
+            </section>}
 
           </div>
         </div>

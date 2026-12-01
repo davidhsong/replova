@@ -1,0 +1,66 @@
+@media (prefers-reduced-motion: no-preference) {
+  details::details-content {
+    interpolate-size: allow-keywords;
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition: block-size 220ms ease, opacity 180ms ease, content-visibility 220ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select:not([multiple]):is(:not([size]),[size="1"]),
+  select:not([multiple]):is(:not([size]),[size="1"])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]):is(:not([size]),[size="1"])::picker(select) {
+    margin-block: 4px;
+    border: 1px solid #cbd7df;
+    border-radius: 8px;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: 0 8px 20px #19364d1a;
+  }
+
+  select:not([multiple]):is(:not([size]),[size="1"]) option {
+    padding: 6px 9px;
+  }
+
+  select:not([multiple]):is(:not([size]),[size="1"])::picker-icon {
+    color: currentColor;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    select:not([multiple]):is(:not([size]),[size="1"])::picker-icon {
+      transition: transform 190ms ease;
+    }
+
+    select:not([multiple]):is(:not([size]),[size="1"]):open::picker-icon {
+      transform: rotate(180deg);
+    }
+
+    select:not([multiple]):is(:not([size]),[size="1"])::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 160ms ease, transform 190ms ease, display 190ms allow-discrete, overlay 190ms allow-discrete;
+    }
+
+    select:not([multiple]):is(:not([size]),[size="1"]):open::picker(select) {
+      opacity: 1;
+      transform: none;
+    }
+
+    @starting-style {
+      select:not([multiple]):is(:not([size]),[size="1"]):open::picker(select) {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+    }
+  }
+}

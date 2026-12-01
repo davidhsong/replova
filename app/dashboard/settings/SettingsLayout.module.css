@@ -18,6 +18,19 @@
 .editForm input { box-sizing:border-box; min-width:0; min-height:34px; width:100%; border:1px solid #cbd7df; border-radius:6px; padding:5px 8px; background:white; font:inherit; }
 .editForm [role=alert] { flex-basis:100%; color:#8a3c31; }
 .saving { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
+.replyIntro { margin:0 0 17px; color:#536b7e; font-size:13px; }
+.replyForm { border:1px solid #dfe7ec; border-radius:9px; background:white; }
+.replyRow { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px 20px; padding:14px 16px; }
+.replyRow + .replyRow,.replyFooter { border-top:1px solid #e5ebef; }
+.replyRow :is(strong,label) { font-size:13px; font-weight:650; }
+.replyRow p { margin:4px 0 0; color:#536b7e; font-size:12px; }
+.replyRow select { border:1px solid #cbd7df; border-radius:6px; padding:6px 8px; background:#fff; color:inherit; min-height:36px; font:inherit; }
+.replyFooter { min-height:62px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 16px; }
+.replyFooter button { flex-shrink:0; }
+@media(max-width:485px) {
+ .replyRow,.replyFooter { padding-inline:11px; gap:8px; }
+ .replyRow select { max-width:100px; }
+}
 @media(max-width:1120px) {
  .layout { grid-template-columns:minmax(0,1fr); gap:10px; }
  .categories { display:flex; flex-wrap:wrap; }

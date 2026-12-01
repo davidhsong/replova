@@ -1,5 +1,6 @@
 ﻿import { FeedbackDashboard } from './FeedbackDashboard'
 import { Chart } from '@/components/dashboard/workspace/Charts'
+import { PublicDemoChat } from './PublicDemoChat'
 
 const responses = [6,8,5,9,11,8,7]
 
@@ -14,5 +15,6 @@ export function LiveDashboardDemo() {
     <article><h3>Collect feedback</h3><p>Customers tap a Dot or Tap to share private feedback by location.</p></article>
     <article><h3>Find recurring themes</h3><p>See what customers praise and what they keep asking you to improve.</p></article>
     <article><h3>Track a fix</h3><p>Turn a recurring issue into a Playbook action and follow the results.</p></article>
+    <PublicDemoChat />
   </>} />
 }
