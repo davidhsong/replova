@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { editWorkspaceDevice } from '@/app/dashboard/workspace-actions'
-import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
+import { DeviceBusy } from './DeviceBusy'
 import layout from './DeviceSetup.module.css'
 import styles from './WorkspaceViews.module.css'
 
@@ -17,10 +17,11 @@ export function DeviceEdit({ device, locations }: {
     <button type="button" className={styles.button} aria-label={'Edit ' + (device.name || 'device')}
       onClick={() => { setError(''); popup.current?.showModal() }}>Edit</button>
     <dialog ref={popup} className={layout.dialog} aria-label="Edit device" onCancel={event => { if (saving) event.preventDefault() }}>
-      <div className={layout.top}><strong>Live Devices</strong>
+      <div className={layout.dialogContent} inert={saving} aria-busy={saving}>
+      <div className={layout.top}><span className={layout.crumb}>Live Devices › Edit device</span>
         <button type="button" className={layout.close} aria-label="Close device editor" disabled={saving} onClick={() => popup.current?.close()}>×</button></div>
-      <div className={layout.inner}><h2>Edit device</h2>
-        <form className={styles.deviceEditForm} onSubmit={async event => {
+      <div className={layout.inner}><h2>Edit device</h2><p className={layout.sub}>Update how this device appears in Live Devices and where future feedback is collected.</p>
+        <form onSubmit={async event => {
           event.preventDefault()
           const form = new FormData(event.currentTarget)
           setError('')
@@ -32,16 +33,21 @@ export function DeviceEdit({ device, locations }: {
           } catch { setError('Could not save this device. Try again.') }
           finally { setSaving(false) }
         }}>
-          <label>Device name<input name="name" required maxLength={100} defaultValue={device.name ?? ''} /></label>
-          <label>Location<select name="location" defaultValue={device.location_id}>
+          <div className={layout.editFields}>
+          <label>Device name<input name="name" required maxLength={100} defaultValue={device.name ?? ''} />
+            <small>The label your team sees in the directory.</small></label>
+          <div className={layout.editLocation}><label>Business location<select name="location" defaultValue={device.location_id}>
             {locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
           </select></label>
-          <label>Placement<input name="placement" required maxLength={100} defaultValue={device.placement ?? ''} /></label>
-          <button className={styles.button} disabled={saving}>Save device</button>
-          {saving && <div className={styles.localSpinner}><ReplovaLoading label="Saving device?" delay={200} /></div>}
+          <label>Placement<input name="placement" required maxLength={100} defaultValue={device.placement ?? ''} placeholder="e.g. Front counter" /></label></div>
+          </div>
           {error && <p role="alert">{error}</p>}
+          <div className={layout.footer}><button type="button" className={layout.secondary} onClick={()=>popup.current?.close()}>Cancel</button>
+            <button className={layout.primary} disabled={saving}>Save device</button></div>
         </form>
       </div>
+      </div>
+      {saving && <DeviceBusy label="Saving device…" />}
     </dialog>
   </>
 }

@@ -186,7 +186,7 @@ export async function POST(request: NextRequest) {
       text: [
         `Hello ${name},`,
         '',
-        `Your Replova Tap demo is confirmed for ${slotLabel}.`,
+        `Your Replova demo is confirmed for ${slotLabel}.`,
         `The meeting is ${45} minutes and uses the ${DEMO_TIME_ZONE} time zone.`,
         company ? `Business: ${company}` : null,
         meetingUrl ? `Join Google Meet: ${meetingUrl}` : null,
@@ -200,7 +200,7 @@ export async function POST(request: NextRequest) {
           <p style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7a756d">Replova demo</p>
           <h1 style="font-size:25px;margin:8px 0 18px">Demo confirmed</h1>
           <p style="font-size:15px;line-height:1.65">Hello ${safeName},</p>
-          <p style="font-size:15px;line-height:1.65">The Replova Tap demo is confirmed for <strong>${safeSlot}</strong>.</p>
+          <p style="font-size:15px;line-height:1.65">The Replova demo is confirmed for <strong>${safeSlot}</strong>.</p>
           <table style="border-collapse:collapse;width:100%;margin:22px 0;font-size:14px">
             <tr><td style="padding:8px 14px 8px 0;color:#746f67">Duration</td><td style="padding:8px 0">45 minutes</td></tr>
             <tr><td style="padding:8px 14px 8px 0;color:#746f67">Time zone</td><td style="padding:8px 0">America/Los Angeles</td></tr>

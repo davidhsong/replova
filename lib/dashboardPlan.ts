@@ -8,15 +8,16 @@ export type DashboardPlan = {
   target?: number
   total?: number
   concerns?: number
+  recommendation?: string
   measure?: { label: string; baseline: string; followUp: string }
   steps?: Record<string, { owner: string; done: boolean }>
 }
 
-export function planSteps(book: Book) {
+export function planSteps(book: Book & {dashboard_plan?:DashboardPlan}) {
   const state = book.state as Book['state'] & { nextAction?: string }
   return [
     { key:'evidence', title:'Review the supporting responses', instruction:'Read the original feedback with the team and identify when the issue occurs.' },
-    { key:'action', title:'Choose and assign an action', instruction:state.nextAction || 'Choose one practical change and assign it to a team member.' },
+    { key:'action', title:'Choose and assign an action', instruction:book.dashboard_plan?.recommendation || state.nextAction || 'Choose one practical change and assign it to a team member.' },
     { key:'check', title:'Check how the change is working', instruction:'Observe the affected process and record examples from the next comparable period.' },
     { key:'measure', title:'Review the outcome', instruction:'Compare concern share in equal-length periods at this location before closing the plan.' },
   ]

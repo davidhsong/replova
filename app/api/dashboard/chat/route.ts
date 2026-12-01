@@ -6,12 +6,24 @@ import { createStructuredResponse, modelTurnJobKey } from '@/lib/openai'
 import { pilotContext } from '@/lib/pilot/access'
 import { feedbackPage, workspaceScope, workspaceSummary } from '@/lib/workspaceFeedback'
 import { getPlanLimits } from '@/lib/planLimits'
+import { employeeFeedbackUrl, employeeReviews, teamStats, teamDirectory } from '@/lib/workspaceTeam'
 
 export const maxDuration = 60
 const turnIdFormat = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const feature = 'workspace_feedback_answer'
 const reply = (body: { answer?: string; followUps?: string[]; error?: string }, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
+
+function finish(request:Request,answer:string,destination?:string) {
+  const result={answer,followUps:[],...(destination?{destination}:{})}
+  return request.headers.get('accept')==='application/x-ndjson'
+    ? new Response(JSON.stringify({...result,done:true})+'\n',{headers:{'Content-Type':'application/x-ndjson','Cache-Control':'no-store'}})
+    : Response.json(result,{headers:{'Cache-Control':'no-store'}})
+}
+
+function words(value:string) {
+  return ' '+value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' '
+}
 
 function validOrigin(request: Request) {
   if (isSameOriginRequest(request)) return true
@@ -38,26 +50,54 @@ export async function POST(request: Request) {
   const { account, workspace, location, locations, admin } = verified
   if (body.workspace?.id !== workspace.id || body.workspace?.location !== (location?.id ?? null))
     return reply({error:'Your active workspace or location changed. Refresh to continue.'},403)
-  if (!getPlanLimits(account.plan).sentiment)
-    return reply({error:'Workspace feedback analysis is available on Growth and Agency.'},403)
   const rawFilters = body.workspace?.filters
   const filters = rawFilters ? Object.fromEntries(['location','range','start','end']
     .filter(key => typeof rawFilters[key] === 'string').map(key => [key,rawFilters[key]])) : null
   if (filters?.location && filters.location !== 'all' &&
     !locations.some(row => row.workspace_id === workspace.id && row.id === filters.location))
     return reply({error:'Your active workspace or location changed. Refresh to continue.'},403)
+  const people=await teamDirectory(verified)
+  const question=words(body.question)
+  const full=people.filter(person=>question.includes(words(person.display_name)))
+  const short=people.filter(person=>{
+    const first=words(person.display_name).trim().split(' ')[0]
+    return first.length>=3 && question.includes(' '+first+' ')
+  })
+  const named=full.length?full:short
+  const employee=named.length===1?named[0]:named.length===0?people.find(person=>person.id===rawFilters?.employee):undefined
+  const wantsOpen=/^(?:(?:please|can you|could you|would you)\s+)*(?:open|show(?: me)?(?!\s+(?:how|why)\b)|take me to|go to|pull up)\b/i.test(body.question.trim())
+  const wantsFeedback=/\b(?:feedback|reviews?|mentions?|comments?)\b/i.test(body.question)
+  if(named.length>1 && wantsOpen && wantsFeedback)
+    return finish(request,'Which employee should I look up? Please use their full name.')
+  const employeeScope=employee ? await workspaceScope({location:'all',range:'all'},verified) : undefined
+  const employeeCounts=employee && employeeScope ? (await teamStats(employeeScope,employee.id))[0] : undefined
+  const privateCount=Number(employeeCounts?.private_count ?? 0)
+  const publicCount=Number(employeeCounts?.public_count ?? 0)
+  if (employee && wantsOpen && (wantsFeedback || /\b(?:profile|team|directory|employee)\b/i.test(body.question))) {
+    return finish(request,wantsFeedback
+      ? privateCount ? `Opening the private feedback that mentions ${employee.display_name}.`
+        : `I found no private feedback mentioning ${employee.display_name}.` + (publicCount? ` Imported Google reviews mention them ${publicCount} time(s).`:' I found no matching imported Google reviews either.')
+      : `Opening ${employee.display_name} in Team.`,
+    wantsFeedback?employeeFeedbackUrl(employee.id):'/dashboard/team?member='+employee.id)
+  }
+  if (employee && wantsFeedback && !privateCount && !publicCount)
+    return finish(request,`I found no mentions of ${employee.display_name} in the available private feedback or imported Google reviews.`)
+  if (!getPlanLimits(account.plan).sentiment)
+    return reply({error:'Workspace feedback analysis is available on Growth and Agency.'},403)
   const dataScope = filters ? await workspaceScope({ ...filters, range:filters.range === 'all' ? '90' : filters.range }, verified) : null
   const scope = JSON.stringify(['business-scope-v1', account.auth_user_id, workspace.id, location?.id ?? null, body.product,
-    ...(dataScope ? [dataScope.ids, dataScope.start, dataScope.end] : [])])
+    ...(dataScope ? [dataScope.ids, dataScope.start, dataScope.end] : []), ...(employee?[employee.id]:[])])
   const keys = previous.map(id => modelTurnJobKey(scope, feature, id))
   const recentFeedback = location && admin.from('tap_feedback').select('rating,comment,created_at')
     .eq('location_id',location.id).eq('is_test',false).order('created_at',{ascending:false}).limit(16)
-  const [feedback, receipts, aggregate] = await Promise.all([
-    dataScope ? feedbackPage(dataScope,0,16).then(({rows}) => ({ data:rows, error:null }))
+  const [feedback, receipts, aggregate, reviews] = await Promise.all([
+    employeeScope && employee ? feedbackPage({...employeeScope,q:{...employeeScope.q,employee:employee.id}},0,12).then(({rows})=>({data:rows,error:null}))
+      : dataScope ? feedbackPage(dataScope,0,16).then(({rows}) => ({ data:rows, error:null }))
       : recentFeedback ?? { data:[], error:null },
     keys.length ? admin.from('model_jobs').select('job_key,output_text').in('job_key',keys)
       .eq('result','complete') : { data: [], error: null },
-    dataScope ? workspaceSummary(dataScope) : null,
+    dataScope && !employee ? workspaceSummary(dataScope) : null,
+    employeeScope && employee && publicCount ? employeeReviews(employeeScope,employee.id) : [],
   ])
   if (feedback.error || receipts.error) return reply({error:'Feedback or conversation history could not be loaded. Please retry.'},503)
   const records = feedback.data ?? []
@@ -77,8 +117,12 @@ export async function POST(request: Request) {
     return createStructuredResponse<ChatAnswer>({
       name: feature, scope,
       turnId:body.turnId, operation:'workspace_feedback_chat', rate:{limit:60,seconds:600},
-      instructions:businessScopeInstructions + ' Ground workspace-specific findings in the supplied feedback, summary and evidence links. All products share these records. Never attribute a record to a specific device. Say when evidence is missing. You may give practical next steps for operating the business or collecting feedback. Distinguish guidance from proven findings. ' + workspaceAnswerFormat,
-      input:JSON.stringify({product:body.product,workspace:workspace.name,location:location?.name,records:records.map(r=>({rating:r.rating,created_at:r.created_at,comment:r.comment.slice(0,360)})),context,history,question:body.question}),
+      instructions:businessScopeInstructions + ' Ground workspace-specific findings in the supplied feedback, summary and evidence links. All products share these records. Never attribute a record to a specific device. Name matches are mentions, not employee performance evaluations. Do not infer private personal facts or attribute unrelated comments to an employee. Distinguish Google review counts from private feedback. Say when evidence is missing. You may give practical next steps for operating the business or collecting feedback. Distinguish guidance from proven findings. ' + workspaceAnswerFormat,
+      input:JSON.stringify({product:body.product,workspace:workspace.name,location:location?.name,records:records.map(r=>({rating:r.rating,created_at:r.created_at,comment:r.comment.slice(0,360)})),context,
+        ...(employee ? {employee:{...employee,responsibilities:employee.responsibilities.slice(0,240),privateCount,publicCount,link:employeeFeedbackUrl(employee.id),
+          profile:'/dashboard/team?member='+employee.id,googleReviews:reviews.map(r=>({...r,comment:r.comment.slice(0,400)}))}} :
+          /\b(?:team|employees?|staff|members?)\b/i.test(body.question)?{team:people.slice(0,40).map(({display_name,job_title,department})=>({display_name,job_title,department}))}:{}),
+        history,question:body.question}),
       schema:workspaceAnswerSchema,
       maxOutputTokens:1200,signal:AbortSignal.any([request.signal, AbortSignal.timeout(45_000), ...(stop ? [stop] : [])]),
       onTextDelta,

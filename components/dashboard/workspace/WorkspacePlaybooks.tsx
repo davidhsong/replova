@@ -59,31 +59,24 @@ export async function WorkspacePlaybooks({ query }: { query: Query }) {
             </DashboardFilterLink>)}</div>
         })}</div>
         {!visible.length && <Empty>No playbooks match this view.</Empty>}
-        {allowCreate && <details className={styles.section}><summary>Create a playbook</summary>
-          <CreatePlan scope={scope} topics={filtered} theme={selected?.theme ?? undefined} />
-        </details>}
+        {details && suggested[0] && <CreatePlan scope={scope} theme={suggested[0].theme} />}
       </Card>
       <Card loading="playbook-plan" title={selected?.title ?? 'Plan your next action'} description={details ? details.state.nextAction : undefined}
         controls={selected && <span className={styles.badge}>{selected.status}</span>}>
         {details ? <PlanDetails book={details} scope={scope} /> : selected && allowCreate ? <div className={styles.playbookStart}>
           <Empty>Start a plan for this theme using the selected evidence period.</Empty>
           <EvidenceLink scope={scope} query={{ theme:selected.theme ?? undefined, polarity:'concern' }}>Read supporting feedback</EvidenceLink>
-          <CreatePlan scope={scope} topics={filtered} theme={selected.theme ?? undefined} />
+          <CreatePlan scope={scope} theme={selected.theme ?? filtered[0]?.key} />
         </div> : <Empty>Playbooks become available when customer feedback identifies a concern.</Empty>}
       </Card>
     </div>
   </div>
 }
 
-function CreatePlan({ scope, topics, theme }: { scope: WorkspaceScope; topics: { key:string; name:string }[]; theme?: string }) {
+function CreatePlan({ scope, theme }: { scope: WorkspaceScope; theme?: string }) {
   return <form className={styles.settingsForm} action={createDashboardPlan.bind(null,scope.query)}>
-    <label>Theme <Select name="theme" label="Theme" value={theme} options={topics.map(t=>[t.key,t.name])} /></label>
-    <label>Location <Select name="location" label="Location" value={scope.location?.id} options={scope.locations.map(l=>[l.id,l.name])} /></label>
-    <label>Playbook name<input name="title" maxLength={100} /></label>
-    <label>Owner<input name="owner" maxLength={80} /></label>
-    <label>Due date<input name="due" type="date" /></label>
-    <label>Target concern share (%)<input name="target" type="number" min="0" max="100" step=".1" /></label>
-    <FormButton>Create playbook</FormButton>
+    <input name="theme" type="hidden" value={theme ?? ''} />
+    <FormButton primary>Create playbook</FormButton>
   </form>
 }
 

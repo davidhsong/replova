@@ -52,6 +52,7 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
       '/dashboard/feedback',
       '/dashboard/themes',
       '/dashboard/devices',
+      '/dashboard/team',
       '/dashboard/tap',
       '/dashboard/dot',
       '/dashboard/reviews',

@@ -18,5 +18,10 @@ export type DeviceDraft = {
   publicUrl: string
 }
 export const deviceLabel = (product: DeviceProduct) => product === 'Tap' ? 'Tap placard' : 'Dot sticker'
+export function devicePublicPath(id: string, name: string) {
+  const slug = name.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,48)
+  return slug ? '/' + encodeURIComponent(slug) + '/t/' + id : '/t/' + id
+}
 export const deviceDirectoryUrl = (id: string, locationId: string) =>
   deviceSetupPath + '?' + new URLSearchParams({ location: locationId, source: id })

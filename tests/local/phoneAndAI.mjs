@@ -64,7 +64,7 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     const privatePage=await phone.request.get(origin+'/dashboard',{maxRedirects:0})
     assert.equal(privatePage.status(),307)
     const address = await mobile.getByLabel('Public feedback link').inputValue()
-    assert.equal(new URL(address).pathname,'/t/'+device.id)
+    assert.equal(new URL(address).pathname,'/qa-front-counter/t/'+device.id)
     const replay=await browser.newPage()
     await replay.goto(handoff,{waitUntil:'domcontentloaded'})
     await replay.getByRole('alert').filter({hasText:/unavailable/}).waitFor()

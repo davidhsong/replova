@@ -1,0 +1,67 @@
+import Link from 'next/link'
+import { workspaceScope, dashboardUrl } from '@/lib/workspaceFeedback'
+import { employeeFeedbackUrl, employeeReviews, teamDirectory, teamStats } from '@/lib/workspaceTeam'
+import { Card, Empty, Select, ViewFilters, styles as workspace } from '@/components/dashboard/workspace/ViewParts'
+import type { Query } from '@/lib/pilot/feedback'
+import { TeamEditor } from './TeamEditor'
+import styles from './Team.module.css'
+
+export default async function TeamPage({searchParams}: {searchParams:Promise<Query>}) {
+  const query=await searchParams
+  const scope=await workspaceScope({...query,location:'all'})
+  const [members,counts]=await Promise.all([teamDirectory(scope),teamStats(scope)])
+  const stats=new Map(counts.map(row=>[row.id,row]))
+  const entries=members.map(member=>({...member,privateCount:Number(stats.get(member.id)?.private_count ?? 0),
+    publicCount:Number(stats.get(member.id)?.public_count ?? 0)}))
+  const ranking=entries.filter(row=>row.privateCount+row.publicCount>0)
+    .sort((a,b)=>b.privateCount+b.publicCount-a.privateCount-a.publicCount)
+  const department=query.department
+  const search=query.search?.trim().toLowerCase().slice(0,150)
+  const filtered=entries.filter(row=>(!department || row.department===department) &&
+    (!search || [row.display_name,row.job_title,row.department].some(value=>value.toLowerCase().includes(search))) &&
+    (query.mentions==='yes' ? row.privateCount+row.publicCount>0 : query.mentions==='no' ? row.privateCount+row.publicCount===0 : true))
+  const active=members.find(member=>member.id===query.member)
+  const publicReviews=active?await employeeReviews(scope,active.id):[]
+  const maximum=ranking[0] ? ranking[0].privateCount+ranking[0].publicCount : 1
+  return <div className={workspace.view}>
+    <header className={styles.header}><div><h1>Team</h1><p>Manage your employee directory and see who customers mention.</p></div><TeamEditor /></header>
+    <div className={styles.columns}>
+      <Card title="Employee directory" description={filtered.length+' of '+members.length+' employees'}>
+        <ViewFilters path="/dashboard/team" scope={scope}>
+          <div className={styles.filters}>
+            <input type="search" name="search" aria-label="Search employees" placeholder="Search employees" defaultValue={query.search} />
+            <Select name="department" label="Department" value={department} options={[
+              ['', 'All departments'], ...[...new Set(members.map(member=>member.department))].sort().map(value=>[value,value] as [string,string]),
+            ]} />
+            <Select name="mentions" label="Customer mentions" value={query.mentions}
+              options={[[ '', 'All employees'],['yes','With mentions'],['no','No mentions']]} />
+          </div>
+        </ViewFilters>
+        {filtered.length ? <ul className={styles.directory}>{filtered.map(member=><li key={member.id}>
+          <span className={styles.initial} aria-hidden="true">{member.display_name.slice(0,1)}</span>
+          <div><strong><Link className={styles.name} href={dashboardUrl('/dashboard/team',query,{member:member.id})}>{member.display_name}</Link></strong><p>{member.job_title} · {member.department}</p>
+            {member.id===active?.id && member.responsibilities && <p className={styles.notes}>{member.responsibilities}</p>}
+            <Link href={employeeFeedbackUrl(member.id)}>View private feedback ({member.privateCount})</Link></div>
+          <TeamEditor member={member} />
+        </li>)}</ul> : <Empty>{members.length?'No employees match these filters.':'Add your first employee to start tracking customer mentions.'}</Empty>}
+      </Card>
+      <div className={styles.sidebar}><Card title="Customer mentions" description="All time across active workspace locations">
+        {ranking.length ? <><div className={styles.legend}><span>Private feedback</span><span>Public reviews</span></div>
+        <ol className={styles.chart}>{ranking.slice(0,12).map(row=><li key={row.id}>
+          <div><Link href={dashboardUrl('/dashboard/team',query,{member:row.id,search:row.display_name})}>{row.display_name}</Link>
+            <strong>{row.privateCount+row.publicCount}</strong></div>
+          <div className={styles.track} role="img" aria-label={row.privateCount+' private feedback and '+row.publicCount+' public review mentions'}>
+            <span style={{width:(row.privateCount/maximum*100)+'%'}} /><span style={{width:(row.publicCount/maximum*100)+'%'}} />
+          </div>
+        </li>)}</ol></> : <Empty>No employees have been mentioned in available feedback or reviews.</Empty>}
+        <p className={styles.note}>Counts match names in feedback and imported Google reviews. Each response counts once per employee. Shared first names require a full name.</p>
+      </Card>
+      {active && <Card title={active.display_name} description={active.job_title+' · '+active.department}>
+        <Link href={employeeFeedbackUrl(active.id)}>View all matching private feedback</Link>
+        <h3 className={styles.note}>Recent matching Google reviews</h3>
+        {publicReviews.length?<ul className={styles.reviews}>{publicReviews.map((review,index)=><li key={index}><strong>{review.rating} / 5</strong>
+          <p>{review.comment || 'Rating only'}</p></li>)}</ul>:<Empty>No imported Google reviews mention this employee.</Empty>}
+      </Card>}</div>
+    </div>
+  </div>
+}

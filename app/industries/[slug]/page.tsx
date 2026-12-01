@@ -9,6 +9,7 @@ import { DemoCta, IndustryPageView } from '@/components/marketing/IndustryBookin
 import { getIndustrySolution, industrySolutions } from '@/lib/industrySolutions'
 import { createPageMetadata } from '@/lib/seo'
 import { industryPhotos } from './industryPhotos'
+import { industryFaqs } from '@/lib/industryFaqs'
 
 type Props = { params: Promise<{ slug: string }> }
 export const dynamicParams = false
@@ -53,7 +54,7 @@ export default async function IndustryPage({ params }: Props) {
     </PageHero>
     <PlacementPhotos {...industryPhotos[slug]} />
     <ResearchProof institutions={['boba-tea-shops', 'hotels-short-stays', 'specialty-retail-stores'].includes(slug) ? ['Marketing Science', 'Medill Spiegel Research Center'] : ['REVIEWS.io', 'Pew Research Center']} />
-    <HomeFaq />
+    <HomeFaq items={industryFaqs[slug]} intro={'How feedback works for ' + name.toLowerCase() + '.'} />
     <ClosingDemo industry={slug} />
   </MarketingPage>
 }

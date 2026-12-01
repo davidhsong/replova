@@ -30,7 +30,7 @@ const inputLimits: Record<string, number> = {
   workspace_feedback_answer: 28_000, auto_reply: 12_000, review_reply_variants: 12_000, review_analysis: 34_000,
   local_feedback: 16_000, demo_feedback_answer: 40_000, weekly_action_items: 40_000,
   competitor_selection: 80_000, feedback_operations_analysis: 90_000,
-  playbook_improvement_proposals: 170_000, youtube_comment_reply: 45_000,
+  playbook_improvement_proposals: 170_000, dashboard_playbook_draft: 18_000, youtube_comment_reply: 45_000,
   youtube_comment_classification_and_draft: 45_000,
 }
 

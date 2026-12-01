@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async rewrites() {
+    return [{ source:'/:device/t/:placard([0-9a-fA-F-]{36})', destination:'/t/:placard' }]
+  },
   async redirects() {
     return [
       { source: '/platform/replova-tap', destination: '/products/replova-tap' },

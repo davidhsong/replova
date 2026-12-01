@@ -208,7 +208,7 @@ export function createDemoCalendarInvite({
     `DTSTAMP:${formatIcsDate(new Date())}`,
     `DTSTART:${formatIcsDate(start)}`,
     `DTEND:${formatIcsDate(end)}`,
-    'SUMMARY:Replova Tap demo',
+    'SUMMARY:Replova demo',
     `DESCRIPTION:${escapeIcs(description)}`,
     `LOCATION:${escapeIcs(meetingUrl || 'Online')}`,
     meetingUrl ? `URL:${escapeIcs(meetingUrl)}` : null,

@@ -1,24 +1,27 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import type { DemoProduct } from '@/lib/homeDemo'
 import styles from './DemoChat.module.css'
 import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
 import { chatFollowUps } from '@/lib/chatAnswer'
 import { ChatAnswer } from './ChatAnswer'
-import { publicDemoReply } from '@/lib/publicDemoChat'
+import { publicDemoDetail, publicDemoReply } from '@/lib/publicDemoChat'
+import { WorkspaceNavigation } from '@/components/dashboard/shell/DashboardNavigation'
+import Link from 'next/link'
 
 const questions = ['Which themes repeat?', 'What’s working well?', 'What should I improve first?']
 type Turn = { id: string; question: string; answer?: string; followUps?: string[]; streaming?: boolean; error?: string }
 const emptyThreads: Record<DemoProduct, Turn[]> = { Dot: [], Tap: [], AI: [] }
 
-export type ChatWorkspace = { id: string; location: string | null; filters?: { location?: string; range?: string; start?: string; end?: string } }
+export type ChatWorkspace = { id: string; location: string | null; filters?: { location?: string; range?: string; start?: string; end?: string; employee?:string } }
 
 export function DemoChat({ product, workspace, onClose, publicPreview }: {
   product: DemoProduct; workspace?: ChatWorkspace; onClose?: ()=>void; publicPreview?: boolean;
 }) {
   const [threads, setThreads] = useState(emptyThreads)
+  const {navigate}=useContext(WorkspaceNavigation)
   const [drafts, setDrafts] = useState({ Dot: '', Tap: '', AI: '' })
   const requests = useRef(new Map<DemoProduct, AbortController>())
   const log = useRef<HTMLDivElement>(null)
@@ -38,9 +41,21 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
     const question = text.trim()
     if (!question || requests.current.has(product)) return
     if (publicPreview) {
-      const turn = { id:crypto.randomUUID(), question, answer:publicDemoReply }
+      const controller=new AbortController()
+      requests.current.set(product,controller)
+      const turn = { id:crypto.randomUUID(), question }
       setThreads(current=>({ ...current, [product]:[...current[product],turn] }))
       setDrafts(current=>({ ...current, [product]:'' }))
+      const timer=setTimeout(()=>{
+        if (controller.signal.aborted) return
+        requests.current.delete(product)
+        setThreads(current=>({...current,[product]:current[product].map(item=>item.id===turn.id?{...item,answer:publicDemoDetail}:item)}))
+      },720)
+      controller.signal.addEventListener('abort',()=>{
+        clearTimeout(timer)
+        requests.current.delete(product)
+        setThreads(current=>({...current,[product]:current[product].map(item=>item.id===turn.id?{...item,error:'Answer stopped.'}:item)}))
+      },{once:true})
       return
     }
     const controller = new AbortController()
@@ -52,6 +67,10 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
       setThreads(current => ({ ...current, [product]: [...previous, turn] }))
     }
     let partial: string | undefined
+    function openDestination(value: unknown) {
+      if (workspace && typeof value==='string' &&
+        /^\/dashboard\/(?:feedback|team)\?(?:employee|member)=[0-9a-f-]{36}(?:&location=all&range=all)?$/i.test(value)) navigate(value)
+    }
     update({ id, question })
     if (!retry) setDrafts(current => ({ ...current, [product]: '' }))
     try {
@@ -77,6 +96,7 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
               if (frame.done && frame.answer) {
                 completed = true
                 update({ id, question, answer: frame.answer, followUps: chatFollowUps(frame.followUps, question) })
+                openDestination(frame.destination)
               } else if (!completed && typeof frame.text === 'string' &&
                 frame.text.split('\n').some((line: string) => /[\p{L}\p{N}]/u.test(line) &&
                   !/^\s*\*\*[^*]*(?:\*)?$/.test(line))) {
@@ -91,6 +111,7 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
         const result = await response.json()
         if (!response.ok || !result.answer) throw new Error(result.error || 'Chat is temporarily unavailable.')
         update({ id, question, answer: result.answer, followUps: chatFollowUps(result.followUps, question) })
+        openDestination(result.destination)
       }
     } catch (error) {
       const message = controller.signal.aborted ? 'Answer stopped.' : error instanceof Error ? error.message : 'Unable to reach Replova.'
@@ -124,7 +145,7 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
       </div>}
       {turns.map(turn => <div className={styles.turn} key={turn.id}>
         <p className={styles.question}>{turn.question}</p>
-        {turn.answer && (publicPreview ? <p><a href="/demo" target="_top">{publicDemoReply}</a></p>
+        {turn.answer && (publicPreview ? <><p>{turn.answer}</p><p><Link href="/demo" target="_top">{publicDemoReply}</Link></p></>
           : <ChatAnswer answer={turn.answer} streaming={turn.streaming} legacy={!workspace} />)}
         {turn.error
           ? <div className={styles.error}>{turn.error} {turn === last && <button type="button" onClick={() => send(turn.question, true)}>Retry</button>}</div>
@@ -147,7 +168,7 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
           }
         }} maxLength={500} aria-label="Your question" placeholder="Ask a question…" />
       {pending && <button className={styles.stop} type="button" aria-label="Stop answer" onClick={() => requests.current.get(product)?.abort()}>
-        {workspace ? <span className={styles.stopSquare} aria-hidden="true" /> : 'Stop'}
+        {workspace || publicPreview ? <span className={styles.stopSquare} aria-hidden="true" /> : 'Stop'}
       </button>}
       <button disabled={pending || !drafts[product].trim()} type="submit" aria-label="Send question">↑</button>
     </form>

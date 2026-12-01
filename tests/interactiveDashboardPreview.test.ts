@@ -17,7 +17,7 @@ test('public pages share the signed-in Overview presentation', async () => {
 
 test('the public assistant replies locally with a booking link', async () => {
   const chat = await readFile('components/marketing/DemoChat.tsx','utf8')
-  assert.match(chat, /if \(publicPreview\) \{[\s\S]+?answer:publicDemoReply[\s\S]+?return[\s\S]+?await fetch/)
+  assert.match(chat, /if \(publicPreview\) \{[\s\S]+?answer:publicDemoDetail[\s\S]+?return[\s\S]+?await fetch/)
   assert.match(chat, /href="\/demo" target="_top">\{publicDemoReply\}/)
 })
 

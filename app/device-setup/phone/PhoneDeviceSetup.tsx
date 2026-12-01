@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useSyncExternalStore } from 'react'
-import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
+import { DeviceBusy } from '@/components/dashboard/workspace/DeviceBusy'
 import { savePhoneWrite, startPhoneTapTest } from './actions'
 import { type DeviceDraft, deviceLabel } from '@/lib/deviceSetupModel'
 import { DeviceSummary, WriteDevice, preferredMethod, type Method } from '@/components/dashboard/workspace/DeviceSetupParts'
@@ -60,7 +60,7 @@ export function PhoneDeviceSetup({ draft, expired }: { draft: DeviceDraft; expir
       {step==='waiting' && <><p>Tap the device within ten minutes and open the notification in this browser.</p>
         <button type="button" className={styles.secondary} onClick={()=>setStep('test')}>Back to tap test</button></>}
     </>}
-    {busy && <ReplovaLoading label={busy} delay={200} />}
+    {busy && <DeviceBusy label={busy} />}
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {notice && <p role="status">{notice}</p>}
   </div>

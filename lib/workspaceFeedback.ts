@@ -73,7 +73,8 @@ export async function workspaceDevices(scope: WorkspaceScope) {
 export async function feedbackPage(scope: WorkspaceScope, offset = 0, limit = pageSize) {
   const { admin, ids, start, end, q } = scope
   if (!ids.length) return { total: 0, written: 0, rows: [] } satisfies FeedbackPage
-  return checked(await admin.rpc('dashboard_feedback', {
+  const employee = isUuid(q.employee) ? q.employee : null
+  return checked(await admin.rpc(employee ? 'dashboard_employee_feedback' : 'dashboard_feedback', {
     p_locations: ids, p_start: q.range === 'all' ? null : start, p_end: end,
     p_device: isUuid(q.source) ? q.source : null,
     p_rating: /^[1-5]$/.test(q.rating ?? '') ? Number(q.rating) : null,
@@ -83,6 +84,7 @@ export async function feedbackPage(scope: WorkspaceScope, offset = 0, limit = pa
     p_review: ['reviewed', 'pending'].includes(q.review ?? '') ? q.review : null,
     p_sort: q.sort ?? 'newest', p_offset: offset, p_limit: limit,
     p_entry: isUuid(q.entry) ? q.entry : null,
+    ...(employee ? {p_employee:employee} : {}),
   })) as FeedbackPage
 }
 

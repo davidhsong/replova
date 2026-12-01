@@ -20,6 +20,11 @@
   color:var(--ink); background:white; box-shadow:0 22px 78px #14283a38;
   overflow:auto; overscroll-behavior:contain; font-size:13px; line-height:1.5;
 }
+.dialog:has(> .dialogContent) { overflow:hidden; }
+.dialogContent { max-height:inherit; overflow:auto; overscroll-behavior:contain; }
+.busy { position:absolute; inset:0; z-index:3; display:grid; place-items:center; background:#fafcfd; border-radius:inherit; }
+.busy:not(:has([role=status])) { display:none; }
+.phoneSetup { position:relative; }
 .dialog::backdrop { background:rgba(25,36,49,.23); }
 .dialog[open] { animation:reveal .16s ease-out; }
 @keyframes reveal { from { opacity:.6; transform:translate(-50%,-48.8%); } }
@@ -41,6 +46,11 @@
 .inner { padding:22px 25px 23px; }
 .inner h2,.phoneCard h1 { margin:0 0 7px; font-size:24px; line-height:1.22; letter-spacing:-.5px; font-weight:600; color:var(--ink); }
 .inner h3 { margin:0 0 5px; font-size:13px; font-weight:600; }
+.editFields { display:grid; gap:15px; }
+.editFields label { display:grid; gap:5px; font-weight:600; }
+.editFields small { font-weight:400; color:var(--soft); }
+.editLocation { display:grid; gap:12px; grid-template-columns:1fr 1fr; }
+@media(max-width:460px) { .editLocation { grid-template-columns:1fr; } }
 .sub { margin:0 0 20px; color:var(--soft); line-height:1.55; }
 
 .steps { display:flex; gap:6px; padding:0; margin:0 0 23px; list-style:none; }

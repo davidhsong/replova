@@ -7,14 +7,16 @@ import { markFeedbackReviewed } from '@/app/dashboard/workspace-actions'
 import { FormButton } from './FormButton'
 import { CardLoading } from './CardLoading'
 import { FeedbackAccordion } from './FeedbackAccordion'
+import { teamDirectory } from '@/lib/workspaceTeam'
 
 const path = '/dashboard/feedback'
 
 export async function WorkspaceFeedback({ query }: { query: Query }) {
   const scope = await workspaceScope(query)
   const page = Math.max(0, Math.min(100000, Number.parseInt(query.page ?? '') || 0))
-  const [result, summary, devices] = await Promise.all([feedbackPage(scope, page * pageSize), workspaceSummary(scope), workspaceDevices(scope)])
+  const [result, summary, devices, employees] = await Promise.all([feedbackPage(scope, page * pageSize), workspaceSummary(scope), workspaceDevices(scope),teamDirectory(scope)])
   const { total, written, rows } = result
+  const mentioned=employees.find(person=>person.id===query.employee)
   return <div className={styles.view} data-view="feedback">
     <h1 className={styles.srOnly}>All Feedback</h1>
     <ViewFilters path={path} scope={scope} card="feedback-results">
@@ -29,11 +31,14 @@ export async function WorkspaceFeedback({ query }: { query: Query }) {
         <Select name="theme" label="Theme" value={query.theme} options={[
           ['', 'All themes'], ...summary.topics.map(t => [t.key, t.name] as [string, string]),
         ]} />
+        {employees.length>0 && <Select name="employee" label="Employee mentioned" value={query.employee}
+          options={[[ '', 'All employees'],...employees.map(person=>[person.id,person.display_name] as [string,string])]} />}
         {(query.theme || query.polarity) && <Select name="polarity" label="Mention type" value={query.polarity}
           options={[[ '', 'All mentions'], ['concern','Concerns'], ['praise','Praise']]} />}
       </ScopeBar>
       <div className={styles.inlineFilters} data-card-filter>
         <div><h2>Customer feedback</h2><p>{total} responses · {written} with written comments</p></div>
+        {mentioned && <p>{total ? 'Mentions of ' + mentioned.display_name : 'No private feedback mentions ' + mentioned.display_name + ' in this view.'}</p>}
         <label className={styles.checkbox}><input name="written" type="checkbox" value="1" defaultChecked={query.written === '1'} /> Written only</label>
         <a href={dashboardUrl('/api/dashboard/feedback/export', query, { page: undefined })} className={styles.button}>↓ Export CSV</a>
         <div className={styles.search}><input name="search" type="search" aria-label="Search comments or placements" placeholder="Search comments or placements" defaultValue={query.search} />

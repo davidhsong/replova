@@ -59,6 +59,8 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, wo
   const requestedLocation = search.get('location')
   const breadcrumb = (requestedLocation === 'all' ? undefined : locationNames[requestedLocation ?? locationId ?? '']) ?? 'All locations'
   const filters = primary ? Object.fromEntries([...scope].filter(([key]) => key !== 'product')) : undefined
+  const employee = pathname === '/dashboard/team' ? search.get('member') : pathname === '/dashboard/feedback' ? search.get('employee') : null
+  if (employee && filters) filters.employee=employee
   const workspace = { id: workspaceId, location: locationId, filters: filters && Object.keys(filters).length ? filters : undefined }
   return <WorkspaceNavigation.Provider value={{ active, scope: scope.size ? '?' + scope : '', navigate, filter, filterPending, loadingCard:filterPending ? card : undefined }}>
     <WorkspaceFrame sidebar={sidebar} workspaceName={workspaceName} breadcrumbLocation={breadcrumb} plan={plan} product={product} pathname={pathname}

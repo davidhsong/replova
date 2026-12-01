@@ -32,7 +32,9 @@ export const HOME_FAQS = [
   },
 ] as const
 
-export function HomeFaq() {
+export function HomeFaq({ items = HOME_FAQS, intro = 'What customers send and what the owner sees.' }: {
+  items?: readonly { question:string; answer:string }[]; intro?:string;
+} = {}) {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const componentId = useId().replaceAll(':', '')
 
@@ -42,11 +44,11 @@ export function HomeFaq() {
         <div className={styles.heading}>
           <Eyebrow>FAQ</Eyebrow>
           <h2 id={`${componentId}-title`}><HeadingText display accent="worth knowing">A few things</HeadingText></h2>
-          <p>What customers send and what the owner sees.</p>
+          <p>{intro}</p>
         </div>
 
         <div className={styles.list}>
-          {HOME_FAQS.map((item, index) => {
+          {items.map((item, index) => {
             const isOpen = openIndex === index
             const buttonId = `${componentId}-question-${index}`
             const panelId = `${componentId}-answer-${index}`

@@ -9,6 +9,7 @@ import {
   issueDeviceHandoff, markDeviceLinkWritten, saveDevicePlacement, startDeviceTapTest, viewAddedDevice,
 } from '@/app/dashboard/devices/setup-actions'
 import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
+import { DeviceBusy } from './DeviceBusy'
 import { deviceLabel, type DeviceDraft, type DeviceProduct } from '@/lib/deviceSetupModel'
 import { Footer, NfcIcon, SetupOption, DeviceSummary, WriteDevice, preferredMethod, type Method } from './DeviceSetupParts'
 import { DeviceLocationPicker, SetupDisclosure } from './DeviceSetupMenus'
@@ -265,8 +266,9 @@ export function DeviceSetup({ launch }: { launch?: string }) {
     </button>
     {open && createPortal(<dialog ref={dialog} className={styles.dialog} aria-labelledby="device-setup-title" onCancel={event => {
       event.preventDefault()
-      close()
+      if (!activeOperation.current) close()
     }} onChange={e => e.stopPropagation()} onSubmit={e => e.stopPropagation()}>
+      <div className={styles.dialogContent} inert={Boolean(busy)} aria-busy={Boolean(busy)}>
       <div className={styles.top}><span className={styles.crumb}><NfcIcon /> Live Devices <span aria-hidden="true">›</span> Device setup</span>
         <button type="button" className={styles.close} aria-label="Close device setup" onClick={close}>×</button>
       </div>
@@ -384,15 +386,16 @@ export function DeviceSetup({ launch }: { launch?: string }) {
             setDrafts(previous => previous.filter(item => item.id !== draft.id))
             setDraft(undefined)
             go('entry')
-          }} label="Add another device"><button type="button" className={styles.primary} disabled={Boolean(busy)} onClick={() => void run('Opening device directory?', async () => {
+          }} label="Add another device"><button type="button" className={styles.primary} disabled={Boolean(busy)} onClick={() => void run('Opening device directory…', async () => {
             const result = await viewAddedDevice(draft.id)
             if (result?.error) setError(result.error)
           })}>View device</button></Footer>
         </>}
-        {busy && <ReplovaLoading label={busy} delay={200} />}
         {error && <p className={styles.error} role="alert">{error}</p>}
         {notice && <p className={styles.small} role="status">{notice}</p>}
       </div>
+      </div>
+      {busy && <DeviceBusy label={busy} />}
     </dialog>, document.body)}
   </>
 }

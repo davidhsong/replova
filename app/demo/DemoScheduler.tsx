@@ -166,7 +166,7 @@ function EventDetails() {
     <div className={styles.eventDetails}>
       <Link href="/" aria-label="Replova home"><ReplovaLogo variant="icon" surface="light" height={24} decorative eager /></Link>
       <span>Replova</span>
-      <h1><HeadingText display accent="Tap demo">Replova</HeadingText></h1>
+      <h1><HeadingText display accent="demo">Replova</HeadingText></h1>
       <p><ClockIcon /> 45m</p>
       <p><LinkIcon /> Calendar invite by email</p>
       <p><GlobeIcon /> <select aria-label="Time zone" value={zone} onChange={event => setZone(event.target.value)}>{Array.from(new Set(['America/Los_Angeles', 'America/New_York', 'Europe/London', 'UTC', zone])).map(name => <option key={name}>{name}</option>)}</select></p>
@@ -605,7 +605,7 @@ export default function DemoScheduler({ industry, initialYear, initialMonth, ini
               <>
                 <header className={styles.bookingHeader}>
                   <div>
-                    <span>Replova Tap demo</span>
+                    <span>Replova demo</span>
                     <h2 id="booking-title"><HeadingText accent="your demo">Confirm</HeadingText></h2>
                   </div>
                   <button type="button" disabled={bookingStatus === 'submitting'} aria-label="Close demo booking" onClick={() => setBookingOpen(false)}>×</button>

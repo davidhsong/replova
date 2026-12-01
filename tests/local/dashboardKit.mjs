@@ -81,9 +81,8 @@ export async function checkDashboardKit({ origin, session, client }) {
         const locationFilters = new URL(page.url()).searchParams
         assert.notEqual(locationFilters.get('location'),'all')
         const creation = page.locator('main section').last().locator('form').first()
-        await creation.getByLabel('Playbook name').fill('Reduce pickup waits')
         await creation.getByRole('button',{name:'Create playbook'}).click()
-        await page.getByRole('heading',{name:'Reduce pickup waits'}).waitFor()
+        await page.waitForURL(url=>Boolean(url.searchParams.get('plan')))
         await page.getByText('Review the supporting responses',{exact:false}).first().click()
         await page.getByLabel('Assigned to').first().fill('Shift lead')
         await page.getByRole('button',{name:'Save step'}).first().click()

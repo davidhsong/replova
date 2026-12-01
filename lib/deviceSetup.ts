@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { dashboardOwnership } from '@/lib/dashboardOwnership'
 import { createClient } from '@/utils/supabase/server'
 import { deviceSetupOrigin, digestDeviceToken, isDeviceSecret } from './deviceSetupSecrets'
-import { deviceSetupTestCookie, phoneSetupCookie, type DeviceDraft } from './deviceSetupModel'
+import { devicePublicPath, deviceSetupTestCookie, phoneSetupCookie, type DeviceDraft } from './deviceSetupModel'
 import { getSupabaseAdmin } from './supabase'
 
 export async function deviceSetupContext() {
@@ -41,7 +41,7 @@ export function describeDevice(row: SetupRow, location: string): DeviceDraft {
     id: row.id, product: row.product, packaged: Boolean(row.claim_digest),
     locationId: row.location_id, location, placement: row.placement,
     written: Boolean(row.written_at), verified: Boolean(row.verified_at),
-    publicUrl: deviceSetupOrigin() + '/t/' + row.id,
+    publicUrl: deviceSetupOrigin() + (row.claim_digest ? '/t/' + row.id : devicePublicPath(row.id,row.placement)),
   }
 }
 
