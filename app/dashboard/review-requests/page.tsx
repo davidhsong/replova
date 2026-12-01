@@ -2,7 +2,7 @@
 
 import { HeadingText } from '@/components/HeadingText'
 import { useState, useEffect, useRef } from 'react'
-import { getSupabaseBrowser } from '@/lib/supabase'
+import { getSupabaseBrowser } from '@/utils/supabase/client'
 import { IconUpload, IconSend, IconRefresh } from '@/components/icons'
 
 type Restaurant = { id: string; name: string }

@@ -1,6 +1,23 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    const sensitive = [
+      { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
+      { key: 'Referrer-Policy', value: 'no-referrer' },
+    ]
+    return [
+      { source: '/:path*', headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+      ] },
+      ...['/dashboard/:path*', '/auth/:path*', '/api/auth/:path*', '/device-setup/:path*', '/signin/:path*']
+        .map(source => ({ source, headers: sensitive })),
+    ]
+  },
   async rewrites() {
     return [{ source:'/:device/t/:placard([0-9a-fA-F-]{36})', destination:'/t/:placard' }]
   },

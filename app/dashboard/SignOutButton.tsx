@@ -1,6 +1,6 @@
 'use client'
 
-import { getSupabaseBrowser } from '@/lib/supabase'
+import { getSupabaseBrowser } from '@/utils/supabase/client'
 import { useRouter } from 'next/navigation'
 
 export default function SignOutButton() {

@@ -10,7 +10,7 @@ import {
 } from '@/components/icons'
 import LocationSwitcherClient from '@/components/dashboard/LocationSwitcherClient'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
-import { getSupabaseBrowser } from '@/lib/supabase'
+import { getSupabaseBrowser } from '@/utils/supabase/client'
 import type { Plan } from '@/lib/planLimits'
 import { dashboardProducts, productRoutes, selectedProduct, type DashboardProduct } from '@/lib/dashboardProduct'
 import styles from './DashboardSidebar.module.css'

@@ -3,26 +3,29 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/utils/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { getStripe } from '@/lib/stripe'
+import { getAccountForAuthUser } from '@/lib/accountAccess'
+import { isTrustedBrowserMutation } from '@/lib/browserMutation'
 
-export async function POST() {
+export async function POST(request: Request) {
+  if (!isTrustedBrowserMutation(request, true)) {
+    return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 })
+  }
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) {
+  if (!user?.email_confirmed_at || !user.email) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   const admin = getSupabaseAdmin()
 
-  // stripe_customer_id lives on accounts, not restaurants
-  const { data: account } = await admin
-    .from('accounts')
-    .select('stripe_customer_id')
-    .eq('owner_email', user.email!)
-    .maybeSingle()
+  const account = await getAccountForAuthUser(admin, user).catch(() => null)
+  if (!account || account.auth_user_id !== user.id) {
+    return NextResponse.json({ error: 'Could not verify the account for deletion.' }, { status: 403 })
+  }
 
-  if (account?.stripe_customer_id) {
+  if (account.stripe_customer_id) {
     try {
       const stripe = getStripe()
       // status: 'active' misses trialing subscriptions because every new signup starts
@@ -51,7 +54,7 @@ export async function POST() {
   const { data: restaurants, error: restaurantsError } = await admin
     .from('restaurants')
     .select('id')
-    .eq('owner_email', user.email!)
+    .eq('owner_email', account.owner_email)
   if (restaurantsError) {
     return NextResponse.json({ error: 'Unable to load account data for deletion.' }, { status: 500 })
   }
@@ -82,13 +85,13 @@ export async function POST() {
         return NextResponse.json({ error: 'Account deletion could not be completed. Please contact support.' }, { status: 500 })
       }
     }
-    const { error: restaurantDeleteError } = await admin.from('restaurants').delete().in('id', restaurantIds)
+    const { error: restaurantDeleteError } = await admin.from('restaurants').delete().in('id', restaurantIds).eq('owner_email', account.owner_email)
     if (restaurantDeleteError) {
       return NextResponse.json({ error: 'Unable to delete business data.' }, { status: 500 })
     }
   }
 
-  const { error: accountDeleteError } = await admin.from('accounts').delete().eq('owner_email', user.email!)
+  const { error: accountDeleteError } = await admin.from('accounts').delete().eq('id', account.id).eq('auth_user_id', user.id)
   if (accountDeleteError) {
     return NextResponse.json({ error: 'Unable to delete the account record.' }, { status: 500 })
   }

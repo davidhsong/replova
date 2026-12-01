@@ -11,7 +11,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { IconSignOut } from '@/components/icons'
 import GoogleBusinessWorkspaceSettings from '@/components/settings/GoogleBusinessWorkspaceSettings'
-import { getSupabaseBrowser } from '@/lib/supabase'
+import { getSupabaseBrowser } from '@/utils/supabase/client'
 
 function Toggle({ on, onChange, disabled = false, label }: {
   label: string

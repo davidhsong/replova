@@ -4,7 +4,7 @@ import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
-import { getSupabaseBrowser } from '@/lib/supabase'
+import { getSupabaseBrowser } from '@/utils/supabase/client'
 
 type PlaceResult = { placeId: string; name: string; address: string }
 

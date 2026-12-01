@@ -1,7 +1,16 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/middleware'
+import { isTrustedBrowserMutation } from '@/lib/browserMutation'
 
 export async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname
+  const unsafeMethod = !['GET', 'HEAD', 'OPTIONS'].includes(request.method)
+  // Stripe validates its signature against the raw body in the route handler.
+  if (unsafeMethod && path !== '/api/webhooks/stripe' &&
+      !isTrustedBrowserMutation(request, path === '/api/account/delete')) {
+    return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } })
+  }
+  if (path !== '/dashboard' && !path.startsWith('/dashboard/')) return NextResponse.next()
   request.headers.set('x-replova-pathname', request.nextUrl.pathname)
   request.headers.set('x-replova-return', request.nextUrl.pathname + request.nextUrl.search)
   const client = createClient(request)
@@ -19,5 +28,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*'],
+  matcher: ['/dashboard/:path*', '/api/:path*'],
 }
