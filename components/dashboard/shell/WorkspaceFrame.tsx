@@ -1,13 +1,14 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { DemoProduct } from '@/lib/homeDemo'
 import type { ChatWorkspace } from '@/components/marketing/DemoChat'
 import type { Plan } from '@/lib/planLimits'
 import DashboardHeader from './DashboardHeader'
 import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
 import { dashboardPageLabel, DashboardNavigation, PanelTransition } from './DashboardNavigation'
+import { FilterMenus } from '@/components/dashboard/workspace/FilterMenus'
 import styles from './DashboardShell.module.css'
 
 const Chat = dynamic(() => import('@/components/marketing/DemoChat').then(module => module.DemoChat))
@@ -42,6 +43,12 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   const chatOpen = compact ? sheet === 'chat' : desktopChat
   const navOpen = compact && sheet === 'navigation'
   const navHidden = compact ? !navOpen : Boolean(primary && collapsed)
+  const scroller = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (!pathname) return
+    scroller.current?.scrollTo({ top:0, behavior:'instant' })
+    if (narrowViewport) window.scrollTo({ top:0, behavior:'instant' })
+  }, [activePath, pathname, narrowViewport])
   const panel = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -105,7 +112,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
       inert={filterPending || navHidden} aria-hidden={navHidden}
       onClick={event => { if ((event.target as Element).closest('a,[data-close-navigation]') && compact) setSheet(null) }}
       onChange={() => { if (compact) setSheet(null) }}>{sidebar}</div>
-    <section data-part="center" className={styles.workspace} inert={filterPending} aria-busy={filterPending || undefined}>
+    <section ref={scroller} data-part="center" className={styles.workspace} inert={filterPending} aria-busy={filterPending || undefined}>
       <DashboardHeader workspaceName={primary ? breadcrumbLocation ?? workspaceName : workspaceName} pathname={activePath ?? pathname} primary={primary} product={product} plan={plan}
         trigger={trigger} navTrigger={navTrigger} navigationOpen={navOpen} navigationCollapsed={collapsed} assistantOpen={chatOpen}
         onNavigationToggle={() => setSheet(navOpen ? null : 'navigation')}
@@ -114,7 +121,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
       {primary && activePath && activePath !== pathname && !filterPending && <div className={styles.navigationPending}>
         <ReplovaLoading label={`Loading ${dashboardPageLabel(activePath)}`} delay={200} />
       </div>}
-      <Content className={`${preview ? '' : 'main'} ${styles.contentFrame}`} id={preview ? 'demo-work' : 'main-content'}>{primary ? <PanelTransition pathname={pathname!}>{children}</PanelTransition> : children}</Content>
+      <Content className={`${preview ? '' : 'main'} ${styles.contentFrame}`} id={preview ? 'demo-work' : 'main-content'}>{primary ? <PanelTransition pathname={pathname!}><FilterMenus>{children}</FilterMenus></PanelTransition> : children}</Content>
     </section>
     <div ref={panel} id="ask-replova-panel" data-part="assistant" className={styles.assistantSlot} data-open={chatOpen} data-sheet={sheet === 'chat'}
       role={compact && chatOpen ? 'dialog' : undefined} aria-modal={compact && chatOpen || undefined}
@@ -129,7 +136,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
       <Chat key={identity} product={product} workspace={workspace} onClose={closeChat} />
     </div>
     {filterPending && <div className={styles.filterOverlay}>
-      <ReplovaLoading label={`Loading ${dashboardPageLabel(pathname ?? '')} results`} />
+      <ReplovaLoading label={`Loading ${dashboardPageLabel(pathname ?? '')} results`} delay={200} />
     </div>}
     {compact && sheet && !filterPending && <button type="button" className={styles.backdrop} aria-label="Close open panel"
       onClick={() => { if (chatOpen) closeChat(); else { setSheet(null); navTrigger.current?.focus() } }} />}

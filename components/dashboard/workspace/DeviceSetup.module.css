@@ -142,3 +142,5 @@
   .code::placeholder { font-size:11px; }
 }
 @media (prefers-reduced-motion:reduce) { .dialog[open] { animation:none; } }
+
+.inner > div[role=status] { justify-content:center; }

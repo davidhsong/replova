@@ -1,3 +1,4 @@
+import styles from '../SettingsLayout.module.css'
 import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { pilotContext } from '@/lib/pilot/access'
@@ -9,7 +10,7 @@ export default async function ProviderSettings() {
     process.env.PILOT_PROVIDER_URL?.startsWith('https://') && process.env.PILOT_PROVIDER_TOKEN,
   )
   return (
-    <main id="main-content" className="pilot">
+    <div className={styles.settings}>
       <header>
         <small>Settings / {location?.name ?? 'Workspace'}</small>
         <h1><HeadingText display>Provider integrations</HeadingText></h1>
@@ -18,7 +19,7 @@ export default async function ProviderSettings() {
           checks channel capabilities before sending a request.
         </p>
       </header>
-      <section>
+      <section className={styles.panel}>
         <h2><HeadingText>Local research</HeadingText></h2>
         <p>
           {process.env.GOOGLE_PLACES_API_KEY
@@ -48,6 +49,6 @@ export default async function ProviderSettings() {
         </p>
       </section>
       <Link href="/dashboard/playbooks">Open Playbooks</Link>
-    </main>
+    </div>
   )
 }

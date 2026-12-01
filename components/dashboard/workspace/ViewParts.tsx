@@ -3,23 +3,24 @@ import type { ReactNode } from 'react'
 import type { Query } from '@/lib/pilot/feedback'
 import { dashboardUrl, dateLabel, shiftDay, type WorkspaceScope } from '@/lib/workspaceFeedback'
 import { DashboardFilters } from './DashboardFilters'
+import { DateRangeMenu, FilterSelect } from './FilterMenus'
+import { CardLoading } from './CardLoading'
 import styles from './WorkspaceViews.module.css'
 
 export { styles }
-export function Card({ title, description, controls, children }: {
-  title: string; description?: string; controls?: ReactNode; children: ReactNode;
+export function Card({ title, description, controls, children, loading }: {
+  title: string; description?: string; controls?: ReactNode; children: ReactNode; loading?: string;
 }) {
   return <section className={styles.card}>
     <header className={styles.cardHeader}><div><h2>{title}</h2>{description && <p>{description}</p>}</div>{controls}</header>
     {children}
+    {loading && <CardLoading id={loading} label={title} />}
   </section>
 }
 export function Select({ name, label, value, options }: {
   name: string; label: string; value?: string; options: [string, string][];
 }) {
-  return <select aria-label={label} name={name} defaultValue={value ?? ''}>
-    {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-  </select>
+  return <FilterSelect name={name} label={label} value={value} options={options} />
 }
 function ScopeIcon({ type }: { type: 'pin' | 'calendar' | 'filter' }) {
   return <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2">
@@ -32,11 +33,7 @@ export function ScopeBar({ scope, children, comparison, extra, action }: {
 }) {
   const { location, locations, q, start, end, days } = scope
   return <div className={styles.toolbar}>
-    <details className={styles.dates} data-date-range><summary aria-label="Custom dates"><ScopeIcon type="filter" /></summary>
-      <div><label>Start <input type="date" name="start" defaultValue={q.start} /></label>
-      <label>End <input type="date" name="end" defaultValue={q.end} /></label>
-      <button type="submit">Apply dates</button></div>
-    </details>
+    <DateRangeMenu start={q.start} end={q.end} icon={<ScopeIcon type="filter" />} />
     <span className={styles.scopeControl} data-scope-control="location"><ScopeIcon type="pin" /><Select name="location" label="Location" value={location?.id ?? 'all'} options={[
       ['all', 'All locations'], ...locations.map(l => [l.id, l.name] as [string, string]),
     ]} /></span>
@@ -52,8 +49,8 @@ export function ScopeBar({ scope, children, comparison, extra, action }: {
     {action}
   </div>
 }
-export function ViewFilters({ path, scope, children }: { path: string; scope: WorkspaceScope; children: ReactNode }) {
-  return <DashboardFilters key={JSON.stringify(scope.q)} path={path}>
+export function ViewFilters({ path, scope, children, card }: { path: string; scope: WorkspaceScope; children: ReactNode; card?: string }) {
+  return <DashboardFilters key={JSON.stringify(scope.q)} path={path} card={card}>
     {scope.q.product && <input type="hidden" name="product" value={scope.q.product} />}
     {children}
   </DashboardFilters>

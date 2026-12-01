@@ -94,7 +94,6 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
               locations={[]}
               activeLocationId={null}
               locationLimit={limits.locations}
-              isCareersAdmin={isCareersAdmin}
             />
           )}
         >
@@ -204,7 +203,6 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
             locations={restaurants}
             activeLocationId={activeRestaurant.id}
             locationLimit={limits.locations}
-            isCareersAdmin={isCareersAdmin}
           />
         )}
       >

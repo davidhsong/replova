@@ -88,11 +88,13 @@ export function AccountForm({
   next = '/dashboard',
   purpose,
   recoverySite,
+  embedded = false,
 }: {
   mode: AuthScreen
   next?: string
   purpose?: string
   recoverySite?: 'live' | 'staging'
+  embedded?: boolean
 }) {
   const [draftEmail, setEmail] = useState<string | null>(null)
   const [password, setPassword] = useState('')
@@ -265,6 +267,15 @@ export function AccountForm({
         location.replace(safeRedirectPath(data.next))
         return
       }
+      if (mode === 'change' && embedded) {
+        setPassword('')
+        setConfirmation('')
+        setCurrent('')
+        setNonce('')
+        setChallenge('')
+        setNotice('Password updated.')
+        return
+      }
       if (mode === 'reset' || mode === 'change') {
         navigating = true
         location.replace(href('updated'))
@@ -297,9 +308,11 @@ export function AccountForm({
       : purpose === 'verify'
         ? 'verify'
         : 'link'
+  const Root = embedded ? 'div' : 'main'
   return (
-    <main className={styles.shell} id="main-content">
-      <section className={styles.card} aria-labelledby="account-title">
+    <Root className={embedded ? styles.embedded : styles.shell} id={embedded ? undefined : "main-content"}>
+      <section className={embedded ? undefined : styles.card} aria-labelledby={embedded ? undefined : "account-title"}>
+        {!embedded && <>
         <Link href="/" className={styles.brand} aria-label="Replova home">
           <ReplovaLogo height={25} decorative eager />
         </Link>
@@ -311,6 +324,7 @@ export function AccountForm({
             <p>{descriptions[mode]}</p>
           </div>
         )}
+        </>}
         {form && (
           <form onSubmit={submit}>
             {emailEntry && (
@@ -391,7 +405,7 @@ export function AccountForm({
             </div>
           </form>
         )}
-        <div className={styles.footer}>
+        {!embedded && <div className={styles.footer}>
           {mode === 'login' ? (
             <p>
               New to Replova?{' '}
@@ -468,8 +482,8 @@ export function AccountForm({
               </Link>
             </>
           )}
-        </div>
+        </div>}
       </section>
-    </main>
+    </Root>
   )
 }

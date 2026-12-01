@@ -65,13 +65,10 @@ export async function WorkspaceOverview({ query }: { query: Query }) {
             {example && <blockquote><EvidenceLink scope={scope} query={{ entry: example.id }}>{example.comment}</EvidenceLink></blockquote>}
             <EvidenceLink scope={scope} query={{ theme: leader.key, polarity: 'concern' }}>Read supporting comments</EvidenceLink>
           </div> : <Empty>{total ? 'No analyzed concerns in this period.' : 'Collect customer feedback to identify your next opportunity.'}</Empty>}
-          {!scope.locations.length && <Link className={styles.button} href="/dashboard/tap">Create a location and set up Tap</Link>}
+          {!scope.locations.length && <Link className={styles.button} href="/dashboard/devices?setup=open">Create a location and set up a device</Link>}
         </Card>
       </div>
     </div>
-    {!!scope.locations.length && <div className={styles.legacyLinks}>
-      <Link href="/dashboard?legacy=1">Playbook activity and location setup</Link>
-      <Link href="/dashboard/reviews">Google review center</Link>
-    </div>}
+
   </div>
 }

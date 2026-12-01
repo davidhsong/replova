@@ -1,21 +1,20 @@
 'use client'
 
-import Link, { useLinkStatus } from 'next/link'
+import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import {
   IconCard,
   IconCog,
   IconSignOut,
 } from '@/components/icons'
 import LocationSwitcherClient from '@/components/dashboard/LocationSwitcherClient'
-import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import { getSupabaseBrowser } from '@/lib/supabase'
 import type { Plan } from '@/lib/planLimits'
 import { dashboardProducts, productRoutes, selectedProduct, type DashboardProduct } from '@/lib/dashboardProduct'
 import styles from './DashboardSidebar.module.css'
-import { DashboardNavigation } from '@/components/dashboard/shell/DashboardNavigation'
+import { DashboardNavigation, WorkspaceNavigation, usesWorkspaceShell } from '@/components/dashboard/shell/DashboardNavigation'
 
 type Location = { id: string; name: string; active: boolean }
 
@@ -29,7 +28,6 @@ interface Props {
   locations: Location[]
   activeLocationId: string | null
   locationLimit: number
-  isCareersAdmin: boolean
 }
 
 const PLAN_LABELS: Record<Plan, string> = {
@@ -37,10 +35,7 @@ const PLAN_LABELS: Record<Plan, string> = {
   growth: 'Growth',
   agency: 'Agency',
 }
-function NavigationPending() {
-  const { pending } = useLinkStatus()
-  return pending ? <ReplovaLoading label={'Loading' + '\u2026'} delay={200} /> : null
-}
+
 function Chevron({ down = false }: { down?: boolean }) {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" className={down ? styles.chevronDown : undefined}>
@@ -59,10 +54,10 @@ export default function DashboardSidebar({
   locations,
   activeLocationId,
   locationLimit,
-  isCareersAdmin,
 }: Props) {
   const pathname = usePathname()
   const router = useRouter()
+  const { navigate } = useContext(WorkspaceNavigation)
   const product = selectedProduct(pathname, useSearchParams().get('product'))
   const shared = (path: string) => product === 'Dot' ? path : path + '?product=' + product
   const [pendingReviewCount, setPendingReviewCount] = useState(0)
@@ -72,6 +67,7 @@ export default function DashboardSidebar({
     window.addEventListener('replova:playbook-review-count', update)
     return () => window.removeEventListener('replova:playbook-review-count', update)
   }, [])
+  const accountTrigger = useRef<HTMLButtonElement>(null)
   const accountMenuRef = useRef<HTMLDivElement>(null)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   useEffect(() => {
@@ -85,12 +81,17 @@ export default function DashboardSidebar({
       }
     }
     document.addEventListener('pointerdown', closeMenus)
-    document.addEventListener('keydown', closeOnEscape)
+    document.addEventListener('keydown', closeOnEscape, true)
     return () => {
       document.removeEventListener('pointerdown', closeMenus)
-      document.removeEventListener('keydown', closeOnEscape)
+      document.removeEventListener('keydown', closeOnEscape, true)
     }
-  }, [])
+  }, [accountMenuOpen])
+
+  useEffect(() => {
+    if (!accountMenuOpen) return
+    accountMenuRef.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus({ preventScroll:true })
+  }, [accountMenuOpen])
 
   async function handleSignOut() {
     await getSupabaseBrowser().auth.signOut()
@@ -118,6 +119,7 @@ export default function DashboardSidebar({
         />
       </Link>
 
+      {!usesWorkspaceShell(pathname) && <>
       <label className={styles.productPicker}><span>Product</span><b className={styles.compactProduct} aria-hidden="true">{product}</b>
         <select aria-label="Switch product" value={product} onChange={e=>router.push(productRoutes[e.target.value as DashboardProduct])}>
           {dashboardProducts.map(p=><option key={p} value={p}>Replova {p}</option>)}
@@ -150,7 +152,9 @@ export default function DashboardSidebar({
       </div>
 
 
+      </>}
       <DashboardNavigation variant="side" />
+      {!usesWorkspaceShell(pathname) && (
       <div className={styles.navigation}>
         {product === 'AI' && <div className="secondary-tools">
           <Link href="/dashboard/playbook">Procedure library</Link>
@@ -168,30 +172,21 @@ export default function DashboardSidebar({
           )}
         </div>}
       </div>
-
+      )}
       <div className={styles.accountArea} ref={accountMenuRef}>
-        {accountMenuOpen ? (
-          <div className={styles.accountMenu} role="menu" onClick={() => setAccountMenuOpen(false)}>
-            {isCareersAdmin && <Link href="/dashboard/applicants" role="menuitem">Applicants</Link>}
-            <Link href="/dashboard/tap" role="menuitem">Manage Tap placements</Link>
-            <Link href="/dashboard/dot" role="menuitem">Manage Dot placements</Link>
-            <Link href="/dashboard/reviews" role="menuitem">Review center</Link>
-            <Link href="/dashboard/youtube/automation" prefetch={false} role="menuitem">Channel automation</Link>
-            <Link href="/dashboard/billing" role="menuitem">
-              <IconCard s={15} />
-              <span>Billing</span>
-            </Link>
-            <Link href={shared('/dashboard/settings')} role="menuitem">
-              <IconCog s={15} />
-              <span>Settings</span><NavigationPending />
-            </Link>
-            <button type="button" role="menuitem" onClick={handleSignOut}>
-              <IconSignOut s={15} />
-              <span>Sign out</span>
-            </button>
-          </div>
-        ) : null}
-        <button
+        <div id="dashboard-account-menu" className={styles.accountMenu} role="menu" data-open={accountMenuOpen}
+          aria-hidden={!accountMenuOpen} inert={!accountMenuOpen} onClick={() => setAccountMenuOpen(false)}>
+          <Link href="/dashboard/billing" role="menuitem" onNavigate={event => { event.preventDefault(); navigate('/dashboard/billing') }}>
+            <IconCard s={16} /><span>Billing</span>
+          </Link>
+          <Link href={shared('/dashboard/settings')} role="menuitem" onNavigate={event => { event.preventDefault(); navigate(shared('/dashboard/settings')) }}>
+            <IconCog s={16} /><span>Settings</span>
+          </Link>
+          <button type="button" role="menuitem" onClick={handleSignOut}>
+            <IconSignOut s={16} /><span>Sign out</span>
+          </button>
+        </div>
+        <button ref={accountTrigger} aria-controls="dashboard-account-menu"
           type="button"
           className={styles.userFooter}
           aria-label="Open account menu"

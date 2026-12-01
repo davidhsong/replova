@@ -17,13 +17,13 @@ test('dashboard navigation contains only working authenticated destinations', ()
   const sidebar = readFileSync('app/dashboard/DashboardSidebar.tsx', 'utf8')
 
   assert.match(sidebar, /Switch product/)
-  assert.match(sidebar, /Review center/)
   assert.doesNotMatch(sidebar, /More tools/)
-  assert.match(sidebar, /Competitors/)
-  assert.match(sidebar, /Review requests/)
   assert.match(sidebar, /Billing/)
   assert.match(sidebar, /Settings/)
-  assert.match(sidebar, /\/dashboard\/review-requests/)
+  assert.match(sidebar, /Sign out/)
+  const menu = sidebar.slice(sidebar.indexOf('id="dashboard-account-menu"'), sidebar.indexOf('ref={accountTrigger}'))
+  assert.doesNotMatch(menu,/Review center|Manage (Tap|Dot) placements|Channel automation/)
+  assert.equal((menu.match(/role="menuitem"/g) ?? []).length,3)
 })
 
 test('private chat checks scope and entitlement before a budgeted read-only answer', () => {

@@ -1,8 +1,8 @@
-import Link from 'next/link'
+import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import { createDashboardPlan, updateDashboardPlan } from '@/app/dashboard/workspace-actions'
 import { checked } from '@/lib/pilot/access'
 import type { Query } from '@/lib/pilot/feedback'
-import { localDay, statusText } from '@/lib/pilot/workflow'
+import { localDay } from '@/lib/pilot/workflow'
 import { planSteps, type WorkspaceBook } from '@/lib/dashboardPlan'
 import { dashboardUrl, dateLabel, feedbackPage, percent, share, shiftDay, workspaceScope, workspaceSummary, type WorkspaceScope } from '@/lib/workspaceFeedback'
 import { Card, Empty, EvidenceLink, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
@@ -50,20 +50,20 @@ export async function WorkspacePlaybooks({ query }: { query: Query }) {
         <div className={styles.planList}>{['Active','Suggested','Completed'].map(status => {
           const group = visible.filter(e => e.status === status)
           return group.length > 0 && <div key={status}><small>{status}</small>
-            {group.map(entry => <Link key={entry.id} className={styles.item} aria-current={entry === selected ? 'true' : undefined}
+            {group.map(entry => <DashboardFilterLink card="playbook-plan" key={entry.id} className={styles.item} aria-current={entry === selected ? 'true' : undefined}
               href={dashboardUrl(path,query,{ plan:entry.id, theme:entry.theme ?? undefined })}>
               <strong>{entry.title}</strong><small>{entry.book
                 ? (scope.locations.find(l => l.id === entry.book?.location_id)?.name ?? 'Location') + ' · ' +
                   Object.values(entry.book.dashboard_plan.steps ?? {}).filter(s=>s.done).length + ' of 4 steps'
                 : (filtered.find(topic => topic.key === entry.theme)?.concern ?? 0) + ' concerns'}</small>
-            </Link>)}</div>
+            </DashboardFilterLink>)}</div>
         })}</div>
         {!visible.length && <Empty>No playbooks match this view.</Empty>}
         {allowCreate && <details className={styles.section}><summary>Create a playbook</summary>
           <CreatePlan scope={scope} topics={filtered} theme={selected?.theme ?? undefined} />
         </details>}
       </Card>
-      <Card title={selected?.title ?? 'Plan your next action'} description={details ? details.state.nextAction : undefined}
+      <Card loading="playbook-plan" title={selected?.title ?? 'Plan your next action'} description={details ? details.state.nextAction : undefined}
         controls={selected && <span className={styles.badge}>{selected.status}</span>}>
         {details ? <PlanDetails book={details} scope={scope} /> : selected && allowCreate ? <>
           <Empty>Start a plan for this theme using the selected evidence period.</Empty>
@@ -71,10 +71,6 @@ export async function WorkspacePlaybooks({ query }: { query: Query }) {
           <CreatePlan scope={scope} topics={filtered} theme={selected.theme ?? undefined} />
         </> : <Empty>Playbooks become available when customer feedback identifies a concern.</Empty>}
       </Card>
-    </div>
-    <div className={styles.legacyLinks}>
-      <Link href="/dashboard/playbooks?legacy=1">Quarterly and test playbooks</Link>
-      <Link href="/dashboard/playbook">Procedure library and team tasks</Link>
     </div>
   </div>
 }
@@ -152,6 +148,5 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
         {saved.measure && <p>{saved.measure.label} · {saved.measure.baseline || 'No starting value'} → {saved.measure.followUp || 'Pending'}</p>}
       </details>
     </section>
-    <div className={styles.legacyLinks}><Link href={path + '/' + book.id}>Open evidence, approvals and activity · {statusText(book.state)}</Link></div>
   </>
 }

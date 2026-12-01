@@ -13,12 +13,17 @@ export const primaryPages = [
   ['/dashboard/devices', 'Live Devices'],
 ] as const
 
+export function usesWorkspaceShell(pathname: string) {
+  return primaryPages.some(([path]) => pathname === path) || pathname === '/dashboard/billing' || pathname.startsWith('/dashboard/settings')
+}
+
 export const WorkspaceNavigation = createContext<{
   active: string
   scope: string
   filterPending: boolean
+  loadingCard?: string
   navigate: (url: string) => void
-  filter: (url: string) => void
+  filter: (url: string, card?: string) => void
 }>({ active: '', scope: '', filterPending: false, navigate: () => {}, filter: () => {} })
 
 export function dashboardPageLabel(pathname: string) {
@@ -33,11 +38,11 @@ export function dashboardPageLabel(pathname: string) {
   } as Record<string, string>)[segment] ?? 'Overview'
 }
 
-type FilterLinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & Pick<LinkProps, 'prefetch'> & { href: string }
+type FilterLinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & Pick<LinkProps, 'prefetch'> & { href: string; card?: string }
 
-export function DashboardFilterLink({ href, ...props }: FilterLinkProps) {
+export function DashboardFilterLink({ href, card, ...props }: FilterLinkProps) {
   const { filter } = useContext(WorkspaceNavigation)
-  return <Link {...props} href={href} onNavigate={event => { event.preventDefault(); filter(href) }} />
+  return <Link {...props} href={href} onNavigate={event => { event.preventDefault(); filter(href,card) }} />
 }
 
 const icons = [

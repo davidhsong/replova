@@ -1,6 +1,7 @@
 import { HeadingText } from '@/components/HeadingText'
 import { cookies } from 'next/headers'
-import Link from 'next/link'
+import { refundSections } from '@/components/RefundPolicySections'
+import styles from '../settings/SettingsLayout.module.css'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase'
@@ -176,19 +177,9 @@ export default async function BillingPage() {
   const usedCompetitors = competitorCount ?? 0
 
   return (
-    <>
-      <div className="page-header" style={{ maxWidth: 1040 }}>
-        <div className="t-eyebrow" style={{ marginBottom: 6 }}>
-          <span style={{ color: 'var(--t3)' }}>Workspace</span>
-          {' › '}
-          <span>Billing</span>
-        </div>
-        <h1 className="t-h1" style={{ marginBottom: 4 }}><HeadingText display>Billing</HeadingText></h1>
-        <p className="t-sm c-t3">{restaurant?.name ?? workspace.name}</p>
-      </div>
-
-      <div className="page-body" style={{ maxWidth: 1040 }}>
-
+    <div className={styles.settings}>
+      <header><h1><HeadingText display>Billing</HeadingText></h1></header>
+      <div>
         {/* Two-column status card */}
         <div className="card fade-up billing-status-grid" style={{
           padding: 28, marginBottom: 32,
@@ -244,16 +235,16 @@ export default async function BillingPage() {
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               {!accessActive ? (
-                <a href="/api/create-checkout" className="btn btn-primary">
+                <a target="_blank" rel="noopener" href="/api/create-checkout" className="btn btn-primary">
                   Reactivate subscription
                 </a>
               ) : hasStripe ? (
-                <a href="/api/billing-portal" className="btn btn-primary btn-sm">
+                <a target="_blank" rel="noopener" href="/api/billing-portal" className="btn btn-primary btn-sm">
                   Manage subscription <IconExternal s={11} />
                 </a>
               ) : accessActive ? (
                 <>
-                  <a href="/api/create-checkout" className="btn btn-primary btn-sm">
+                  <a target="_blank" rel="noopener" href="/api/create-checkout" className="btn btn-primary btn-sm">
                     Add payment method <IconExternal s={11} />
                   </a>
                   <span className="t-xs c-t3">
@@ -341,7 +332,7 @@ export default async function BillingPage() {
                       You&apos;re on this plan
                     </button>
                   ) : hasStripe ? (
-                    <a
+                    <a target="_blank" rel="noopener"
                       href="/api/billing-portal"
                       className={`btn ${isUpgrade ? 'btn-primary' : 'btn-ghost'}`}
                       style={{ width: 200, justifyContent: 'center', textDecoration: 'none' }}
@@ -350,7 +341,7 @@ export default async function BillingPage() {
                     </a>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
-                      <a
+                      <a target="_blank" rel="noopener"
                         href={`/api/create-checkout?plan=${p}`}
                         className={`btn ${isUpgrade ? 'btn-primary' : 'btn-ghost'}`}
                         style={{ width: 200, justifyContent: 'center', textDecoration: 'none' }}
@@ -371,9 +362,12 @@ export default async function BillingPage() {
         </div>
 
         {hasStripe && (
-          <p className="t-sm">
-            To end paid access early, <a href="mailto:support@replova.app?subject=Prorated%20cancellation%20refund">request a prorated refund</a>. See the <Link href="/refunds">refund policy</Link> for eligibility and calculation.
-          </p>
+          <details className={styles.security}>
+            <summary>Refund policy</summary>
+            {refundSections.map(section => <section className={styles.refundRule} key={section.heading}>
+              <h3>{section.heading}</h3>{section.content}
+            </section>)}
+          </details>
         )}
 
         {/* Help row */}
@@ -391,6 +385,6 @@ export default async function BillingPage() {
         </div>
 
       </div>
-    </>
+    </div>
   )
 }

@@ -174,3 +174,5 @@
   gap: 10px;
   margin-top: 20px;
 }
+
+.embedded { color:var(--t1); padding:8px 0 12px; max-width:440px; }

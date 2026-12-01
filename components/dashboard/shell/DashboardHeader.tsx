@@ -110,7 +110,7 @@ export default function DashboardHeader({
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d={navigationCollapsed ? 'm6 4 4 4-4 4' : 'm10 4-4 4 4 4'} /></svg>
         </button>}
         <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-          <span className={styles.workspaceName}>{primary ? primaryPages.find(([path]) => path === pathname)?.[1] : workspaceName}</span>
+          <span className={styles.workspaceName}>{primary ? (primaryPages.find(([path]) => path === pathname)?.[1] ?? trail[0]) : workspaceName}</span>
           {(primary ? [workspaceName] : trail).map(item => (
             <span key={item} className={styles.breadcrumbItem}>
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>

@@ -1,8 +1,12 @@
 'use client'
 
 import { HeadingText } from '@/components/HeadingText'
+import { AccountForm } from '@/components/auth/AccountForm'
+import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
+import { createFirstDeviceLocation } from '@/app/dashboard/pilot-actions'
+import styles from './SettingsLayout.module.css'
 import { useState, useTransition } from 'react'
-import { renameWorkspace, setFeedbackAnalysis } from './workspaceAction'
+import { renameWorkspace, renameLocation, setFeedbackAnalysis } from './workspaceAction'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { IconSignOut } from '@/components/icons'
@@ -32,10 +36,14 @@ function Toggle({ on, onChange, disabled = false, label }: {
 }
 
 type ReplySettings = {auto_reply_enabled: boolean; auto_reply_delay_hours: number}
-type SettingsProps = {email:string; workspaceName:string; integrations:boolean; provider:boolean; initial:ReplySettings | null; feedback: { id: string; name: string; enabled: boolean; exhausted: boolean } | null}
+type SettingsProps = {email:string; workspaceName:string; locations:{id:string;name:string}[]; integrations:boolean; provider:boolean; initial:ReplySettings | null; feedback: { id: string; name: string; enabled: boolean; exhausted: boolean } | null}
 
-export default function SettingsControls({ email, workspaceName, integrations, provider, initial, feedback }: SettingsProps) {
+export default function SettingsControls({ email, workspaceName, locations, integrations, provider, initial, feedback }: SettingsProps) {
   const router = useRouter()
+  const [panel, setPanel] = useState('account')
+  const categories = [['account','Account'], ['workspace','Workspace & locations'], ['feedback','Feedback'],
+    ...(initial ? [['replies','Reply automation']] : []),
+    ...(provider || integrations ? [['integrations','Integrations']] : [])]
   const [savingSettings, setSavingSettings] = useState(false)
   const [settingsResult, setSettingsResult] = useState<{ ok: boolean; message: string } | null>(null)
   const [replySettings, setReplySettings] = useState(initial ?? {auto_reply_enabled:false,auto_reply_delay_hours:2})
@@ -69,34 +77,40 @@ export default function SettingsControls({ email, workspaceName, integrations, p
 
   return (
     <>
-      <header className="page-header product-page-header">
-        <div className="t-eyebrow">Workspace / Settings</div>
-        <h1><HeadingText display>Settings</HeadingText></h1>
-        <p>Manage your account, workspace and locations.</p>
-      </header>
-
-      <div className="page-body simple-settings">
-        <section className="simple-settings-section simple-account-section">
-          <div className="simple-section-heading">
-            <div>
-
-              <h2><HeadingText>Account</HeadingText></h2>
-              <p>{email || 'Signed-in account'}</p>
-            </div>
-            <button type="button" className="btn btn-quiet btn-sm" onClick={signOut}><IconSignOut s={13} /> Sign out</button>
-          </div>
-          <Link href="/update-password?mode=change">Change password</Link> · <Link href="/dashboard/billing">Billing</Link>
-          <DeleteAccountControl />
-        </section>
-        <section className="simple-settings-section">
-          <h2>Workspace and locations</h2>
-          <form action={renameWorkspace}><label>Workspace name <input name="name" required minLength={2} maxLength={200} defaultValue={workspaceName} /></label> <button className="btn btn-quiet">Save name</button></form>
-          <Link href="/dashboard/tap">Manage locations and placements</Link>
-        </section>
-        {provider && <Link href="/dashboard/settings/providers" className="btn btn-quiet">Provider integrations</Link>}
-        {integrations && <GoogleBusinessWorkspaceSettings />}
-
-        <section id="feedback" className="simple-settings-section">
+      <div className={styles.settings}>
+        <header><h1><HeadingText display>Settings</HeadingText></h1></header>
+        <div className={styles.layout}>
+          <nav aria-label="Settings categories" className={styles.categories}>
+            {categories.map(([id,label]) => <button type="button" key={id} aria-current={panel === id ? 'true' : undefined}
+              onClick={() => setPanel(id)}>{label}</button>)}
+          </nav>
+          <div className={styles.panels}>
+            {panel === 'account' && <section className={styles.panel}>
+              <h2>Account</h2>
+              <div className={styles.row}><div><strong>Email address</strong><p>{email}</p></div>
+                <button type="button" className="btn btn-quiet btn-sm" onClick={signOut}><IconSignOut s={13} /> Sign out</button></div>
+              <details className={styles.security}><summary>Change password</summary><AccountForm mode="change" embedded next="/dashboard/settings" /></details>
+              <div className={styles.row}><strong>Delete account</strong><DeleteAccountControl /></div>
+            </section>}
+            {panel === 'workspace' && <section className={styles.panel}>
+              <h2>Workspace &amp; locations</h2>
+              <NameEditor label="Workspace name" name={workspaceName} save={renameWorkspace} />
+              <h3>Locations</h3>
+              {locations.map(location => <NameEditor key={location.id} label="Location name" name={location.name}
+                save={renameLocation.bind(null,location.id)} />)}
+              {locations.length === 0 && <NameEditor label="First location name" name="" save={async form => {
+                form.set('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone)
+                const result = await createFirstDeviceLocation(form)
+                if ('error' in result) throw new Error(result.error)
+                if (!result.active) router.push('/dashboard/billing')
+              }} />}
+            </section>}
+            {panel === 'integrations' && <section className={styles.panel}>
+              <h2>Integrations</h2>
+              {provider && <Link href="/dashboard/settings/providers" className="btn btn-quiet">Provider integrations</Link>}
+              {integrations && <GoogleBusinessWorkspaceSettings />}
+            </section>}
+        {panel === 'feedback' && <section id="feedback" className={styles.panel}>
           <h2>Feedback</h2>
           {feedback ? <>
             <div className="simple-setting-row">
@@ -115,14 +129,14 @@ export default function SettingsControls({ email, workspaceName, integrations, p
                 })} />
             </div>
             {feedback.enabled && feedback.exhausted && <p>The analysis allowance for this location has been reached.</p>}
-            <span role="status">{savingAnalysis ? 'Saving…' : analysisMessage}</span>
+            {savingAnalysis && <div className={styles.saving}><ReplovaLoading delay={200} label="Saving feedback settings…" /></div>}
+            <p role="status">{analysisMessage}</p>
           </> : <p>Add or select an active workspace location to manage automatic analysis.</p>}
-        </section>
+        </section>}
 
-        {initial !== null && <section className="simple-settings-section">
+        {panel === 'replies' && initial !== null && <section className={styles.panel}>
           <div className="simple-section-heading">
             <div>
-              <span>03</span>
               <h2><HeadingText>Reply automation</HeadingText></h2>
               <p>Keep replies manual, or automatically send safe high-rating responses.</p>
             </div>
@@ -152,15 +166,44 @@ export default function SettingsControls({ email, workspaceName, integrations, p
 
           <div className="simple-settings-actions">
             <button type="button" className="btn btn-primary" onClick={saveReplySettings} disabled={savingSettings}>
-              {savingSettings ? 'Saving…' : 'Save changes'}
+              Save changes
             </button>
+            {savingSettings && <div className={styles.saving}><ReplovaLoading delay={200} label="Saving reply settings…" /></div>}
             {settingsResult && <span className={settingsResult.ok ? 'c-pos' : 'c-neg'}>{settingsResult.message}</span>}
           </div>
         </section>}
 
+          </div>
+        </div>
       </div>
     </>
   )
+}
+
+function NameEditor({ label, name, save }: { label:string; name:string; save:(form:FormData) => Promise<void> }) {
+  const [editing, setEditing] = useState(!name)
+  const [error, setError] = useState('')
+  const [pending, start] = useTransition()
+  return <div className={styles.row}>
+    {!editing ? <><div><strong>{label}</strong><p>{name}</p></div>
+      <button type="button" className="btn btn-quiet btn-sm" aria-label={'Edit ' + label.toLowerCase() + ': ' + name}
+        onClick={() => setEditing(true)}>Edit</button></> :
+      <form className={styles.editForm} onSubmit={event => {
+        event.preventDefault()
+        const values = new FormData(event.currentTarget)
+        setError('')
+        start(async () => {
+          try { await save(values); setEditing(false) }
+          catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not save. Try again.') }
+        })
+      }}>
+        <label>{label}<input name="name" defaultValue={name} minLength={2} maxLength={200} required /></label>
+        <button className="btn btn-quiet btn-sm" disabled={pending}>{name ? 'Save' : 'Create location'}</button>
+        {name && <button type="button" className="btn btn-quiet btn-sm" onClick={() => { setEditing(false); setError('') }} disabled={pending}>Cancel</button>}
+        {pending && <div className={styles.saving}><ReplovaLoading delay={200} label="Saving name…" /></div>}
+        {error && <p role="alert">{error}</p>}
+      </form>}
+  </div>
 }
 
 function DeleteAccountControl() {

@@ -21,3 +21,15 @@ export async function renameWorkspace(form: FormData) {
   if (error) throw new Error('Unable to save workspace name.')
   revalidatePath('/dashboard','layout')
 }
+
+export async function renameLocation(locationId: string, form: FormData) {
+  const name = normalizeWorkspaceName(form.get('name'))
+  if (!isUuid(locationId) || !name) throw new Error('Enter a location name between 2 and 200 characters.')
+  const { admin, workspace, account, locations } = await pilotContext()
+  if (!locations.some(location => location.id === locationId && location.workspace_id === workspace.id))
+    throw new Error('This location is unavailable.')
+  checked(await admin.from('restaurants').update({ name })
+    .eq('id',locationId).eq('workspace_id',workspace.id).eq('owner_email',account.owner_email)
+    .eq('active',true).select('id').single())
+  revalidatePath('/dashboard','layout')
+}

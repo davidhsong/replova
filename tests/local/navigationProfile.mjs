@@ -32,7 +32,7 @@ export async function profileNavigation({origin, session, client, trips}) {
         const label=path.split('/').at(-1)
         if(label!=='dashboard')await page.getByRole('heading',{level:1,name:new RegExp(label,'i')}).first().waitFor({state:'attached'})
         else await page.waitForFunction(()=>!/^(all feedback|feedback|playbooks|settings)$/i.test(document.querySelector('main h1')?.textContent.trim()||'')&&document.querySelector('main h1'))
-        if(label==='settings')await page.locator('#replyDelay').waitFor()
+        if(label==='settings')await page.getByRole('navigation',{name:'Settings categories'}).waitFor()
         const usable=cold ? Date.now()-start : Math.round(await page.evaluate(()=>performance.now()-window.navClick))
         const feedback=cold ? Math.round(await page.evaluate(()=>performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? performance.now())) : Math.min(usable,Math.round(await page.evaluate(()=>window.navFeedback??(performance.now()-window.navClick))))
 

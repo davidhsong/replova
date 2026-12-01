@@ -1,11 +1,11 @@
 'use client'
 
-import { startTransition, useOptimistic, useRef, useTransition, type ReactNode } from 'react'
+import { startTransition, useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { selectedProduct } from '@/lib/dashboardProduct'
 import type { Plan } from '@/lib/planLimits'
 import WorkspaceFrame from './WorkspaceFrame'
-import { primaryPages, WorkspaceNavigation } from './DashboardNavigation'
+import { usesWorkspaceShell, WorkspaceNavigation } from './DashboardNavigation'
 
 type Props = {
   children: ReactNode
@@ -22,17 +22,19 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, wo
   const pathname = usePathname()
   const router = useRouter()
   const search = useSearchParams()
-  const primary = primaryPages.some(([path]) => pathname === path)
+  const primary = usesWorkspaceShell(pathname)
   const product = selectedProduct(primary ? '/dashboard' : pathname, search.get('product'))
   const [active, setDestination] = useOptimistic(pathname)
   const source = useRef<Animation | null>(null)
   const [filterPending, startFilter] = useTransition()
-  function filter(url: string) {
+  const [card, setCard] = useState<string>()
+  function filter(url: string, target?: string) {
     const destination = new URL(url, window.location.origin)
     const query = new URLSearchParams(search)
     query.sort()
     destination.searchParams.sort()
     if (pathname === destination.pathname && query.toString() === destination.searchParams.toString()) return
+    setCard(target)
     startFilter(() => router.push(url, { scroll: false }))
   }
   const scope = new URLSearchParams()
@@ -58,9 +60,9 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, wo
   const breadcrumb = (requestedLocation === 'all' ? undefined : locationNames[requestedLocation ?? locationId ?? '']) ?? 'All locations'
   const filters = primary ? Object.fromEntries([...scope].filter(([key]) => key !== 'product')) : undefined
   const workspace = { id: workspaceId, location: locationId, filters: filters && Object.keys(filters).length ? filters : undefined }
-  return <WorkspaceNavigation.Provider value={{ active, scope: scope.size ? '?' + scope : '', navigate, filter, filterPending }}>
+  return <WorkspaceNavigation.Provider value={{ active, scope: scope.size ? '?' + scope : '', navigate, filter, filterPending, loadingCard:filterPending ? card : undefined }}>
     <WorkspaceFrame sidebar={sidebar} workspaceName={workspaceName} breadcrumbLocation={breadcrumb} plan={plan} product={product} pathname={pathname}
-      activePath={active} primary={primary} filterPending={filterPending} workspace={workspace} identity={JSON.stringify([userId, workspaceId, locationId, workspace.filters])}>
+      activePath={active} primary={primary} filterPending={filterPending && !card} workspace={workspace} identity={JSON.stringify([userId, workspaceId, locationId, workspace.filters])}>
       {children}
     </WorkspaceFrame>
   </WorkspaceNavigation.Provider>

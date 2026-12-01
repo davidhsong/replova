@@ -1,4 +1,5 @@
-import Link from 'next/link'
+import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
+import { DeviceEdit } from './DeviceEdit'
 import { DeviceSetup } from './DeviceSetup'
 import { dashboardUrl, dateLabel, share, shiftDay, signed, workspaceScope, workspaceSummary, workspaceDevices } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
@@ -70,30 +71,31 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
         </section>
       </Card>
       <div className={styles.stack}>
-        <Card title="Device directory" description={devices.length + ' devices across ' + (scope.location?.name ?? 'all locations')}
-          controls={<ViewFilters path={path} scope={scope}>
+        <Card title="Device directory" loading="device-directory" description={devices.length + ' devices across ' + (scope.location?.name ?? 'all locations')}
+          controls={<ViewFilters path={path} scope={scope} card="device-directory">
             {Object.entries(query).filter(([key,value]) => !['product','sort','page','setup'].includes(key) && value).map(([key,value]) =>
               <input key={key} type="hidden" name={key} value={value} />)}
             <Select name="sort" label="Sort devices" value={query.sort} options={[[ '', 'Most feedback'], ['recent','Most recent'], ['name','Device name'], ['quiet','Least feedback']]} />
           </ViewFilters>}>
           {devices.length ? <div className={styles.directory}>
-            <table className={styles.table}><thead><tr><th>Device / placement</th><th>Feedback</th><th>Last feedback</th></tr></thead>
+            <table className={styles.table}><thead><tr><th>Device / placement</th><th>Feedback</th><th>Last feedback</th><th scope="col"><span className={styles.srOnly}>Device actions</span></th></tr></thead>
               <tbody>{sorted.slice(page * 5, page * 5 + 5).map(d => <tr key={d.id}>
-                <th><EvidenceLink scope={scope} query={{ location:d.location_id, source:d.id }}>{d.placement || d.name || 'Feedback device'}</EvidenceLink>
-                  <small>{[d.name,d.location].filter(Boolean).join(' · ')}</small></th>
+                <th className={styles.deviceName}><EvidenceLink scope={scope} query={{ location:d.location_id, source:d.id }}>{d.name || d.placement || 'Feedback device'}</EvidenceLink>
+                  <small>{[d.placement,d.location].filter(Boolean).join(' · ')}</small></th>
                 <td>{d.n}</td><td>{d.last_at ? dateLabel(d.last_at,d.zone) : '—'}{d.last_at && <small>{new Intl.DateTimeFormat('en-US',{timeZone:d.zone,timeStyle:'short'}).format(new Date(d.last_at))}</small>}</td>
+                <td><DeviceEdit key={JSON.stringify(d)} device={d} locations={scope.locations.map(({ id,name }) => ({ id,name }))} /></td>
               </tr>)}</tbody></table>
             <footer className={styles.pager}><span>{page*5+1}–{Math.min((page+1)*5,devices.length)} of {devices.length} devices</span><div>
-              {page > 0 && <Link className={styles.button} aria-label="Previous device page" href={dashboardUrl(path,query,{ page:String(page-1) })}>‹</Link>}
-              {(page+1)*5 < devices.length && <Link className={styles.button} aria-label="Next device page" href={dashboardUrl(path,query,{ page:String(page+1) })}>›</Link>}
+              {page > 0 && <DashboardFilterLink card="device-directory" className={styles.button} aria-label="Previous device page" href={dashboardUrl(path,query,{ page:String(page-1) })}>‹</DashboardFilterLink>}
+              {(page+1)*5 < devices.length && <DashboardFilterLink card="device-directory" className={styles.button} aria-label="Next device page" href={dashboardUrl(path,query,{ page:String(page+1) })}>›</DashboardFilterLink>}
             </div></footer>
           </div> : <Empty>No active devices match these filters.</Empty>}
         </Card>
-        <Card title="Placements to check" description={`Devices with no feedback in the selected ${scope.days} days`}>
+        <Card title="Placements to check" loading="quiet-devices" description={`Devices with no feedback in the selected ${scope.days} days`}>
           {spotlight ? <div className={styles.inset}>
             <div className={styles.pager}><strong>{spotlight.placement || spotlight.name || 'Feedback device'}</strong><div>
-              {quietIndex > 0 && <Link className={styles.button} aria-label="Previous quiet device" href={dashboardUrl(path,query,{ quiet:String(quietIndex-1) })}>‹</Link>}
-              {quietIndex+1 < quiet.length && <Link className={styles.button} aria-label="Next quiet device" href={dashboardUrl(path,query,{ quiet:String(quietIndex+1) })}>›</Link>}
+              {quietIndex > 0 && <DashboardFilterLink card="quiet-devices" className={styles.button} aria-label="Previous quiet device" href={dashboardUrl(path,query,{ quiet:String(quietIndex-1) })}>‹</DashboardFilterLink>}
+              {quietIndex+1 < quiet.length && <DashboardFilterLink card="quiet-devices" className={styles.button} aria-label="Next quiet device" href={dashboardUrl(path,query,{ quiet:String(quietIndex+1) })}>›</DashboardFilterLink>}
             </div></div>
             <p>{[spotlight.name,spotlight.location].filter(Boolean).join(' · ')}</p>
             <div className={styles.section}><p>Last feedback {spotlight.last_at ? dateLabel(spotlight.last_at,spotlight.zone) : 'No feedback recorded'}</p>
@@ -101,7 +103,6 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
             <p className={styles.note}>Check that the feedback form opens at this placement.</p>
             <EvidenceLink scope={scope} query={{ location:spotlight.location_id, source:spotlight.id, start:shiftDay(scope.end,-29) }}>View 30-day history</EvidenceLink>
           </div> : <Empty>{devices.length ? 'Every device received feedback in this period.' : 'Add a Tap or Dot to start tracking placement activity.'}</Empty>}
-          <div className={styles.legacyLinks}><Link href="/dashboard/tap">Manage Tap placements</Link><Link href="/dashboard/dot">Manage Dot placements</Link></div>
         </Card>
       </div>
     </div>

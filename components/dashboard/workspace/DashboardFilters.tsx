@@ -1,35 +1,42 @@
 'use client'
 
-import { useContext, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, type ReactNode } from 'react'
 import { WorkspaceNavigation } from '@/components/dashboard/shell/DashboardNavigation'
 import styles from './WorkspaceViews.module.css'
 
-export function DashboardFilters({ path, children }: { path: string; children: ReactNode }) {
-  const { filter, filterPending } = useContext(WorkspaceNavigation)
-  return <form className={styles.filtersForm} action={path} aria-busy={filterPending} onSubmit={event => {
+export function DashboardFilters({ path, card, children }: { path: string; card?: string; children: ReactNode }) {
+  const { filter, filterPending, loadingCard } = useContext(WorkspaceNavigation)
+  const form = useRef<HTMLFormElement>(null)
+  const inputName = useRef('')
+  useEffect(() => {
+    const element = form.current
+    function submit(event: Event) {
+      inputName.current = (event as CustomEvent<string>).detail
+      element?.requestSubmit()
+    }
+    element?.addEventListener('dashboard-filter-submit', submit)
+    return () => element?.removeEventListener('dashboard-filter-submit', submit)
+  }, [])
+  return <form ref={form} className={styles.filtersForm} action={path} aria-busy={filterPending && (!loadingCard || loadingCard === card)} onSubmit={event => {
     event.preventDefault()
     const query = new URLSearchParams()
     for (const [name, value] of new FormData(event.currentTarget)) if (value) query.set(name, String(value))
-    filter(path + (query.size ? '?' + query : ''))
+    const source = (event.nativeEvent as SubmitEvent).submitter
+    const local = ['sort','written','search'].includes(inputName.current) || source?.closest('[data-card-filter]')
+    inputName.current = ''
+    filter(path + (query.size ? '?' + query : ''), local ? card : undefined)
+  }} onKeyDown={event => {
+    if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || event.target.name !== 'search') return
+    event.preventDefault()
+    inputName.current = 'search'
+    event.currentTarget.requestSubmit()
   }} onChange={event => {
     const input = event.target
     if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement)) return
-    if (input.name === 'range') {
-      const picker = event.currentTarget.querySelector<HTMLDetailsElement>('[data-date-range]')
-      if (input.value === 'custom') {
-        if (picker) {
-          picker.open = true
-          picker.querySelector('input')?.focus()
-        }
-        return
-      }
-      if (picker) picker.open = false
-      for (const name of ['start','end']) {
-        const date = event.currentTarget.elements.namedItem(name)
-        if (date instanceof HTMLInputElement) date.value = ''
-      }
+    if (input.matches('input[type=checkbox]')) {
+      inputName.current = input.name
+      event.currentTarget.requestSubmit()
     }
-    if (input.matches('select,input[type=checkbox]')) event.currentTarget.requestSubmit()
   }}>
     {children}
   </form>

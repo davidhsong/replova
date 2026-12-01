@@ -454,3 +454,11 @@
 :global([data-reference-dashboard=true]) .sidebar .accountArea { margin:auto 17px 0 15px; padding:0; border:0; }
 :global([data-reference-dashboard=true]) .userFooter { background:white; border:0; border-radius:9px; min-height:64px; }
 :global([data-reference-dashboard=true]) .accountMenu { inset-inline:0; }
+
+.accountMenu { visibility:hidden; opacity:0; transform:translateY(6px) scale(.985); transform-origin:bottom center;
+  transition:opacity .17s ease, transform .2s cubic-bezier(.22,.72,.28,1), visibility 0s linear .2s; }
+.accountMenu[data-open=true] { visibility:visible; opacity:1; transform:none; transition-delay:0s; }
+@media (min-width:900px) {
+  :global(.app[data-navigation-collapsed='true'][data-reference-dashboard=true]) .accountMenu { inset-inline:0 auto; bottom:calc(100% + 5px); width:156px; }
+}
+@media(prefers-reduced-motion:reduce) { .accountMenu { transition:none; } }

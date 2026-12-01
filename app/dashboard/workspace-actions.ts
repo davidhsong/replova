@@ -91,3 +91,19 @@ export async function updateDashboardPlan(id: string, query: Query, form: FormDa
   revalidatePath(playbooks)
   if (!saved?.length) redirect(dashboardUrl(playbooks, query, { plan:id, notice:'This plan changed while you were editing. Review the latest version and save again.' }))
 }
+
+export async function editWorkspaceDevice(id: string, currentLocation: string, form: FormData) {
+  const location = String(form.get('location') ?? '')
+  const name = String(form.get('name') ?? '').trim()
+  const placement = String(form.get('placement') ?? '').trim()
+  if (![id, currentLocation, location].every(isUuid) || !name || name.length > 100 || !placement || placement.length > 100)
+    return { error: 'Enter a valid device name, location, and placement.' }
+  const scope = await workspaceScope({})
+  const result = await scope.admin.rpc('tap_edit_device', {
+    p_workspace:scope.workspace.id, p_from:currentLocation, p_location:location,
+    p_device:id, p_name:name, p_placement:placement,
+  })
+  if (result.error || !result.data) return { error: 'Could not save this device. Refresh the directory and try again.' }
+  for (const route of ['/dashboard/devices','/dashboard/feedback','/dashboard/tap','/dashboard/dot']) revalidatePath(route)
+  return { ok:true }
+}
