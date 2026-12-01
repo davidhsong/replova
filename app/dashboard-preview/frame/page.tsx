@@ -28,7 +28,7 @@ export default function OverviewDemoFramePage() {
     <Suspense>
       <OverviewDemoShell sidebar={<DashboardSidebarContent overviewOnly pathname="/dashboard" product="Dot" restaurantName="Sample workspace" plan="growth"
         displayName="Sample workspace" initials="SW" userEmail="sample@example.com" locations={[]} activeLocationId={null} locationLimit={5} />}>
-        <OverviewView preview scope={{locations:[],q:{},query:{location:'all',range:'7',start:undefined,end:undefined},start:'2026-11-16',end:'2026-11-22',days:7}}
+        <OverviewView preview scope={{location:undefined,locations:[],q:{},query:{location:'all',range:'7',start:undefined,end:undefined},start:'2026-11-16',end:'2026-11-22',days:7}}
           summary={{days,topics,urgent:[{id:'sample-urgent',day:'2026-11-20'}]}}
           example={{id:'sample-comment',comment:'I waited longer than expected and couldn’t tell when someone would be available.'}} />
       </OverviewDemoShell>

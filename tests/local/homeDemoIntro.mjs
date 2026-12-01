@@ -32,7 +32,7 @@ try {
         assert.equal(left,0)
         assert.equal(right,0)
         assert.ok(center>1300)
-        assert.equal(await frame.locator('[data-part=center]').evaluate(el=>innerWidth),1440)
+        assert.equal(await frame.locator('[data-part=center]').evaluate(()=>innerWidth),1440)
         assert.ok(await demo.evaluate(el=>Math.abs(el.getBoundingClientRect().height-el.firstElementChild.getBoundingClientRect().height)<2))
         const nav=frame.getByRole('navigation',{name:'Workspace navigation'})
         const overview=nav.getByRole('link',{name:'Overview'})
