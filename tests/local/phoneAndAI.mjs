@@ -98,10 +98,11 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     assert.match(await tip.innerText(),/Location\s+North branch/)
     assert.match(await tip.innerText(),/Placement\s+QA front counter/)
     assert.notEqual(await tip.evaluate(el=>getComputedStyle(el).animationName),'none')
-    const mobileOwner=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium'})
+    const mobileOwner=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium',reducedMotion:'reduce'})
     await mobileOwner.addCookies(signedIn(session,origin))
     const ownerPage=await mobileOwner.newPage()
     await ownerPage.goto(origin+devicesPath)
+    await ownerPage.getByRole('navigation',{name:'Dashboard tabs'}).waitFor()
     await ownerPage.getByRole('button',{name:/North counter device, .*1 response/}).tap()
     await ownerPage.getByRole('tooltip').getByText('North branch').waitFor()
 
