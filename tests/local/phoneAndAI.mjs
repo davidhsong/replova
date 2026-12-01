@@ -163,7 +163,7 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     assert.ok(await draft.isDisabled())
     await notes.clear()
     await draft.click()
-    const note='Proposed change: '+recommendation
+    const note=recommendation
     assert.equal(await notes.inputValue(),note)
     await step.getByRole('button',{name:'Assigned to'}).click()
     await pc.locator('[popover]:popover-open').getByRole('button',{name:/Front desk lead/}).click()

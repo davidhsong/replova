@@ -14,7 +14,7 @@ import { teamDirectory } from '@/lib/workspaceTeam'
 
 const path = '/dashboard/playbooks'
 const notePlaceholders: Record<string, string> = {
-  evidence: 'Example: Most comments mention the same handoff during busy periods.',
+  evidence: 'Which time, place, or handoff comes up repeatedly?',
   action: 'What will change, and when will it start?',
   check: 'What did you see when the team tried the change?',
   measure: 'Keep, adjust, or stop the change. Add a short reason.',

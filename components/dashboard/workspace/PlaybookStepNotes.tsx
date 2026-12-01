@@ -17,7 +17,7 @@ export function PlaybookStepNotes({ note, placeholder, suggestion }: {
   function startDraft() {
     const field = input.current
     if (!field || field.value.trim() || !suggestion) return
-    field.value = `Proposed change: ${suggestion}`.slice(0, field.maxLength)
+    field.value = suggestion.slice(0, field.maxLength)
     setHasNote(true)
     field.focus({ preventScroll: true })
     field.setSelectionRange(field.value.length, field.value.length)
