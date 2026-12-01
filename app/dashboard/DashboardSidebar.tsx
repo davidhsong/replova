@@ -28,6 +28,7 @@ interface Props {
   locations: Location[]
   activeLocationId: string | null
   locationLimit: number
+  overviewOnly?: boolean
 }
 
 const PLAN_LABELS: Record<Plan, string> = {
@@ -44,7 +45,13 @@ function Chevron({ down = false }: { down?: boolean }) {
   )
 }
 
-export default function DashboardSidebar({
+export default function DashboardSidebar(props: Props) {
+  const pathname = usePathname()
+  const product = selectedProduct(pathname, useSearchParams().get('product'))
+  return <DashboardSidebarContent {...props} pathname={pathname} product={product} />
+}
+
+export function DashboardSidebarContent({
   restaurantName,
   plan,
   displayName,
@@ -54,11 +61,13 @@ export default function DashboardSidebar({
   locations,
   activeLocationId,
   locationLimit,
-}: Props) {
-  const pathname = usePathname()
+  overviewOnly,
+  pathname,
+  product,
+}: Props & { pathname:string; product:DashboardProduct }) {
   const router = useRouter()
   const { navigate } = useContext(WorkspaceNavigation)
-  const product = selectedProduct(pathname, useSearchParams().get('product'))
+  const isWorkspace = overviewOnly || usesWorkspaceShell(pathname)
   const shared = (path: string) => product === 'Dot' ? path : path + '?product=' + product
   const [pendingReviewCount, setPendingReviewCount] = useState(0)
   useEffect(() => {
@@ -100,7 +109,7 @@ export default function DashboardSidebar({
 
   return (
     <aside className={`sidebar ${styles.sidebar}`}>
-      <Link href="/dashboard" className={styles.brand} aria-label="Replova dashboard">
+      <Link href={overviewOnly ? '#overview' : '/dashboard'} className={styles.brand} aria-label="Replova dashboard">
         <ReplovaLogo
           className={styles.brandFull}
           variant="primary"
@@ -119,7 +128,7 @@ export default function DashboardSidebar({
         />
       </Link>
 
-      {!usesWorkspaceShell(pathname) && <>
+      {!isWorkspace && <>
       <label className={styles.productPicker}><span>Product</span><b className={styles.compactProduct} aria-hidden="true">{product}</b>
         <select aria-label="Switch product" value={product} onChange={e=>router.push(productRoutes[e.target.value as DashboardProduct])}>
           {dashboardProducts.map(p=><option key={p} value={p}>Replova {p}</option>)}
@@ -154,7 +163,7 @@ export default function DashboardSidebar({
 
       </>}
       <DashboardNavigation variant="side" />
-      {!usesWorkspaceShell(pathname) && (
+      {!isWorkspace && (
       <div className={styles.navigation}>
         {product === 'AI' && <div className="secondary-tools">
           <Link href="/dashboard/playbook">Procedure library</Link>
@@ -176,13 +185,15 @@ export default function DashboardSidebar({
       <div className={styles.accountArea} ref={accountMenuRef}>
         <div id="dashboard-account-menu" className={styles.accountMenu} role="menu" data-open={accountMenuOpen}
           aria-hidden={!accountMenuOpen} inert={!accountMenuOpen} onClick={() => setAccountMenuOpen(false)}>
-          <Link href="/dashboard/billing" role="menuitem" onNavigate={event => { event.preventDefault(); navigate('/dashboard/billing') }}>
+          <Link href={overviewOnly ? '#overview' : '/dashboard/billing'} role="menuitem" aria-disabled={overviewOnly}
+            onNavigate={event => { event.preventDefault(); if (!overviewOnly) navigate('/dashboard/billing') }}>
             <IconCard s={16} /><span>Billing</span>
           </Link>
-          <Link href={shared('/dashboard/settings')} role="menuitem" onNavigate={event => { event.preventDefault(); navigate(shared('/dashboard/settings')) }}>
+          <Link href={overviewOnly ? '#overview' : shared('/dashboard/settings')} role="menuitem" aria-disabled={overviewOnly}
+            onNavigate={event => { event.preventDefault(); if (!overviewOnly) navigate(shared('/dashboard/settings')) }}>
             <IconCog s={16} /><span>Settings</span>
           </Link>
-          <button type="button" role="menuitem" onClick={handleSignOut}>
+          <button type="button" role="menuitem" onClick={handleSignOut} disabled={overviewOnly}>
             <IconSignOut s={16} /><span>Sign out</span>
           </button>
         </div>

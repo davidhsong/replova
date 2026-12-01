@@ -1,0 +1,33 @@
+.billing { max-width:850px; margin:0 auto; padding:clamp(24px,4vw,48px) clamp(17px,4vw,34px); color:#193448; display:grid; gap:24px; }
+.heading { border-bottom:1px solid #dce7ed; padding-bottom:19px; }
+.heading h1 { margin:0 0 5px; font-size:28px; font-weight:680; letter-spacing:-.035em; }
+.billing p { margin:4px 0 0; color:#4c6274; font-size:13px; line-height:1.55; }
+.billing h2 { margin:0 0 9px; font-size:17px; font-weight:670; }
+.billing h3 { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin:0; font-size:14px; font-weight:670; }
+.sectionHeading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.group,.usage { border:1px solid #dde7ec; border-radius:10px; background:#fff; }
+.row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:15px 17px; }
+.row a,.plan a { white-space:nowrap; }
+.status { border-radius:5px; padding:2px 6px; background:#e8eff5; color:#214b67; font-size:10px; line-height:1.4; }
+.status[data-status=Active] { background:#e5f1eb; color:#2b6347; }
+.status[data-status=Inactive] { background:#f5eae8; color:#89493d; }
+.trial { border-top:1px solid #e4edf1; background:#f5f8fa; border-radius:0 0 9px 9px; padding:12px 17px; }
+.trial div { display:flex; justify-content:space-between; gap:8px; font-size:12px; }
+.trial progress { display:block; width:100%; height:7px; margin:8px 0; accent-color:#315c79; }
+.usage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px 24px; padding:14px 17px; }
+.plan { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:10px 16px; padding:15px 17px; }
+.plan + .plan,.refunds { border-top:1px solid #e4edf1; }
+.plan[data-current=true] { background:#f5f8fa; border-radius:inherit; }
+.planSummary { min-width:0; }
+.features { grid-column:1/-1; }
+.features summary,.refunds summary { color:#274c65; font-size:12px; font-weight:650; cursor:pointer; }
+.features ul { display:grid; gap:6px; margin:8px 0 0; padding:0; list-style:none; font-size:12px; }
+.features li { display:flex; align-items:center; gap:6px; }
+.features li[data-unavailable] { color:#657886; }
+.refunds { padding:12px 17px; }
+.refunds section { padding-top:12px; }
+@media(max-width:530px) {
+  .usage,.plan { grid-template-columns:1fr; }
+  .plan a { justify-self:start; }
+  .sectionHeading { display:block; margin-bottom:9px; }
+}

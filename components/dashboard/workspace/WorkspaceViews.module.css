@@ -136,6 +136,10 @@
 .settingsForm input { width:100%; }
 .checklist { display:grid; gap:8px; list-style:none; padding:0; margin:10px 0 0; }
 .step { border:1px solid var(--ui-line); border-radius:8px; background:white; }
+.stepCard { position:relative; border-radius:8px; }
+.stepSaving:not(:has([role=status])) { display:none; }
+.stepSaving { position:absolute; inset:0; z-index:13; border:1px solid var(--ui-line); border-radius:8px; background:#fafcfd; display:grid; place-items:center; }
+.step:has(.stepSaving [role=status])::details-content { overflow:visible; }
 .step > summary { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; padding:11px 13px; cursor:pointer; list-style:none; }
 .step > summary::-webkit-details-marker { display:none; }
 .step > summary:hover { background:#f6f9fb; border-radius:8px; }

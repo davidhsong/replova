@@ -130,7 +130,7 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
       <ul className={styles.checklist}>{planSteps(book).map(step => {
         const state = saved.steps?.[step.key]
         const owner = state?.owner || saved.owner
-        return <li key={step.key}><details className={styles.step}><summary>
+        return <li key={step.key} className={styles.stepCard}><details className={styles.step}><summary>
           <span className={styles.stepStatus} data-complete={Boolean(state?.done)} aria-hidden="true">
             {state?.done && <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="m3 8 3 3 7-7" /></svg>}
           </span>
@@ -146,7 +146,7 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
             <label className={styles.stepOwner}>Assigned to<input name="owner" placeholder="Team member’s name" maxLength={80} defaultValue={owner} /></label>
             <div className={styles.stepActions}>
               <label><input type="checkbox" name="done" value="1" defaultChecked={state?.done} /> Mark complete</label>
-              <FormButton primary>Save step</FormButton>
+              <FormButton primary stepOverlay>Save step</FormButton>
             </div>
           </form></div>
         </details></li>

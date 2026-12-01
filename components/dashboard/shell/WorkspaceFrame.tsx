@@ -32,21 +32,23 @@ type Props = {
   plan?: Plan
   workspace?: ChatWorkspace
   identity?: string
+  overviewDemo?: boolean
 }
 
-export default function WorkspaceFrame({ children, sidebar, workspaceName, breadcrumbLocation, product, pathname, activePath, primary, filterPending, plan, workspace, identity }: Props) {
+export default function WorkspaceFrame({ children, sidebar, workspaceName, breadcrumbLocation, product, pathname, activePath, primary, filterPending, plan, workspace, identity, overviewDemo }: Props) {
   const narrowViewport = useSyncExternalStore(subscribe, () => matchMedia(compactQuery).matches, () => false)
   const compact = Boolean(workspace || primary) && narrowViewport
-  const [desktopChat, setDesktopChat] = useState(true)
+  const [desktopChat, setDesktopChat] = useState(!overviewDemo)
   const [sheet, setSheet] = useState<'navigation' | 'chat' | null>(null)
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(Boolean(overviewDemo))
+  const [revealed, setRevealed] = useState(!overviewDemo)
   const chatOpen = compact ? sheet === 'chat' : desktopChat
   const navOpen = compact && sheet === 'navigation'
   const currentPath = activePath ?? pathname ?? ''
   const sideOnly = currentPath === '/dashboard/billing' || currentPath.startsWith('/dashboard/settings')
   const navigationCollapsed = collapsed && !sideOnly
   const navHidden = compact ? !navOpen : Boolean(primary && navigationCollapsed)
-  const showTopTabs = Boolean(primary && navHidden && !sideOnly)
+  const showTopTabs = Boolean(primary && navHidden && !sideOnly && revealed)
   const liveWorkspace = Boolean(workspace)
   const scroller = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -59,6 +61,28 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   const trigger = useRef<HTMLButtonElement>(null)
   const navTrigger = useRef<HTMLButtonElement>(null)
   const preview = !workspace
+  useEffect(() => {
+    if (!overviewDemo || !frame.current) return
+    let sidebarTimer: ReturnType<typeof setTimeout>
+    let assistantTimer: ReturnType<typeof setTimeout>
+    const reveal = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      reveal.disconnect()
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setCollapsed(false)
+        setDesktopChat(true)
+        setRevealed(true)
+        return
+      }
+      sidebarTimer = setTimeout(() => setCollapsed(false), 480)
+      assistantTimer = setTimeout(() => {
+        setDesktopChat(true)
+        setRevealed(true)
+      }, 980)
+    }, {threshold:.12})
+    reveal.observe(frame.current)
+    return () => { reveal.disconnect(); clearTimeout(sidebarTimer); clearTimeout(assistantTimer) }
+  }, [overviewDemo])
   function closeChat() {
     if (compact) setSheet(null)
     else setDesktopChat(false)
@@ -110,8 +134,10 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
     return () => window.removeEventListener('keydown', escape)
   }, [chatOpen, compact, navOpen, preview, sheet])
 
-  const Content = preview ? 'div' : 'main'
-  return <div ref={frame} className={`${preview ? styles.previewShell : 'app'} ${styles.shell}`}
+  const embeddedContent = preview && !overviewDemo
+  const Content = embeddedContent ? 'div' : 'main'
+  return <div ref={frame} className={`app ${preview ? styles.previewShell : ''} ${styles.shell}`}
+    data-overview-demo={overviewDemo || undefined}
     data-reference-dashboard={primary || undefined} data-assistant-open={chatOpen} data-navigation-collapsed={navigationCollapsed}>
     <div id="dashboard-navigation" data-part="navigation" className={`${styles.navigationSlot} ${navOpen ? styles.navigationOpen : ''}`}
       inert={filterPending || navHidden} aria-hidden={navHidden}
@@ -128,7 +154,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
       {primary && activePath && activePath !== pathname && !filterPending && <div className={styles.navigationPending} data-tabs={showTopTabs} data-side-only={sideOnly}>
         <ReplovaLoading label={`Loading ${dashboardPageLabel(activePath)}`} delay={200} />
       </div>}
-      <Content className={`${preview ? '' : 'main'} ${styles.contentFrame}`} id={preview ? 'demo-work' : 'main-content'}>{primary ? <PanelTransition pathname={pathname!}><FilterMenus>{children}</FilterMenus></PanelTransition> : children}</Content>
+      <Content className={`${embeddedContent ? '' : 'main'} ${styles.contentFrame}`} id={embeddedContent ? 'demo-work' : 'main-content'}>{primary ? <PanelTransition pathname={pathname!}><FilterMenus>{children}</FilterMenus></PanelTransition> : children}</Content>
     </section>
     <div ref={panel} id="ask-replova-panel" data-part="assistant" className={styles.assistantSlot} data-open={chatOpen} data-sheet={sheet === 'chat'}
       role={compact && chatOpen ? 'dialog' : undefined} aria-modal={compact && chatOpen || undefined}
@@ -140,7 +166,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
         if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { event.preventDefault(); last?.focus() }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
       }}>
-      <Chat key={identity} product={product} workspace={workspace} onClose={closeChat} />
+      <Chat key={identity} product={product} workspace={workspace} onClose={closeChat} publicPreview={overviewDemo} />
     </div>
     {filterPending && <div className={styles.filterOverlay}>
       <ReplovaLoading label={`Loading ${dashboardPageLabel(pathname ?? '')} results`} delay={200} />

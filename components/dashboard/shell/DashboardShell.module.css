@@ -103,6 +103,10 @@
 .shell[data-reference-dashboard=true] .assistantToggle { font-size:11px; }
 .shell[data-reference-dashboard=true] .assistantIcon { width:17px; height:17px; border-radius:3px; background:#182130; }
 .shell[data-reference-dashboard=true] [data-part=navigation] :global(.secondary-tools) { display:none; }
+.shell.previewShell[data-overview-demo=true] { width:100%; height:100dvh; }
+.shell[data-overview-demo=true] .navigationSlot { opacity:1; transform:none; transition:transform var(--motion),opacity var(--motion); }
+.shell[data-overview-demo=true][data-navigation-collapsed=true] .navigationSlot { opacity:0; transform:translateX(-20px); }
+.shell[data-overview-demo=true][data-assistant-open=false] .assistantSlot { margin-left:0; visibility:hidden; }
 @media (max-width:899px) {
   .shell.shell[data-reference-dashboard=true] { outline:0; border:0; padding:0; border-radius:0; background:white; }
   .shell[data-reference-dashboard=true] .workspace { border-radius:0; }

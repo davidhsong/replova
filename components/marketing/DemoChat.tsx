@@ -7,6 +7,7 @@ import styles from './DemoChat.module.css'
 import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
 import { chatFollowUps } from '@/lib/chatAnswer'
 import { ChatAnswer } from './ChatAnswer'
+import { publicDemoReply } from '@/lib/publicDemoChat'
 
 const questions = ['Which themes repeat?', 'What’s working well?', 'What should I improve first?']
 type Turn = { id: string; question: string; answer?: string; followUps?: string[]; streaming?: boolean; error?: string }
@@ -14,7 +15,9 @@ const emptyThreads: Record<DemoProduct, Turn[]> = { Dot: [], Tap: [], AI: [] }
 
 export type ChatWorkspace = { id: string; location: string | null; filters?: { location?: string; range?: string; start?: string; end?: string } }
 
-export function DemoChat({ product, workspace, onClose }: { product: DemoProduct; workspace?: ChatWorkspace; onClose?: ()=>void }) {
+export function DemoChat({ product, workspace, onClose, publicPreview }: {
+  product: DemoProduct; workspace?: ChatWorkspace; onClose?: ()=>void; publicPreview?: boolean;
+}) {
   const [threads, setThreads] = useState(emptyThreads)
   const [drafts, setDrafts] = useState({ Dot: '', Tap: '', AI: '' })
   const requests = useRef(new Map<DemoProduct, AbortController>())
@@ -34,6 +37,12 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
   async function send(text: string, retry = false) {
     const question = text.trim()
     if (!question || requests.current.has(product)) return
+    if (publicPreview) {
+      const turn = { id:crypto.randomUUID(), question, answer:publicDemoReply }
+      setThreads(current=>({ ...current, [product]:[...current[product],turn] }))
+      setDrafts(current=>({ ...current, [product]:'' }))
+      return
+    }
     const controller = new AbortController()
     requests.current.set(product, controller)
     const id = (retry && last?.id) || crypto.randomUUID()
@@ -99,9 +108,9 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
     setDrafts(current => ({ ...current, [product]: '' }))
   }
 
-  return <aside className={styles.chat} data-workspace-chat={workspace ? true : undefined} aria-label={workspace ? 'Ask Replova' : `Replova ${product} demo chat`}>
+  return <aside className={styles.chat} data-workspace-chat={Boolean(workspace || publicPreview) || undefined} aria-label={workspace || publicPreview ? 'Ask Replova' : `Replova ${product} demo chat`}>
     <header className={styles.header}>
-      {workspace ? <button type="button" className={styles.newChat} onClick={newChat}>New chat</button>
+      {workspace || publicPreview ? <button type="button" className={styles.newChat} onClick={newChat}>New chat</button>
         : <span>{turns.length ? 'Conversation' : 'New chat'}</span>}
       <button type="button" onClick={onClose} aria-label="Close Ask Replova">×</button>
     </header>
@@ -115,7 +124,8 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
       </div>}
       {turns.map(turn => <div className={styles.turn} key={turn.id}>
         <p className={styles.question}>{turn.question}</p>
-        {turn.answer && <ChatAnswer answer={turn.answer} streaming={turn.streaming} legacy={!workspace} />}
+        {turn.answer && (publicPreview ? <p><a href="/demo" target="_top">{publicDemoReply}</a></p>
+          : <ChatAnswer answer={turn.answer} streaming={turn.streaming} legacy={!workspace} />)}
         {turn.error
           ? <div className={styles.error}>{turn.error} {turn === last && <button type="button" onClick={() => send(turn.question, true)}>Retry</button>}</div>
           : !turn.answer && <ReplovaLoading delay={200} />}

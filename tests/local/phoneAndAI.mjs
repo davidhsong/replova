@@ -143,7 +143,18 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     const edited=step.getByLabel('Assigned to')
     await edited.fill('Front desk lead')
     await step.getByLabel('Mark complete').check()
+    await pc.route('**/dashboard/playbooks?*', async route=>{
+      if(route.request().method()==='POST') await new Promise(resolve=>setTimeout(resolve,550))
+      await route.continue()
+    })
     await step.getByRole('button',{name:'Save step'}).click()
+    const saving=step.getByRole('status').filter({hasText:'Saving step…'})
+    await saving.waitFor()
+    assert.ok(await saving.evaluate(el=>{
+      const overlay=el.closest('[role=status]').parentElement.getBoundingClientRect()
+      const card=el.closest('li').getBoundingClientRect()
+      return Math.abs(overlay.height-card.height)<2 && Math.abs(overlay.width-card.width)<2
+    }))
     await summary.getByText('Complete · Front desk lead').waitFor()
     assert.deepEqual((await client.query('select dashboard_plan from issue_playbooks where id=$1',[book.id]))
       .rows[0].dashboard_plan.steps.action,{owner:'Front desk lead',done:true})
@@ -170,13 +181,16 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
 
     for(const path of ['/','/products/replova-ai']){
       await pc.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
-      const preview=pc.getByRole('region',{name:'Replova overview preview'})
+      await pc.locator('[data-preview]').scrollIntoViewIfNeeded()
+      const preview=pc.frameLocator('iframe[title="Replova dashboard demo"]')
       await preview.getByRole('heading',{name:'Overview',exact:true}).waitFor()
-      assert.equal(await preview.getByRole('navigation').getByRole('link').count(),0)
+      const nav=preview.getByRole('navigation',{name:'Workspace navigation'})
+      await nav.getByRole('link',{name:'Overview',exact:true}).waitFor()
+      assert.equal(await nav.getByRole('link').count(),1)
       for(const question of ['What are my top customer concerns?','What is the capital of France?']){
-        await preview.getByRole('textbox',{name:'Ask a sample question'}).fill(question)
-        await preview.getByRole('button',{name:'Send'}).click()
-        assert.equal(await preview.getByRole('link',{name:'Request a demo'}).getAttribute('href'),'/demo')
+        await preview.getByRole('textbox',{name:'Your question'}).fill(question)
+        await preview.getByRole('button',{name:'Send question'}).click()
+        assert.equal(await preview.getByRole('link',{name:'Request a demo'}).last().getAttribute('href'),'/demo')
       }
       await mobile.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
       const phoneDemo=mobile.getByRole('region',{name:'Replova overview preview'})
@@ -187,7 +201,7 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
         const canvas=el.firstElementChild.getBoundingClientRect()
         return frame.right<=innerWidth+1 && Math.abs(canvas.height-frame.height)<2
       }))
-      assert.ok(await phoneDemo.getByRole('textbox',{name:'Ask a sample question'}).isVisible())
+      await phoneDemo.frameLocator('iframe').getByRole('textbox',{name:'Your question'}).waitFor()
     }
     console.log('PASS scoped QR setup, animated menus and exclusive navigation, graph hover and tap, Playbook step save, Settings, business-only AI streaming, and scaled Overview demos')
   } finally { await browser.close() }

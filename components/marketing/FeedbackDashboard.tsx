@@ -1,32 +1,20 @@
-﻿'use client'
+'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import styles from './FeedbackDashboard.module.css'
 
-export function FeedbackDashboard({ overview, sidebar, assistant }: {
-  overview:ReactNode; sidebar:ReactNode; assistant:ReactNode;
-}) {
+export function FeedbackDashboard() {
   const frame = useRef<HTMLElement>(null)
   useEffect(() => {
     const element = frame.current
     if (!element) return
-    const size = () => element?.style.setProperty('--demo-scale', String(element.clientWidth / 1080))
+    const size = () => element.style.setProperty('--demo-scale', String(element.clientWidth / 1440))
     size()
     const resize = new ResizeObserver(size)
     resize.observe(element)
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      element.dataset.enter = 'true'
-      observer.disconnect()
-    },{ threshold:.1 })
-    observer.observe(element)
-    return () => { observer.disconnect(); resize.disconnect() }
+    return () => resize.disconnect()
   },[])
-  return <section className={styles.preview} data-preview="" data-enter="waiting" ref={frame} aria-label="Replova overview preview">
-    <div className={styles.canvas}>
-      <aside className={styles.sidebar}>{sidebar}</aside>
-      <div className={styles.overview}>{overview}</div>
-      <aside className={styles.assistant} aria-label="Replova AI demo">{assistant}</aside>
-    </div>
+  return <section ref={frame} className={styles.preview} data-preview="" aria-label="Replova overview preview">
+    <iframe className={styles.canvas} src="/dashboard-preview/frame" title="Replova dashboard demo" loading="lazy" />
   </section>
 }

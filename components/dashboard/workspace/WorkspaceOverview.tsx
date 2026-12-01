@@ -33,8 +33,7 @@ export function OverviewView({ scope, summary, example, preview }: {
   const maximum = Math.max(1, ...topics.flatMap(t => [t.praise,t.concern]))
   return <div className={styles.view} data-view="overview">
     <h1 className={styles.srOnly}>Overview</h1>
-    <div className={preview ? styles.filtersForm : undefined}>{preview ? <ScopeBar scope={scope} readOnly comparison="prior" />
-      : <ViewFilters path="/dashboard" scope={scope}><ScopeBar scope={scope} comparison="prior" /></ViewFilters>}</div>
+    <ViewFilters path={preview ? '#overview' : '/dashboard'} scope={scope}><ScopeBar scope={scope} comparison="prior" /></ViewFilters>
     <div className={styles.columns}>
       <Card title="Customer experience" description={total ? `${Math.round(share(sum(current, 'high'), total))}% of respondents rated their visit 4 or 5 stars.` : 'Ratings and responses for the selected period'}>
         <div className={styles.metrics}>

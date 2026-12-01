@@ -1,7 +1,7 @@
 import { HeadingText } from '@/components/HeadingText'
 import { cookies } from 'next/headers'
 import { refundSections } from '@/components/RefundPolicySections'
-import styles from '../settings/SettingsLayout.module.css'
+import styles from './Billing.module.css'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase'
@@ -176,215 +176,94 @@ export default async function BillingPage() {
   const usedLocations = locationCount ?? 0
   const usedCompetitors = competitorCount ?? 0
 
-  return (
-    <div className={styles.settings}>
-      <header><h1><HeadingText display>Billing</HeadingText></h1></header>
-      <div>
-        {/* Two-column status card */}
-        <div className="card fade-up billing-status-grid" style={{
-          padding: 28, marginBottom: 32,
-        }}>
-          {/* Left: plan info */}
+  const dateLabel = (date: Date) => date.toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })
+  const status = !accessActive ? 'Inactive' : showingTrial ? 'Free trial' : 'Active'
+  const action = !accessActive ? 'Reactivate subscription' : hasStripe ? 'Manage subscription' : 'Add payment method'
+  const billingUrl = accessActive && hasStripe ? '/api/billing-portal' : '/api/create-checkout'
+
+  return <div className={styles.billing}>
+    <header className={styles.heading}>
+      <h1><HeadingText display>Billing</HeadingText></h1>
+      <p>Manage your subscription, plan and payment details.</p>
+    </header>
+
+    <section aria-labelledby="subscription-title" className={styles.section}>
+      <h2 id="subscription-title">Subscription</h2>
+      <div className={styles.group}>
+        <div className={styles.row}>
           <div>
-            <div className="t-eyebrow" style={{ marginBottom: 8 }}>Current plan</div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 4 }}>
-              <h2><HeadingText>{meta.label}</HeadingText></h2>
-              {accessActive ? (
-                showingTrial
-                  ? <span className="pill pill-accent">Free trial</span>
-                  : <span className="pill pill-pos">Active</span>
-              ) : (
-                <span className="pill pill-neg">Inactive</span>
-              )}
-            </div>
-            <div className="t-sm c-t2" style={{ marginBottom: 24 }}>
-              <span className="tnum" style={{ fontWeight: 600, color: 'var(--t1)' }}>${meta.price}</span> / month
-              {renewalDate && (
-                <span className="c-t3">
-                  {' · '}renews {renewalDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-                </span>
-              )}
-            </div>
-
-            {showingTrial && (
-              <div style={{ marginBottom: 20 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-                  <span className="t-eyebrow">Trial · day {30 - effectiveDaysLeft} of 30</span>
-                  <span className="t-xs c-t3">
-                    <strong style={{ color: effectiveDaysLeft <= 7 ? 'var(--warn)' : 'var(--t1)' }} className="tnum">
-                      {effectiveDaysLeft} days
-                    </strong> remaining
-                  </span>
-                </div>
-                <div style={{ height: 6, background: 'var(--surface-2)', borderRadius: 3, overflow: 'hidden' }}>
-                  <div style={{ width: `${effectiveTrialProgress}%`, height: '100%', background: 'var(--accent)', borderRadius: 3, transition: 'width 0.4s' }} />
-                </div>
-                <div className="t-xs c-t3" style={{ marginTop: 6 }}>
-                  First charge: <strong style={{ color: 'var(--t1)' }}>
-                    {effectiveTrialEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-                  </strong>. Cancel any time before then, no charge.
-                </div>
-              </div>
-            )}
-
-            {!accessActive && (
-              <div className="banner banner-neg" style={{ marginBottom: 20 }}>
-                Subscription inactive. Reactivate below to resume review management.
-              </div>
-            )}
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              {!accessActive ? (
-                <a target="_blank" rel="noopener" href="/api/create-checkout" className="btn btn-primary">
-                  Reactivate subscription
-                </a>
-              ) : hasStripe ? (
-                <a target="_blank" rel="noopener" href="/api/billing-portal" className="btn btn-primary btn-sm">
-                  Manage subscription <IconExternal s={11} />
-                </a>
-              ) : accessActive ? (
-                <>
-                  <a target="_blank" rel="noopener" href="/api/create-checkout" className="btn btn-primary btn-sm">
-                    Add payment method <IconExternal s={11} />
-                  </a>
-                  <span className="t-xs c-t3">
-                    No charge until {effectiveTrialEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
-                  </span>
-                </>
-              ) : null}
-            </div>
+            <h3>Current plan <span className={styles.status} data-status={status}>{status}</span></h3>
+            <p><strong>{meta.label}</strong> · ${meta.price} per month</p>
+            {renewalDate && <p>Renews {dateLabel(renewalDate)}</p>}
+            {!accessActive && <p>Reactivate to resume review management.</p>}
           </div>
-
-          {/* Right: usage */}
-          <div className="billing-usage" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="t-eyebrow">Usage this month</div>
-            <UsageBar used={usedLocations} total={limits.locations} label="Locations" />
-            <UsageBar
-              used={usedCompetitors}
-              total={limits.competitors * Math.max(usedLocations, 1)}
-              label="Competitor slots"
-            />
-          </div>
-        </div>
-
-        {/* Plan ladder */}
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18, gap: 12 }}>
-          <h3><HeadingText>Change plan</HeadingText></h3>
-          <span className="t-xs c-t3">Stripe will prorate any change</span>
-        </div>
-
-        <div style={{ border: '1px solid var(--line-md)', borderRadius: 'var(--r-6)', overflow: 'hidden', marginBottom: 32 }}>
-          {PLAN_ORDER.map((p, i) => {
-            const m = PLAN_META[p]
-            const f = PLAN_FEATURES[p]
-            const isCurrent = p === plan
-            const isUpgrade = PLAN_ORDER.indexOf(p) > PLAN_ORDER.indexOf(plan)
-
-            return (
-              <div key={p} className="billing-plan-row" style={{
-                padding: '28px 32px',
-                borderTop: i > 0 ? '1px solid var(--line)' : 'none',
-                background: isCurrent ? 'var(--surface)' : 'transparent',
-                alignItems: 'flex-start',
-              }}>
-                {/* Plan name + price */}
-                <div>
-                  <div className="t-eyebrow" style={{ color: isCurrent ? 'var(--accent)' : 'var(--t3)', marginBottom: 8 }}>
-                    {m.label}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 4 }}>
-                    <span className="t-serif" style={{ fontSize: 36, lineHeight: 1 }}>${m.price}</span>
-                    <span className="t-xs c-t3">/ mo</span>
-                  </div>
-                  <div className="t-xs c-t3">
-                    {m.locations === 1 ? '1 location' : `Up to ${m.locations} locations`} · {m.competitors} competitor slots
-                  </div>
-                  <div className="t-xs" style={{ color: 'var(--t2)', marginTop: 10, fontStyle: 'italic' }}>For: {m.tagline}</div>
-                  {isCurrent && (
-                    <span className="pill pill-accent" style={{ marginTop: 14, display: 'inline-flex' }}>
-                      <IconCheck s={10} sw={2.6} /> Current plan
-                    </span>
-                  )}
-                </div>
-
-                {/* Feature list */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 9, fontSize: 13, lineHeight: 1.55, paddingTop: 4 }}>
-                  {f.features.map((feat, fi) => (
-                    <div key={feat} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: fi === 0 && feat.startsWith('Everything') ? 'var(--t3)' : 'var(--t2)' }}>
-                      <span style={{ color: 'var(--accent)', marginTop: 1, flexShrink: 0 }}>
-                        <IconCheck s={11} sw={2.4} />
-                      </span>
-                      <span>{feat}</span>
-                    </div>
-                  ))}
-                  {f.missing.map(feat => (
-                    <div key={feat} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: 'var(--t4)' }}>
-                      <span style={{ marginTop: 1, flexShrink: 0 }}><IconX s={10} sw={1.6} /></span>
-                      <span style={{ textDecoration: 'line-through', textDecorationColor: 'var(--line-md)' }}>{feat}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* CTA */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, justifySelf: 'end', alignItems: 'flex-end', paddingTop: 4 }}>
-                  {isCurrent ? (
-                    <button className="btn btn-ghost" style={{ width: 200 }} disabled>
-                      You&apos;re on this plan
-                    </button>
-                  ) : hasStripe ? (
-                    <a target="_blank" rel="noopener"
-                      href="/api/billing-portal"
-                      className={`btn ${isUpgrade ? 'btn-primary' : 'btn-ghost'}`}
-                      style={{ width: 200, justifyContent: 'center', textDecoration: 'none' }}
-                    >
-                      {isUpgrade ? `Upgrade to ${m.label}` : `Downgrade to ${m.label}`}
-                    </a>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
-                      <a target="_blank" rel="noopener"
-                        href={`/api/create-checkout?plan=${p}`}
-                        className={`btn ${isUpgrade ? 'btn-primary' : 'btn-ghost'}`}
-                        style={{ width: 200, justifyContent: 'center', textDecoration: 'none' }}
-                      >
-                        {isUpgrade ? `Upgrade to ${m.label}` : `Downgrade to ${m.label}`}
-                      </a>
-                      <span className="t-xs c-t3">
-                        {isUpgrade
-                          ? `+$${m.price - meta.price}/mo · prorated`
-                          : `Save $${meta.price - m.price}/mo`}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        {hasStripe && (
-          <details className={styles.security}>
-            <summary>Refund policy</summary>
-            {refundSections.map(section => <section className={styles.refundRule} key={section.heading}>
-              <h3>{section.heading}</h3>{section.content}
-            </section>)}
-          </details>
-        )}
-
-        {/* Help row */}
-        <div style={{
-          padding: '18px 22px', background: 'var(--surface-2)', border: '1px solid var(--line)',
-          borderRadius: 'var(--r-5)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16,
-        }}>
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>Not sure which plan fits?</div>
-            <div className="t-xs c-t3">Email support and tell us how many locations you manage.</div>
-          </div>
-          <a href="mailto:support@replova.app" className="btn btn-ghost btn-sm">
-            support@replova.app <IconExternal s={11} />
+          <a target="_blank" rel="noopener" href={billingUrl} className="btn btn-primary btn-sm">
+            {action} <IconExternal s={12} />
           </a>
         </div>
-
+        {showingTrial && <div className={styles.trial}>
+          <div><strong>Trial · day {Math.max(0, 30-effectiveDaysLeft)} of 30</strong>
+            <span>{effectiveDaysLeft} {effectiveDaysLeft === 1 ? 'day' : 'days'} remaining</span></div>
+          <progress aria-label="Free trial progress" max={100} value={Math.max(0, Math.min(effectiveTrialProgress,100))} />
+          <p>No charge until {dateLabel(effectiveTrialEnd)}. Cancel any time before then.</p>
+        </div>}
       </div>
-    </div>
-  )
+    </section>
+
+    <section aria-labelledby="usage-title" className={styles.section}>
+      <h2 id="usage-title">Plan usage</h2>
+      <div className={styles.usage}>
+        <UsageBar used={usedLocations} total={limits.locations} label="Locations" />
+        <UsageBar used={usedCompetitors} total={limits.competitors * Math.max(usedLocations,1)} label="Competitor slots" />
+      </div>
+    </section>
+
+    <section aria-labelledby="plans-title" className={styles.section}>
+      <header className={styles.sectionHeading}><h2 id="plans-title">Change plan</h2>
+        {hasStripe && <p>Stripe prorates plan changes.</p>}
+      </header>
+      <div className={styles.group}>
+        {PLAN_ORDER.map((p,i)=>{
+          const m = PLAN_META[p], features = PLAN_FEATURES[p]
+          const isCurrent = p === plan
+          const isUpgrade = i > PLAN_ORDER.indexOf(plan)
+          return <article key={p} className={styles.plan} data-current={isCurrent}>
+            <div className={styles.planSummary}>
+              <h3>{m.label}{isCurrent && <span className={styles.status}>Current plan</span>}</h3>
+              <p><strong>${m.price}</strong> per month</p>
+              <p>{m.locations === 1 ? '1 location' : `Up to ${m.locations} locations`} · {m.competitors} competitor slots per location</p>
+              <p>{m.tagline}</p>
+            </div>
+            {!isCurrent && <a target="_blank" rel="noopener" className="btn btn-quiet btn-sm"
+              href={hasStripe ? '/api/billing-portal' : `/api/create-checkout?plan=${p}`}>
+              {isUpgrade ? 'Upgrade to ' : 'Downgrade to '}{m.label}
+            </a>}
+            <details className={styles.features}>
+              <summary>What’s included</summary>
+              <ul>
+                {features.features.map(feature=><li key={feature}><IconCheck s={12} />{feature}</li>)}
+                {features.missing.map(feature=><li key={feature} data-unavailable><IconX s={11} />{feature}<span className="sr-only"> · Unavailable on this plan</span></li>)}
+              </ul>
+            </details>
+          </article>
+        })}
+      </div>
+    </section>
+
+    <section aria-labelledby="support-title" className={styles.section}>
+      <h2 id="support-title">Billing help</h2>
+      <div className={styles.group}>
+        <div className={styles.row}>
+          <div><h3>Contact support</h3><p>Get help with your plan or payment.</p></div>
+          <a href="mailto:support@replova.app" className="btn btn-quiet btn-sm">Email support <IconExternal s={12} /></a>
+        </div>
+        {hasStripe && <details className={styles.refunds}>
+          <summary>Refund policy</summary>
+          {refundSections.map(section=><section key={section.heading}>
+            <h3>{section.heading}</h3>{section.content}
+          </section>)}
+        </details>}
+      </div>
+    </section>
+  </div>
 }

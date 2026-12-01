@@ -4,6 +4,22 @@ import path from 'node:path'
 
 /** Exercises the real shell and composer with deterministic service responses. */
 export async function checkChatPresentation(page, site, { signedIn = false, output } = {}) {
+  if (!signedIn) {
+    let calls=0
+    const count=request=>{if (new URL(request.url()).pathname.endsWith('/chat')) calls++}
+    page.on('request',count)
+    try {
+      await page.goto(site)
+      await page.locator('[data-preview]').scrollIntoViewIfNeeded()
+      const panel=page.frameLocator('iframe[title="Replova dashboard demo"]').locator('#ask-replova-panel')
+      await panel.getByRole('button',{name:'Which themes repeat?'}).click()
+      await panel.getByRole('textbox').fill('What should I improve?')
+      await panel.getByRole('button',{name:'Send question'}).click()
+      assert.deepEqual(await panel.getByRole('link',{name:'Request a demo'}).allTextContents(),['Request a demo','Request a demo'])
+      assert.equal(calls,0)
+    } finally { page.off('request',count) }
+    return
+  }
   const endpoint = signedIn ? '/api/dashboard/chat' : '/api/demo/chat'
   let calls = 0
   const ids = []

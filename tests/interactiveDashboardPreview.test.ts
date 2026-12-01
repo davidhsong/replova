@@ -2,34 +2,33 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-test('public pages share the full dashboard frame with one sample page', async () => {
+test('public pages share the signed-in Overview presentation', async () => {
   for (const path of ['app/page.tsx','app/products/replova-ai/page.tsx','app/dashboard-preview/page.tsx']) {
-    const page = await readFile(path,'utf8')
-    assert.match(page, /<LiveDashboardDemo\s*\/>/)
-    assert.doesNotMatch(page, /<InteractiveDashboardPreview/)
+    assert.match(await readFile(path,'utf8'), /<LiveDashboardDemo\s*\/>/)
   }
+  const frame = await readFile('app/dashboard-preview/frame/page.tsx','utf8')
+  const shell = await readFile('app/dashboard-preview/frame/OverviewDemoShell.tsx','utf8')
+  assert.match(frame, /<DashboardSidebarContent overviewOnly/)
+  assert.match(frame, /<OverviewView preview/)
+  assert.match(shell, /<WorkspaceFrame/)
+  assert.match(shell, /overviewOnly:true/)
+  assert.doesNotMatch(frame, /workspaceScope|workspaceSummary|Supabase/)
 })
 
-test('public overview uses sample feedback and offers only a booking reply', async () => {
-  const sample = await readFile('components/marketing/LiveDashboardDemo.tsx','utf8')
+test('the public assistant replies locally with a booking link', async () => {
+  const chat = await readFile('components/marketing/DemoChat.tsx','utf8')
+  assert.match(chat, /if \(publicPreview\) \{[\s\S]+?answer:publicDemoReply[\s\S]+?return[\s\S]+?await fetch/)
+  assert.match(chat, /href="\/demo" target="_top">\{publicDemoReply\}/)
+})
+
+test('preview begins with both rails closed and scales the same desktop viewport', async () => {
+  const shell = await readFile('components/dashboard/shell/WorkspaceFrame.tsx','utf8')
   const frame = await readFile('components/marketing/FeedbackDashboard.tsx','utf8')
-  const chat = await readFile('components/marketing/PublicDemoChat.tsx','utf8')
-  assert.match(sample, /Sample responses this week/)
-  assert.match(sample, /Sample workspace/)
-  assert.match(sample, /<DashboardNavigation variant="side" overviewOnly/)
-  assert.match(frame, /sidebar:ReactNode; assistant:ReactNode/)
-  assert.match(sample, /<PublicDemoChat/)
-  assert.match(chat, /<IndustryDemoLink[^>]*>\{publicDemoReply\}/)
-  for (const source of [sample,frame,chat]) {
-    assert.doesNotMatch(source, /WorkspaceFrame|fetch\s*\(|getSupabase|href=/)
-  }
-})
-
-test('overview reveals the chart then both rails and scales the canvas intact on mobile', async () => {
-  const stylesheet = await readFile('components/marketing/FeedbackDashboard.module.css','utf8')
-  assert.match(stylesheet, /animation:preview-chart.*[\s\S]+animation:preview-left.*[\s\S]+animation:preview-right/)
-  assert.match(stylesheet, /prefers-reduced-motion:no-preference/)
-  assert.match(stylesheet, /transform:scale\(/)
-  assert.match(stylesheet, /grid-template-columns:184px minmax\(0,1fr\) 238px/)
-  assert.doesNotMatch(stylesheet, /max-width/)
+  const css = await readFile('components/marketing/FeedbackDashboard.module.css','utf8')
+  assert.match(shell, /useState\(!overviewDemo\)/)
+  assert.match(shell, /useState\(Boolean\(overviewDemo\)\)/)
+  assert.match(shell, /sidebarTimer = setTimeout[\s\S]+assistantTimer = setTimeout/)
+  assert.match(frame, /<iframe[^>]+src="\/dashboard-preview\/frame"/)
+  assert.match(css, /width:1440px; height:800px/)
+  assert.match(css, /transform:scale\(/)
 })
