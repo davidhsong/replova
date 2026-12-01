@@ -24,10 +24,12 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
   const publicReviews=active?await employeeReviews(scope,active.id):[]
   const maximum=ranking[0] ? ranking[0].privateCount+ranking[0].publicCount : 1
   return <div className={workspace.view}>
-    <header className={styles.header}><div><h1>Team</h1><p>Manage your employee directory and see who customers mention.</p></div><TeamEditor /></header>
+    <header className={styles.header}><h1>Team</h1><p>Manage your employee directory and see who customers mention.</p></header>
     <div className={styles.columns}>
-      <Card title="Employee directory" description={filtered.length+' of '+members.length+' employees'}>
-        <ViewFilters path="/dashboard/team" scope={scope}>
+      <Card title="Employee directory" loading="team-directory" description={members.length ? filtered.length+' of '+members.length+' team members' : 'Add someone to start tracking customer mentions.'}
+        controls={<TeamEditor />}>
+        <ViewFilters path="/dashboard/team" scope={scope} card="team-directory">
+          {active && <input type="hidden" name="member" value={active.id} />}
           <div className={styles.filters}>
             <input type="search" name="search" aria-label="Search employees" placeholder="Search employees" defaultValue={query.search} />
             <Select name="department" label="Department" value={department} options={[
@@ -43,7 +45,7 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
             {member.id===active?.id && member.responsibilities && <p className={styles.notes}>{member.responsibilities}</p>}
             <Link href={employeeFeedbackUrl(member.id)}>View private feedback ({member.privateCount})</Link></div>
           <TeamEditor member={member} />
-        </li>)}</ul> : <Empty>{members.length?'No employees match these filters.':'Add your first employee to start tracking customer mentions.'}</Empty>}
+        </li>)}</ul> : <Empty>{members.length ? 'No team members match these filters.' : 'Use the name customers are likely to mention in their feedback.'}</Empty>}
       </Card>
       <div className={styles.sidebar}><Card title="Customer mentions" description="All time across active workspace locations">
         {ranking.length ? <><div className={styles.legend}><span>Private feedback</span><span>Public reviews</span></div>

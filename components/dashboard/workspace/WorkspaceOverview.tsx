@@ -1,5 +1,5 @@
 import { DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
-import { feedbackPage, percent, share, signed, workspaceScope, workspaceSummary, type WorkspaceScope, type Summary, type FeedbackRow } from '@/lib/workspaceFeedback'
+import { feedbackPage, share, shiftDay, signed, workspaceScope, workspaceSummary, type WorkspaceScope, type Summary, type FeedbackRow } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
 import { Chart, dayColumns, Legend } from './Charts'
 import { Card, Empty, EvidenceLink, ScopeBar, ViewFilters, styles } from './ViewParts'
@@ -43,14 +43,32 @@ export function OverviewView({ scope, summary, example, preview }: {
         <Chart columns={dayColumns(scope.start, scope.days, current)} label="Daily rating distribution" />
         <Legend labels={['4–5 stars', '3 stars', '1–2 stars']} />
         <div className={styles.section}>
-          <h2>What changed</h2><p>Share of responses that raised each concern</p>
-          {movers.length && previous ? <table className={styles.table}>
-            <thead><tr><th>Concern theme</th><th>Prior {scope.days} days</th><th>Last {scope.days} days</th></tr></thead>
-            <tbody>{movers.map(topic => <tr key={topic.key}>
-              <th><EvidenceLink scope={scope} query={{ theme: topic.key, polarity: 'concern' }}>{topic.name}</EvidenceLink><small>{topic.change > 0 ? 'Largest increase' : 'Largest decrease'}</small></th>
-              <td>{percent(share(topic.prior, previous))}<small>{topic.prior} of {previous}</small></td>
-              <td>{percent(share(topic.concern, total))}<small>{topic.concern} of {total}</small></td>
-            </tr>)}</tbody></table> : <Empty>{previous ? 'No change in concern share.' : 'Comparison will appear once the prior period has feedback.'}</Empty>}
+          <h2>What changed in customer feedback</h2>
+          <p>See which concerns made up more or less of your feedback than in the previous {scope.days} {scope.days === 1 ? 'day' : 'days'}.</p>
+          {total && previous && movers.length ? <ul className={styles.concernChanges}>
+            {movers.map(topic => {
+              const rising = topic.change > 0
+              const countChanged = topic.concern !== topic.prior
+              const conflictingCounts = rising ? topic.concern < topic.prior : topic.concern > topic.prior
+              return <li key={topic.key}>
+                <div className={styles.concernTitle}>
+                  <h3>{topic.name}</h3>
+                  <span data-direction={rising ? 'up' : 'down'}>{rising ? 'More common in feedback' : 'Less common in feedback'}</span>
+                </div>
+                <dl className={styles.concernCounts}>
+                  <div><dt>Previous period</dt><dd><strong>{topic.prior} of {previous}</strong> responses</dd></div>
+                  <div><dt>Selected period</dt><dd><strong>{topic.concern} of {total}</strong> responses</dd></div>
+                </dl>
+                {(!countChanged || conflictingCounts) && <p>Mentions {countChanged ? rising ? 'fell' : 'rose' : 'stayed the same'}. You received {total < previous ? 'fewer' : 'more'} responses overall.</p>}
+                <p>{rising ? 'Read the comments for a recurring problem and pick one fix to try.'
+                  : 'Keep monitoring this concern and check whether any recent changes may have helped.'}</p>
+                <EvidenceLink scope={scope} query={{ theme: topic.key, polarity: 'concern', ...(!topic.concern && {
+                  start: shiftDay(scope.start, -scope.days), end: shiftDay(scope.start, -1),
+                }) }}>{topic.concern ? 'Read related feedback' : 'Read feedback from the previous period'}</EvidenceLink>
+              </li>
+            })}
+          </ul> : <Empty>{total && previous ? 'No concern took up a larger or smaller share of feedback in this comparison.'
+            : 'You’ll see a comparison once both periods have customer feedback.'}</Empty>}
         </div>
       </Card>
       <div className={styles.stack}>

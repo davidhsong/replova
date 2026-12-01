@@ -1,8 +1,11 @@
-.header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:5px 0 17px; }
+.header { padding:5px 0 17px; }
 .header h1 { margin:0 0 5px; font-size:21px; font-weight:650; }
 .columns { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:start; gap:18px; }
 .filters { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .filters input { min-width:0; flex:1 0 138px; }
+.addMember { display:inline-flex; align-items:center; gap:5px; flex:none; }
+.addMember span { font-size:16px; line-height:1; }
+.editorIntro { margin:0 0 13px; color:#4c6174; }
 .directory,.chart { list-style:none; padding:0; margin:10px 0 0; }
 .directory li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; padding:12px 0; border-top:1px solid #dce4e9; align-items:center; }
 .directory li strong { font-size:13px; }

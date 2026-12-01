@@ -48,6 +48,12 @@ export async function checkDemoBooking(origin) {
     const slot = slots[0]
     for (const [view, selector] of [['Month view','[class*=timeButtons] button'],['Weekly grid view','[class*=hourRow] button'],['Weekly column view','[class*=weekColumns] button']]) {
       await page.getByRole('button',{name:view, exact:true}).click()
+      if (view === 'Weekly column view') {
+        const days = await page.locator('[class*=weekColumns] > section').evaluateAll(columns =>
+          columns.map(column => column.getBoundingClientRect().top))
+        assert.equal(days.length, 7)
+        assert.equal(new Set(days).size, 1, 'All seven days belong on the same row at desktop widths')
+      }
       await page.locator(selector).first().click()
       await page.getByRole('dialog').waitFor()
       assert.equal(await page.locator('input[name=name]').evaluate(el=>el===document.activeElement),true)

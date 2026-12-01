@@ -280,25 +280,28 @@
 .timeButtons button.selectedTime { border-color: #1c1d21; background: #1c1d21; color: #fff; }
 
 .weekLayout {
-  min-height: 100dvh;
   display: grid;
-  grid-template-columns: 424px minmax(0, 1fr);
+  grid-template-columns: clamp(252px, 22vw, 300px) minmax(0, 1fr);
+  max-width: 1520px;
+  margin: clamp(12px, 2vw, 32px) auto;
+  width: calc(100% - clamp(24px, 4vw, 64px));
+  border: 1px solid #dde1e7;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px #20242b0c;
   background: #fff;
   animation: view-in 220ms ease both;
 }
 
 .sidebar {
-  height: 100dvh;
-  padding: 24px 20px;
-  position: sticky;
-  top: 0;
-  overflow-y: auto;
-  border-right: 1px solid #cfd4dc;
-  background: #fff;
+  padding: 24px 18px;
+  border-right: 1px solid #dde1e7;
+  border-radius: 16px 0 0 16px;
+  background: #fafafb;
 }
 
 .sidebar .eventDetails { padding: 0 4px; }
-.miniCalendar { margin-top: 42px; }
+.sidebar .eventDetails h1 { font-size: clamp(24px, 2.2vw, 32px); }
+.miniCalendar { margin-top: 24px; }
 .miniCalendarHead { min-height: 34px; }
 .miniWeekdays { margin-top: 15px; }
 
@@ -313,7 +316,7 @@
 
 .miniDays { gap: 5px; }
 .miniDays > span,
-.miniDays button { height: 51px; }
+.miniDays button { height: 36px; }
 
 .miniDays button {
   position: relative;
@@ -331,17 +334,20 @@
 .miniDays button:hover { background: #dadde2; color: #101216; }
 .miniDays button.selected { background: #1a1917; color: #fff; }
 
-.weekMain { min-width: 0; min-height: 100dvh; overflow: hidden; background: #fff; }
+.weekMain { min-width: 0; }
 
 .weekToolbar {
-  height: 69px;
-  padding: 0 17px 0 20px;
-  border-bottom: 1px solid #cfd4dc;
-  background: #fff;
+  min-height: 72px;
+  padding: 12px 16px;
+  gap: 12px;
+  border-bottom: 1px solid #e3e6ea;
 }
 
-.weekRange { gap: 22px; }
-.weekRange strong { min-width: 155px; font-size: 16px; font-weight: 650; }
+.weekRange { gap: 6px; }
+.weekRange h2 { margin: 0 0 3px; font-size: 16px; font-weight: 650; }
+.weekRange strong { color: #555d69; font-size: 12px; font-weight: 500; }
+.weekRange > div { margin-right: 6px; }
+.weekRange button { flex: none; }
 
 .weekGridHead {
   min-width: 945px;
@@ -434,19 +440,20 @@
 .weekColumns {
   width: 100%;
   min-width: 0;
-  min-height: calc(100dvh - 69px);
-  padding: 0 13px 40px;
+  padding: 12px 12px 20px;
   display: grid;
-  grid-template-columns: repeat(6, minmax(180px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(7, minmax(82px, 1fr));
+  gap: 8px;
   overflow-x: auto;
   align-items: start;
 }
 
-.weekColumns > section { min-width: 0; }
-.weekColumns .weekDayHeading { height: 43px; }
+.weekColumns > section { min-width: 0; padding: 0 5px 6px; border-radius: 8px; background: #f6f7f8; }
+.weekColumns .weekDayHeading { height: 38px; }
 .weekColumns .timeButtons { gap: 8px; }
-.weekColumns .timeButtons button { width: 100%; }
+.weekColumns .timeButtons button { width: 100%; padding: 0 4px; gap: 5px; font-size: 12px; white-space: nowrap; box-shadow: none; }
+.weekColumns .timeButtons button i { width: 5px; height: 5px; }
+.noDayTimes { padding: 0 3px; color: #555d69; font-size: 12px; text-align: center; }
 
 .notice {
   position: fixed;
@@ -672,13 +679,10 @@
 }
 
 @media (max-width: 1180px) {
-  .monthCard { grid-template-columns: 240px minmax(390px, 1fr) 240px; }
+  .monthCard { grid-template-columns: minmax(190px, 1fr) minmax(340px, 1.65fr) minmax(190px, 1fr); }
   .monthIntro,
   .monthCalendar,
   .monthTimes { padding: 20px; }
-  .weekLayout { grid-template-columns: 340px minmax(0, 1fr); }
-  .miniDays > span,
-  .miniDays button { height: 44px; }
 }
 
 @media (max-width: 900px) {
@@ -694,10 +698,11 @@
     height: auto;
     position: static;
     display: grid;
-    grid-template-columns: minmax(250px, .8fr) minmax(360px, 1.2fr);
-    gap: 30px;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 20px;
     border-right: 0;
     border-bottom: 1px solid #cfd4dc;
+    border-radius: 16px 16px 0 0;
   }
   .miniCalendar { margin-top: 0; }
 }
@@ -711,18 +716,18 @@
   .monthDays button { height: 46px; }
   .monthTimes .timeButtons { grid-template-columns: 1fr 1fr; }
   .sidebar { padding: 20px 14px; display: block; }
-  .miniCalendar { margin-top: 34px; }
+  .miniCalendar { margin-top: 20px; }
   .weekToolbar {
     height: auto;
-    min-height: 108px;
     padding: 12px 14px;
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 9px;
   }
-  .weekToolbar .controlCluster { align-self: flex-end; }
-  .weekGridScroller { height: 720px; }
-  .weekColumns { min-height: 720px; }
+  .weekGridScroller { height: min(65dvh, 600px); }
+  .weekColumns { grid-template-columns: minmax(0, 1fr); }
+  .weekColumns > section { padding: 0 9px 9px; }
+  .weekColumns .weekDayHeading { justify-content: start; }
+  .weekColumns .timeButtons { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .notice { right: 12px; bottom: 12px; width: calc(100vw - 24px); }
   .bookingLayer { padding: 10px; align-items: end; }
   .bookingPanel { width: 100%; max-height: calc(100dvh - 20px); border-radius: 14px; }

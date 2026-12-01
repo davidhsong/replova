@@ -49,14 +49,12 @@
  .research-plaque,.research-plaque::after { transition:none; transform:none; }
  .research-plaque:hover { transform:none; }
 }
-.hero-word-slot { display:inline-block; vertical-align:bottom; height:1.17lh; margin-block:-.085lh; overflow:hidden; }
-.hero-word-track { display:grid; }
-.hero-word-track > span { display:block; height:1.17lh; text-align:left; }
+.hero-word-slot { display:inline-block; white-space:nowrap; clip-path:inset(-.09em -.12em); }
+.hero-word-slot > span { display:inline-block; }
 @media(prefers-reduced-motion:no-preference) {
- .hero-word-track { animation:hero-word-cycle 7.2s cubic-bezier(.25,.7,.3,1) infinite; }
+ .hero-word-enter { animation:hero-word-in 380ms cubic-bezier(.22,.7,.3,1) both; }
 }
-@keyframes hero-word-cycle {
- 0%,44% { transform:translateY(0); }
- 50%,94% { transform:translateY(-33.3333%); }
- 100% { transform:translateY(-66.6667%); }
+@keyframes hero-word-in {
+ from { opacity:0; transform:translateY(.8em); }
+ to { opacity:1; transform:translateY(0); }
 }

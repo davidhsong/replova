@@ -165,9 +165,9 @@ function EventDetails() {
   return (
     <div className={styles.eventDetails}>
       <Link href="/" aria-label="Replova home"><ReplovaLogo variant="icon" surface="light" height={24} decorative eager /></Link>
-      <span>Replova</span>
       <h1><HeadingText display accent="demo">Replova</HeadingText></h1>
-      <p><ClockIcon /> 45m</p>
+      <p>See how Replova helps you collect feedback and prioritize improvements across locations.</p>
+      <p><ClockIcon /> 45 minutes</p>
       <p><LinkIcon /> Calendar invite by email</p>
       <p><GlobeIcon /> <select aria-label="Time zone" value={zone} onChange={event => setZone(event.target.value)}>{Array.from(new Set(['America/Los_Angeles', 'America/New_York', 'Europe/London', 'UTC', zone])).map(name => <option key={name}>{name}</option>)}</select></p>
     </div>
@@ -317,7 +317,7 @@ function WeekToolbar({ selectedDate, view, clock, onShift, onViewChange, onClock
   return (
     <header className={styles.weekToolbar}>
       <div className={styles.weekRange}>
-        <strong>{range}</strong>
+        <div><h2>Choose a time</h2><strong>{range}</strong></div>
         <button type="button" aria-label="Previous week" onClick={() => onShift(-7)}><ChevronIcon direction="left" /></button>
         <button type="button" aria-label="Next week" onClick={() => onShift(7)}><ChevronIcon direction="right" /></button>
       </div>
@@ -367,21 +367,21 @@ function WeeklyGrid({ selectedDate, clock, onTimeSelect }: { selectedDate: Date;
 function WeeklyColumns({ selectedDate, selectedTime, clock, onTimeSelect }: { selectedDate: Date; selectedTime: string | null; clock: ClockMode; onTimeSelect: (time: string) => void }) {
   const week = Array.from({ length: 7 }, (_, index) => addDays(selectedDate, index))
   const { days } = useContext(CalendarContext)
-  const availableDays = week.filter(date => days[dateKey(date)])
   return (
     <div className={styles.weekColumns}>
-      {availableDays.map(date => {
+      {week.map(date => {
+        const times = Object.keys(days[dateKey(date)] ?? {})
         const prefix = `${dateKey(date)}|`
         const activeTime = selectedTime?.startsWith(prefix) ? selectedTime.slice(prefix.length) : null
         return (
           <section key={dateKey(date)} aria-label={`${WEEKDAYS[date.getDay()]} ${date.getDate()}`}>
             <WeekDayHeading date={date} selectedDate={selectedDate} />
-            <TimeButtons
-              times={Object.keys(days[dateKey(date)])}
+            {times.length > 0 ? <TimeButtons
+              times={times}
               selectedTime={activeTime}
               clock={clock}
               onSelect={time => onTimeSelect(`${prefix}${time}`)}
-            />
+            /> : <p className={styles.noDayTimes}>No times available</p>}
           </section>
         )
       })}

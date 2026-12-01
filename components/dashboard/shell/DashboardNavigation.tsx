@@ -62,12 +62,12 @@ export function DashboardFilterLink({ href, card, ...props }: FilterLinkProps) {
 }
 
 const icons = [
-  'M2 20h20M4 20v-6h4v6m2 0V9h4v11m2 0V4h4v16',
+  'M3 4v16h18M8 16v-4m5 4V8m5 8v-6',
   'M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM7 9h10M7 13h7',
-  'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
-  'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 11h8m-8 4h8m-8 3h6',
-  'M4 10a3 3 0 0 1 0 4m4-7a7 7 0 0 1 0 10m4-13a11 11 0 0 1 0 16m4-19a15 15 0 0 1 0 22',
-  'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-6-8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm3-4a4 4 0 0 1 0 8',
+  'M12 3 3 8l9 5 9-5-9-5ZM3 12l9 5 9-5M3 16l9 5 9-5',
+  'M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 3h8v4H8zM8 14l2.5 2.5L16 11',
+  'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Zm3 13v2m10-2v2M9 9a4 4 0 0 1 0 5m3-7a7 7 0 0 1 0 9',
+  'M15 20v-2a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v2m18 0v-2a3 3 0 0 0-3-3M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm3-3.5a3.5 3.5 0 0 1 0 7',
 ]
 
 export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {

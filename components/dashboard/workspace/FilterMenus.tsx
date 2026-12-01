@@ -28,15 +28,46 @@ function FilterMenu({ label, title, icon, date, children }: {
   useLayoutEffect(() => {
     const options = panel.current
     const button = trigger.current
-    if (!open || !options || !button) return
-    options.style.removeProperty('--menu-shift')
-    options.removeAttribute('data-above')
-    const bounds = options.getBoundingClientRect()
-    const right = document.documentElement.clientWidth - 9
-    const shift = bounds.right > right ? right - bounds.right : Math.max(0, 9 - bounds.left)
-    options.style.setProperty('--menu-shift', shift + 'px')
-    if (bounds.bottom > innerHeight - 8 && button.getBoundingClientRect().top > bounds.height + 8)
-      options.dataset.above = ''
+    if (!options || !button) return
+    if (!open) {
+      delete options.dataset.visible
+      if (!options.matches(':popover-open')) return
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        options.hidePopover()
+        return
+      }
+      const timer = window.setTimeout(() => options.hidePopover(), 180)
+      return () => window.clearTimeout(timer)
+    }
+    const place = () => {
+      const anchor = button.getBoundingClientRect()
+      const viewportWidth = document.documentElement.clientWidth
+      const viewportHeight = document.documentElement.clientHeight
+      const margin = 8
+      const gap = 4
+      const below = viewportHeight - anchor.bottom - gap - margin
+      const above = anchor.top - gap - margin
+      const naturalHeight = Math.min(260, options.scrollHeight + 2)
+      const opensAbove = below < naturalHeight && above > below
+      const height = Math.max(0, Math.min(naturalHeight, opensAbove ? above : below))
+      options.style.setProperty('--menu-min-width', Math.min(anchor.width, viewportWidth - margin * 2) + 'px')
+      options.style.setProperty('--menu-height', height + 'px')
+      const left = Math.max(margin, Math.min(anchor.left, viewportWidth - margin - options.offsetWidth))
+      options.style.setProperty('--menu-left', left + 'px')
+      options.style.setProperty('--menu-top', Math.max(margin, opensAbove ? anchor.top - gap - options.offsetHeight : anchor.bottom + gap) + 'px')
+      options.toggleAttribute('data-above', opensAbove)
+    }
+    if (!options.matches(':popover-open')) options.showPopover()
+    place()
+    // Commit the starting geometry before revealing the top-layer panel.
+    options.getBoundingClientRect()
+    options.dataset.visible = ''
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
   }, [open])
   function close() {
     set('')
@@ -61,7 +92,7 @@ function FilterMenu({ label, title, icon, date, children }: {
       onClick={() => open ? close() : set(ownId)}>
       {icon}{title && <><span>{title}</span><i aria-hidden="true">⌄</i></>}
     </button>
-    <div id={ownId} ref={panel} className={styles.filterOptions} inert={!open} aria-hidden={!open}>
+    <div id={ownId} ref={panel} className={styles.filterOptions} popover="manual" inert={!open} aria-hidden={!open}>
       {children}
     </div>
   </div>

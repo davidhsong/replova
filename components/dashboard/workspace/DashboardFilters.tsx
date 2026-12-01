@@ -22,7 +22,7 @@ export function DashboardFilters({ path, card, children }: { path: string; card?
     const query = new URLSearchParams()
     for (const [name, value] of new FormData(event.currentTarget)) if (value) query.set(name, String(value))
     const source = (event.nativeEvent as SubmitEvent).submitter
-    const local = ['sort','written','search'].includes(inputName.current) || source?.closest('[data-card-filter]')
+    const local = ['sort','written','search','department','mentions'].includes(inputName.current) || source?.closest('[data-card-filter]')
     inputName.current = ''
     filter(path + (query.size ? '?' + query : ''), local ? card : undefined)
   }} onKeyDown={event => {

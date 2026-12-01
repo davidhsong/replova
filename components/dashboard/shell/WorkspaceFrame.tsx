@@ -140,7 +140,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
     data-overview-demo={overviewDemo || undefined}
     data-reference-dashboard={primary || undefined} data-assistant-open={chatOpen} data-navigation-collapsed={navigationCollapsed}>
     <div id="dashboard-navigation" data-part="navigation" className={`${styles.navigationSlot} ${navOpen ? styles.navigationOpen : ''}`}
-      inert={filterPending || navHidden} aria-hidden={navHidden}
+      inert={navHidden} aria-hidden={navHidden}
       onClick={event => { if ((event.target as Element).closest('a,[data-close-navigation]') && compact) setSheet(null) }}
       onChange={() => { if (compact) setSheet(null) }}>{sidebar}</div>
     <section ref={scroller} data-part="center" className={styles.workspace} inert={filterPending} aria-busy={filterPending || undefined}>
@@ -158,7 +158,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
     </section>
     <div ref={panel} id="ask-replova-panel" data-part="assistant" className={styles.assistantSlot} data-open={chatOpen} data-sheet={sheet === 'chat'}
       role={compact && chatOpen ? 'dialog' : undefined} aria-modal={compact && chatOpen || undefined}
-      aria-label="Ask Replova AI" tabIndex={-1} inert={filterPending || !chatOpen} aria-hidden={!chatOpen}
+      aria-label="Ask Replova AI" tabIndex={-1} inert={!chatOpen} aria-hidden={!chatOpen}
       onKeyDown={event => {
         if (!compact || event.key !== 'Tab') return
         const items = event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,textarea,[tabindex="0"]')
@@ -168,10 +168,10 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
       }}>
       <Chat key={identity} product={product} workspace={workspace} onClose={closeChat} publicPreview={overviewDemo} />
     </div>
-    {filterPending && <div className={styles.filterOverlay}>
+    {filterPending && <div className={styles.filterOverlay} data-dashboard-loading="center">
       <ReplovaLoading label={`Loading ${dashboardPageLabel(pathname ?? '')} results`} delay={200} />
     </div>}
-    {compact && sheet && !filterPending && <button type="button" className={styles.backdrop} aria-label="Close open panel"
+    {compact && sheet && <button type="button" className={styles.backdrop} aria-label="Close open panel"
       onClick={() => { if (chatOpen) closeChat(); else { setSheet(null); navTrigger.current?.focus() } }} />}
   </div>
 }

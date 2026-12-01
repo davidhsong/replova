@@ -25,7 +25,6 @@ test('demo scheduler provides calendar views and confirmed invite delivery', asy
   assert.match(component, /Demo scheduled/)
   assert.match(component, /fetch\('\/api\/demo\/book'/)
   assert.doesNotMatch(component, /calendar delivery is not connected yet/i)
-  assert.match(stylesheet, /grid-template-columns:\s*424px minmax\(0, 1fr\)/)
   assert.match(stylesheet, /\.bookingPanel/)
   assert.match(stylesheet, /repeating-linear-gradient/)
   assert.match(stylesheet, /prefers-reduced-motion:\s*reduce/)
