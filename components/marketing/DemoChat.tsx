@@ -6,14 +6,20 @@ import type { DemoProduct } from '@/lib/homeDemo'
 import styles from './DemoChat.module.css'
 import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
 import { chatFollowUps } from '@/lib/chatAnswer'
+import { defaultChatSuggestions } from '@/lib/chatInterests'
 import { ChatAnswer } from './ChatAnswer'
 import { publicDemoDetail, publicDemoReply } from '@/lib/publicDemoChat'
 import { WorkspaceNavigation } from '@/components/dashboard/shell/DashboardNavigation'
 import Link from 'next/link'
 
-const questions = ['Which themes repeat?', 'What’s working well?', 'What should I improve first?']
+const defaultSuggestions={suggestions:defaultChatSuggestions,personalized:false}
 type Turn = { id: string; question: string; answer?: string; followUps?: string[]; streaming?: boolean; error?: string }
 const emptyThreads: Record<DemoProduct, Turn[]> = { Dot: [], Tap: [], AI: [] }
+
+function suggestionState(data:{suggestions?:unknown;personalized?:unknown}) {
+  const suggestions=chatFollowUps(data.suggestions)
+  return suggestions.length===3 ? {suggestions,personalized:data.personalized===true} : null
+}
 
 export type ChatWorkspace = { id: string; location: string | null; filters?: { location?: string; range?: string; start?: string; end?: string; employee?:string } }
 
@@ -29,6 +35,10 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
   const followLatest = useRef(true)
   const lastScrollTop = useRef(0)
   const [showJump,setShowJump]=useState(false)
+  const [starters,setStarters]=useState(defaultSuggestions)
+  const [resetState,setResetState]=useState<'idle'|'resetting'|'error'>('idle')
+  const suggestionVersion=useRef(0)
+  const suggestionsUrl=workspace && !publicPreview ? '/api/dashboard/chat?workspace='+encodeURIComponent(workspace.id) : null
   const turns = threads[product]
   const last = turns.at(-1)
   const pending = Boolean(last && (!last.answer || last.streaming) && !last.error)
@@ -37,6 +47,35 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
     const controllers = requests.current
     return () => { controllers.forEach(c => c.abort()); controllers.clear() }
   }, [])
+  useEffect(()=>{
+    if (!suggestionsUrl) return
+    const controller=new AbortController()
+    const version=suggestionVersion.current
+    void fetch(suggestionsUrl,{signal:controller.signal,cache:'no-store'}).then(async response=>{
+      if (!response.ok) return
+      const state=suggestionState(await response.json())
+      if (!controller.signal.aborted && state && version===suggestionVersion.current) setStarters(state)
+    }).catch(()=>{})
+    return ()=>controller.abort()
+  },[suggestionsUrl])
+
+  function acceptSuggestions(data:{suggestions?:unknown;personalized?:unknown}) {
+    const state=suggestionState(data)
+    if (!suggestionsUrl || !state) return
+    suggestionVersion.current++
+    setStarters(state)
+  }
+
+  async function resetSuggestions() {
+    if (!suggestionsUrl || resetState==='resetting') return
+    setResetState('resetting')
+    try {
+      const response=await fetch(suggestionsUrl,{method:'DELETE'})
+      if (!response.ok) throw new Error('Unable to reset')
+      acceptSuggestions(await response.json())
+      setResetState('idle')
+    } catch { setResetState('error') }
+  }
   function pinToBottom() {
     if (!followLatest.current || !log.current) return
     log.current.scrollTop = log.current.scrollHeight
@@ -119,6 +158,7 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
               if (frame.error) throw new Error(frame.error)
               if (frame.done && frame.answer) {
                 completed = true
+                acceptSuggestions(frame)
                 update({ id, question, answer: frame.answer, followUps: chatFollowUps(frame.followUps, question) })
                 openDestination(frame.destination)
               } else if (!completed && typeof frame.text === 'string' &&
@@ -134,6 +174,7 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
       } else {
         const result = await response.json()
         if (!response.ok || !result.answer) throw new Error(result.error || 'Chat is temporarily unavailable.')
+        acceptSuggestions(result)
         update({ id, question, answer: result.answer, followUps: chatFollowUps(result.followUps, question) })
         openDestination(result.destination)
       }
@@ -174,10 +215,17 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
       <div ref={content}>
       {!turns.length && <div className={styles.welcome}>
         <h3>How can I help?</h3>
-        <div className={styles.presets}>{questions.map(question => <button type="button" key={question} onClick={() => send(question)}>
+        <div className={styles.presets}>{(suggestionsUrl?starters.suggestions:defaultChatSuggestions).map(question => <button type="button" key={question} onClick={() => send(question)}>
           <span className={styles.tile}><ReplovaLogo variant="icon" surface="dark" height={12} decorative /></span>
           {question}<span aria-hidden="true" className={styles.arrow}>→</span>
         </button>)}</div>
+        {suggestionsUrl && starters.personalized && <div className={styles.starterPreferences}>
+          <span>Based on recent questions</span>
+          <button type="button" onClick={()=>void resetSuggestions()} disabled={resetState==='resetting'}>
+            {resetState==='resetting'?'Resetting…':'Reset suggestions'}
+          </button>
+          {resetState==='error' && <span role="alert">Could not reset suggestions.</span>}
+        </div>}
       </div>}
       {turns.map(turn => <div className={styles.turn} key={turn.id}>
         <p className={styles.question}>{turn.question}</p>

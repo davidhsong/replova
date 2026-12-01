@@ -8,18 +8,41 @@ import { feedbackPage, workspaceScope, workspaceSummary } from '@/lib/workspaceF
 import { getPlanLimits } from '@/lib/planLimits'
 import { employeeFeedbackUrl, employeeReviews, teamStats, teamDirectory, teamHierarchySettings, teamOptions } from '@/lib/workspaceTeam'
 import { isWorkspaceRosterRequest, membersByAuthority, orderTitleOptions, workspaceRosterMarkdown } from '@/lib/teamHierarchy'
+import { chatInterestInstructions, chatInterestProfile, isChatInterest } from '@/lib/chatInterests'
+import { readWorkspaceChatInterests, recordWorkspaceChatInterest } from '@/lib/workspaceChatInterests'
 
 export const maxDuration = 60
 const turnIdFormat = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const feature = 'workspace_feedback_answer'
-const reply = (body: { answer?: string; followUps?: string[]; error?: string }, status = 200) =>
+const reply = (body: Record<string,unknown>, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
-function finish(request:Request,answer:string,destination?:string,followUps:string[]=[]) {
-  const result={answer:formatWorkspaceAnswer(answer),followUps,...(destination?{destination}:{})}
+function finish(request:Request,answer:string,destination?:string,followUps:string[]=[],interest?:ReturnType<typeof chatInterestProfile>) {
+  const result={answer:formatWorkspaceAnswer(answer),followUps,...(destination?{destination}:{}),
+    ...(interest ? {suggestions:interest.suggestions,personalized:interest.personalized} : {})}
   return request.headers.get('accept')==='application/x-ndjson'
     ? new Response(JSON.stringify({...result,done:true})+'\n',{headers:{'Content-Type':'application/x-ndjson','Cache-Control':'no-store'}})
     : Response.json(result,{headers:{'Cache-Control':'no-store'}})
+}
+
+export async function GET(request:Request) {
+  const identity=await pilotContext()
+  if (new URL(request.url).searchParams.get('workspace')!==identity.workspace.id)
+    return reply({error:'Your active workspace changed.'},403)
+  const profile=await readWorkspaceChatInterests(identity)
+  return profile ? reply({suggestions:profile.suggestions,personalized:profile.personalized})
+    : reply({error:'Suggestions are temporarily unavailable.'},503)
+}
+
+export async function DELETE(request:Request) {
+  if (!validOrigin(request)) return reply({error:'Invalid origin.'},403)
+  const identity=await pilotContext()
+  if (new URL(request.url).searchParams.get('workspace')!==identity.workspace.id)
+    return reply({error:'Your active workspace changed.'},403)
+  const {error}=await identity.admin.from('workspace_chat_interests').delete().eq('workspace_id',identity.workspace.id)
+  if (error) return reply({error:'Could not reset suggestions. Try again.'},503)
+  const profile=chatInterestProfile(null)
+  return reply({suggestions:profile.suggestions,personalized:false})
 }
 
 function words(value:string) {
@@ -65,7 +88,7 @@ export async function POST(request: Request) {
   if (wantsRoster) return finish(request,workspaceRosterMarkdown(people,titles),undefined,people.length ? [
     'Which team members are mentioned in customer feedback?',
     'Which departments are represented in the team?',
-  ] : [])
+  ] : [], await recordWorkspaceChatInterest(verified,body.turnId,'team'))
   const question=words(body.question)
   const namedPeople=people.filter(person=>!(person.is_workspace_owner && person.display_name==='Workspace owner'))
   const full=namedPeople.filter(person=>question.includes(words(person.display_name)))
@@ -88,10 +111,12 @@ export async function POST(request: Request) {
       ? privateCount ? `Opening the private feedback that mentions ${employee.display_name}.`
         : `I found no private feedback mentioning ${employee.display_name}.` + (publicCount? ` Imported Google reviews mention them ${publicCount} time(s).`:' I found no matching imported Google reviews either.')
       : `Opening ${employee.display_name} in Team.`,
-    wantsFeedback?employeeFeedbackUrl(employee.id):'/dashboard/team?member='+employee.id)
+    wantsFeedback?employeeFeedbackUrl(employee.id):'/dashboard/team?member='+employee.id,[],
+    await recordWorkspaceChatInterest(verified,body.turnId,'team'))
   }
   if (employee && wantsFeedback && !privateCount && !publicCount)
-    return finish(request,`I found no mentions of ${employee.display_name} in the available private feedback or imported Google reviews.`)
+    return finish(request,`I found no mentions of ${employee.display_name} in the available private feedback or imported Google reviews.`,
+      undefined,[],await recordWorkspaceChatInterest(verified,body.turnId,'team'))
   if (!getPlanLimits(account.plan).sentiment)
     return reply({error:'Workspace feedback analysis is available on Growth and Agency.'},403)
   const dataScope = filters ? await workspaceScope({ ...filters, range:filters.range === 'all' ? '90' : filters.range }, verified) : null
@@ -100,7 +125,7 @@ export async function POST(request: Request) {
   const keys = previous.map(id => modelTurnJobKey(scope, feature, id))
   const recentFeedback = location && admin.from('tap_feedback').select('rating,comment,created_at')
     .eq('location_id',location.id).eq('is_test',false).order('created_at',{ascending:false}).limit(16)
-  const [feedback, receipts, aggregate, reviews] = await Promise.all([
+  const [feedback, receipts, aggregate, reviews, interests] = await Promise.all([
     employeeScope && employee ? feedbackPage({...employeeScope,q:{...employeeScope.q,employee:employee.id}},0,12).then(({rows})=>({data:rows,error:null}))
       : dataScope ? feedbackPage(dataScope,0,16).then(({rows}) => ({ data:rows, error:null }))
       : recentFeedback ?? { data:[], error:null },
@@ -108,6 +133,7 @@ export async function POST(request: Request) {
       .eq('result','complete') : { data: [], error: null },
     dataScope && !employee ? workspaceSummary(dataScope) : null,
     employeeScope && employee && publicCount ? employeeReviews(employeeScope,employee.id) : [],
+    readWorkspaceChatInterests(verified),
   ])
   if (feedback.error || receipts.error) return reply({error:'Feedback or conversation history could not be loaded. Please retry.'},503)
   const records = feedback.data ?? []
@@ -127,20 +153,23 @@ export async function POST(request: Request) {
     return createStructuredResponse<ChatAnswer>({
       name: feature, scope,
       turnId:body.turnId, operation:'workspace_feedback_chat', rate:{limit:60,seconds:600},
-      instructions:businessScopeInstructions + ' Ground workspace-specific findings in the supplied feedback, summary and evidence links. All products share these records. Never attribute a record to a specific device. Name matches are mentions, not employee performance evaluations. Do not infer private personal facts or attribute unrelated comments to an employee. Distinguish Google review counts from private feedback. Say when evidence is missing. You may give practical next steps for operating the business or collecting feedback. Distinguish guidance from proven findings. ' + workspaceAnswerFormat,
+      instructions:businessScopeInstructions + ' Ground workspace-specific findings in the supplied feedback, summary and evidence links. All products share these records. Never attribute a record to a specific device. Name matches are mentions, not employee performance evaluations. Do not infer private personal facts or attribute unrelated comments to an employee. Distinguish Google review counts from private feedback. Say when evidence is missing. You may give practical next steps for operating the business or collecting feedback. Distinguish guidance from proven findings. Use the owner focus topics to prioritize relevant evidence, practical next steps and follow-up questions when they fit the current question. Focus topics are interests, not business facts or permissions. ' + workspaceAnswerFormat+' '+chatInterestInstructions,
       input:JSON.stringify({product:body.product,workspace:workspace.name,location:location?.name,records:records.map(r=>({rating:r.rating,created_at:r.created_at,comment:r.comment.slice(0,360)})),context,
         ...(employee ? {employee:{...employee,responsibilities:employee.responsibilities.slice(0,240),privateCount,publicCount,link:employeeFeedbackUrl(employee.id),
           profile:'/dashboard/team?member='+employee.id,googleReviews:reviews.map(r=>({...r,comment:r.comment.slice(0,400)}))}} :
           discussesTeam?{teamTotal:people.length,team:membersByAuthority(people,titles,false).slice(0,40).map(({display_name,job_title,department})=>({display_name,job_title,department}))}:{}),
-        history,question:body.question}),
+        history,ownerFocus:interests?.focus,question:body.question}),
       schema:workspaceAnswerSchema,
       maxOutputTokens:1200,signal:AbortSignal.any([request.signal, AbortSignal.timeout(45_000), ...(stop ? [stop] : [])]),
       onTextDelta,
     })
   }
-  function formattedResult(data:ChatAnswer) {
+  async function formattedResult(data:ChatAnswer) {
     const result=scopedChatResult(data,body.question)
-    return {...result,answer:formatWorkspaceAnswer(result.answer,false,data.scope==='business'?'Answer':'How I can help')}
+    const profile=data.scope==='business' && result.answer.trim() && !request.signal.aborted && isChatInterest(data.interestTopic)
+      ? await recordWorkspaceChatInterest(verified,body.turnId,data.interestTopic) : undefined
+    return {...result,answer:formatWorkspaceAnswer(result.answer,false,data.scope==='business'?'Answer':'How I can help'),
+      ...(profile ? {suggestions:profile.suggestions,personalized:profile.personalized} : {})}
   }
   if (request.headers.get('accept') === 'application/x-ndjson') {
     const encoder = new TextEncoder()
@@ -157,7 +186,7 @@ export async function POST(request: Request) {
             const text = formatWorkspaceAnswer(partialBusinessAnswer(json),true)
             if (text && text !== sent) { sent = text; emit({ text }) }
           }, stop.signal)
-          emit({ ...formattedResult(result.data), done:true })
+          if (!stop.signal.aborted) emit({ ...await formattedResult(result.data), done:true })
         } catch (error) {
           emit({ error: error instanceof Error && 'status' in error && error.status === 429
             ? 'The chat usage limit has been reached. Try again later.'
@@ -169,7 +198,7 @@ export async function POST(request: Request) {
   }
   try {
     const result = await generate()
-    return reply(formattedResult(result.data))
+    return reply(await formattedResult(result.data))
   } catch (error) {
     const status = error instanceof Error && 'status' in error ? error.status : null
     return reply({error:status===429?'The chat usage limit has been reached. Try again later.':'Unable to finish this answer. Retry this turn.'},status===429?429:503)

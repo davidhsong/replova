@@ -1,3 +1,5 @@
+import { chatInterestTopics } from './chatInterests'
+
 export const businessOnlyReply = 'I can help with questions about your business, customer feedback, and Replova. What would you like to know about your business?'
 export const businessScopeInstructions = [
   'Replova AI is for questions about the business in this conversation. The scope is this business: its feedback, customers, operations, service, reputation, and how it uses Replova.',
@@ -16,7 +18,7 @@ export const chatAnswerFormat =
   'Answer in one to four short bullet points, under 700 characters total. Lead with the direct answer. Give each point one finding, supporting detail, or requested action. Use plain language without Markdown or bullet prefixes.'
 
 // Older model receipts contain a single answer string. Keep retries and history readable.
-export type ChatAnswer = { scope?: 'business' | 'off_topic'; points?: string[]; answer?: string; followUps?: string[] }
+export type ChatAnswer = { scope?: 'business' | 'off_topic'; points?: string[]; answer?: string; followUps?: string[]; interestTopic?: string }
 export function chatAnswerText(data: ChatAnswer): string {
   return (
     data.points
@@ -34,8 +36,9 @@ export const workspaceAnswerSchema = {
     scope:scopeProperty,
     answer: { type: 'string' },
     followUps: { type: 'array', items: { type: 'string' }, maxItems: 3 },
+    interestTopic: { type:'string', enum:[...chatInterestTopics,'none'] },
   },
-  required: ['scope','answer', 'followUps'],
+  required: ['scope','answer','followUps','interestTopic'],
   additionalProperties: false,
 }
 export const workspaceAnswerFormat = [
