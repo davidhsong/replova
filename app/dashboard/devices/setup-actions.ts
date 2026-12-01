@@ -84,7 +84,7 @@ export async function issueDeviceHandoff(id: string): Promise<Result<{ url: stri
   const url = deviceSetupOrigin() + deviceSetupTransfer + '#handoff=' + token
   const qr = await QRCode.toDataURL(url, { margin: 3, width: 360, errorCorrectionLevel: 'M' })
   const { data, error } = await context.admin.from('tap_device_setups')
-    .update({ handoff_digest: digestDeviceToken(token), handoff_expires: expires })
+    .update({ handoff_digest: digestDeviceToken(token), handoff_expires: expires, phone_digest:null, phone_expires:null })
     .eq('id', id).eq('workspace_id', row.workspace_id).is('verified_at', null).select('id').maybeSingle()
   if (error) throw error
   return data ? { url, qr, expires } : unavailable()

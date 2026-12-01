@@ -1,22 +1,26 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import type { DeviceDraft, DeviceProduct } from '@/lib/deviceSetupModel'
+import { SetupDisclosure } from './DeviceSetupMenus'
 import styles from './DeviceSetup.module.css'
 
 export type Method = 'browser' | 'iphone' | 'android'
+const subscribeNfc = () => () => {}
+const getServerNfc = () => false
+
 type NfcReader = new () => {
   write(message: { records: { recordType: 'url'; data: string }[] }, options: {
     overwrite: false; signal: AbortSignal
   }): Promise<void>
 }
 function nfcReader() {
-  if (!/Android/i.test(navigator.userAgent) || !window.isSecureContext || window.top !== window.self) return
+  if (typeof window === 'undefined' || !/Android/i.test(navigator.userAgent) || !window.isSecureContext || window.top !== window.self) return
   return (window as Window & { NDEFReader?: NfcReader }).NDEFReader
 }
 export function preferredMethod(): Method {
   if (nfcReader()) return 'browser'
-  return /Android/i.test(navigator.userAgent) ? 'android' : 'iphone'
+  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) ? 'android' : 'iphone'
 }
 
 export function NfcIcon({ dot = false }: { dot?: boolean }) {
@@ -45,9 +49,10 @@ export function Footer({ back, label, children }: { back: () => void; label: str
 
 export function WriteDevice({ draft, method, setMethod, copy, close, busy, run, setError, written }: {
   draft: DeviceDraft; method: Method; setMethod: (method: Method) => void; copy: (url: string) => Promise<void>
-  close: () => void; busy: boolean; run: (label: string, operation: () => Promise<void>) => Promise<void>
+  close?: () => void; busy: boolean; run: (label: string, operation: () => Promise<void>) => Promise<void>
   setError: (error: string) => void; written: () => Promise<void>
 }) {
+  const supported = useSyncExternalStore(subscribeNfc,() => Boolean(nfcReader()),getServerNfc)
   const pending = useRef<AbortController | null>(null)
   useEffect(() => () => pending.current?.abort(), [])
 
@@ -85,7 +90,7 @@ export function WriteDevice({ draft, method, setMethod, copy, close, busy, run, 
       detail={(draft.product === 'Tap' ? 'Tap placard' : 'Dot sticker') + ' · ' + draft.location} />
     <div className={styles.modes} aria-label="Writing method">
       {([['browser','This browser'], ['iphone','iPhone · NFC Tools'], ['android','Android · NFC Tools']] as const)
-        .filter(([value]) => value !== 'browser' || nfcReader())
+        .filter(([value]) => value !== 'browser' || supported)
         .map(([value,label]) => <button type="button" key={value} aria-pressed={method === value}
           disabled={busy} onClick={() => { setMethod(value); setError('') }}>{label}</button>)}
     </div>
@@ -108,10 +113,11 @@ export function WriteDevice({ draft, method, setMethod, copy, close, busy, run, 
       </>}
     <div className={styles.url}><input readOnly value={draft.publicUrl} aria-label="Public feedback link" onFocus={e => e.currentTarget.select()} />
       <button type="button" className={styles.text} onClick={() => void copy(draft.publicUrl)}>Copy link</button></div>
-    <details className={styles.help}><summary>Tag won’t write?</summary><p>Check that NFC is on and the tag is blank and writable. Move the tag away from metal and try again, or use a different blank tag.</p></details>
-    <Footer back={close} label="Save and close">
+    <SetupDisclosure label="Tag won’t write?"><p>Check that NFC is on and the tag is blank and writable. Move the tag away from metal and try again, or use a different blank tag.</p></SetupDisclosure>
+    <div className={styles.footer}>
+      {close && <button type="button" className={styles.text} onClick={close}>Save and close</button>}
       <button type="button" className={styles.primary} disabled={busy} onClick={method === 'browser' ? writeNfc
         : () => void run('Saving write step…', written)}>{method === 'browser' ? 'Write to blank tag' : 'I wrote the link'}</button>
-    </Footer>
+    </div>
   </>
 }

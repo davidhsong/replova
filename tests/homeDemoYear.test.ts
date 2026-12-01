@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { demoDataset, demoPlacements, demoProducts, demoChatEvidence } from '../lib/homeDemo'
-import { chatAnswerText, chatFollowUps, partialWorkspaceAnswer } from '../lib/chatAnswer'
+import { businessOnlyReply, chatAnswerText, chatFollowUps, partialBusinessAnswer, partialWorkspaceAnswer, scopedChatResult } from '../lib/chatAnswer'
 
 test('each product covers twelve months with 50 responses and an uneven rise in monthly ratings', () => {
   for (const product of demoProducts) {
@@ -59,4 +59,13 @@ test('workspace chat suggestions are concise, distinct and separate from streame
     'How can we measure the change?', 'What should we try first?', 'Which location should we review?',
   ])
   assert.equal(partialWorkspaceAnswer(JSON.stringify({ answer, followUps })), answer)
+})
+
+test('business-only chat withholds unrelated output before and after streaming', () => {
+  const rejected = { scope:'off_topic' as const, answer:'Unrelated content', followUps:['More trivia?'] }
+  assert.equal(partialBusinessAnswer(JSON.stringify(rejected)), '')
+  assert.equal(partialBusinessAnswer('{"answer":"Unclassified draft'), '')
+  assert.equal(partialBusinessAnswer('{"scope":"bus'), '')
+  assert.equal(partialBusinessAnswer('{"scope":"business","answer":"First finding'), 'First finding')
+  assert.deepEqual(scopedChatResult(rejected,'Give me trivia'),{ answer:businessOnlyReply, followUps:[] })
 })

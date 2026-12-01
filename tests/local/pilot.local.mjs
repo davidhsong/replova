@@ -182,8 +182,9 @@ async function run() {
   const deviceRun=process.argv.includes('--add-device')
   const polish=process.argv.includes('--dashboard-polish')
   const publicAuth=process.argv.includes('--auth-and-preview')
+  const phoneAndAi=process.argv.includes('--phone-and-ai')
   const trips=[]
-  const evidenceRun=publicAuth || polish || deviceRun || profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
+  const evidenceRun=phoneAndAi || publicAuth || polish || deviceRun || profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
   const secondUser={...actor,id:randomUUID(),email:'second@example.invalid'}
   const secondSession={...session,user:secondUser,access_token:jwt('authenticated',secondUser.id)}
   if (evidenceRun) {
@@ -205,14 +206,16 @@ async function run() {
         let body = ''
         for await (const c of req) body += c
         const request = JSON.parse(body)
-        if (usageRun || (profile && request.text.format.name === 'workspace_feedback_answer')) {
+        if (usageRun || ((profile || phoneAndAi) && ['workspace_feedback_answer','demo_feedback_answer'].includes(request.text.format.name))) {
           const feature = request.text.format.name
           modelCalls.push(feature)
+          const offTopic = /planet uranus|unrelated limerick/i.test(JSON.parse(request.input).question ?? '')
+          const scope = offTopic ? 'off_topic' : 'business'
           if(profile)scopedCalls.push(JSON.parse(request.input))
           await delay(250)
           if (request.stream && feature === 'workspace_feedback_answer') {
             const answer = '**What needs attention**\n- Pickup waits drew the most complaints this week.\n  - 27 of 177 responses mentioned the wait (15.3%).\n\n**What to do next**\n- Give a pickup estimate at checkout.\n  - Check next week?s results.'
-            const result = JSON.stringify({ answer, followUps: [
+            const result = JSON.stringify({ scope, answer:offTopic ? 'Unrelated answer should never be visible.' : answer, followUps: [
               'Which comments mention pickup delays?', 'How should I measure improvements to pickup time?',
             ] })
             const response = { id:'resp_dashboard_fixture', object:'response', status:'completed', model:request.model,
@@ -232,7 +235,9 @@ async function run() {
             emit('response.completed',{response})
             return res.end()
           }
-          const result = feature === 'auto_reply' ? { reply: 'Thank you for visiting us.' } : { answer: 'Sample answer.' }
+          const result = feature === 'auto_reply' ? { reply: 'Thank you for visiting us.' }
+            : feature === 'demo_feedback_answer' ? { scope, points:['Sample feedback answer.'] }
+            : { scope, answer:'Sample answer.', followUps:[] }
           res.setHeader('Content-Type', 'application/json')
           res.setHeader('x-request-id', 'req_fixture_' + modelCalls.length)
           return res.end(JSON.stringify({ id: 'resp_fixture', object: 'response', status: 'completed', model: request.model,
@@ -316,7 +321,7 @@ async function run() {
     'postcss.config.mjs',
   ])
     cpSync(f, path.join(site, f), { recursive: true })
-  const devTrace = ((polish || publicAuth) && process.argv.includes('--dev')) || process.env.DASHBOARD_KIT_DEV === '1' && process.argv.includes('--dashboard-kit')
+  const devTrace = ((polish || publicAuth || phoneAndAi) && process.argv.includes('--dev')) || process.env.DASHBOARD_KIT_DEV === '1' && process.argv.includes('--dashboard-kit')
   if (evidenceRun && !devTrace) cpSync(path.join(root,'node_modules'),path.join(site,'node_modules'),{recursive:true})
   else symlinkSync(path.join(root, 'node_modules'), path.join(site, 'node_modules'), 'junction')
   const env = {
@@ -411,7 +416,8 @@ net.Socket.prototype.connect=function(...args){
     } catch {}
     await delay(500)
   }
-  if (publicAuth) await (await import('./authAndPreview.mjs')).checkAuthAndPreview({origin,session})
+  if (phoneAndAi) await (await import('./phoneAndAI.mjs')).checkPhoneAndAI({origin,session,secondSession,client})
+  else if (publicAuth) await (await import('./authAndPreview.mjs')).checkAuthAndPreview({origin,session})
   else if (polish) await (await import('./dashboardPolish.mjs')).checkDashboardPolish({origin,session,secondSession,client})
   else if (deviceRun) await (await import('./addDevice.mjs')).checkAddDevice({origin,session,secondSession,client})
   else if (profile) {

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { stageDeviceTransfer } from '@/app/dashboard/devices/setup-actions'
-import { deviceSetupPath } from '@/lib/deviceSetupModel'
+import { openPhoneSetup } from './phone/actions'
+import { deviceSetupPath, phoneSetupPath } from '@/lib/deviceSetupModel'
 import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
 import styles from '@/components/dashboard/workspace/DeviceSetup.module.css'
 
@@ -21,10 +22,18 @@ export function DeviceTransfer() {
       queueMicrotask(() => setError('This setup link is missing its code. Open the original link again.'))
       return
     }
-    stageDeviceTransfer(kind, token).then(result => {
+    async function open() {
+      if (kind === 'handoff') {
+        const result = await openPhoneSetup(token!)
+        if (result.error) { setError(result.error); return }
+        if (result.phone) { window.location.replace(phoneSetupPath); return }
+      }
+      const result = await stageDeviceTransfer(kind, token!)
+
       if ('error' in result && result.error) setError(result.error)
       else window.location.replace(deviceSetupPath + '?setup=transfer')
-    }, () => setError('Could not open this setup link. Try opening it again.'))
+    }
+    void open().catch(() => setError('Could not open this setup link. Try opening it again.'))
   }, [])
   return <main className={styles.phone}><div className={styles.phoneCard}>
     {error ? <><h1>Couldn’t open device setup</h1><p role="alert">{error}</p><Link className={styles.primary} href={deviceSetupPath}>Live Devices</Link></>

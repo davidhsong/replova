@@ -71,39 +71,18 @@ export async function checkAuthAndPreview({ origin: fixtureOrigin, session }) {
 
     for (const path of ['/','/products/replova-ai']) {
       await guest.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
-      const demo = guest.getByRole('region',{name:'Interactive product demo'})
+      const demo = guest.getByRole('region',{name:'Replova overview preview'})
       await demo.scrollIntoViewIfNeeded()
-      await guest.waitForFunction(() => ['true','done'].includes(document.querySelector('[data-preview]')?.dataset.enter ?? ''))
-      if (await demo.getAttribute('data-enter') === 'true') {
-        const delays = await demo.evaluate(el => ['center','navigation','assistant'].map(part =>
-          parseFloat(getComputedStyle(el.querySelector('[data-part="'+part+'"]')).animationDelay)))
-        assert.ok(delays[0] < delays[1] && delays[1] < delays[2])
-      }
-      const tabs = demo.getByRole('navigation',{name:'Dashboard tabs'})
-      for (const [name, heading] of [['All Feedback','Customer feedback'],['Themes','Recurring themes'],
-          ['Playbooks','Playbook library'],['Live Devices','Device directory'],['Overview','Customer experience']]) {
-        await tabs.getByRole('link',{name,exact:true}).click()
-        await demo.getByRole('heading',{name:heading,exact:true}).waitFor()
-        assert.equal(new URL(guest.url()).pathname,path)
-      }
-      await demo.getByRole('button',{name:/ask replova ai/i}).first().waitFor()
-      if (path === '/products/replova-ai') {
-        await guest.getByRole('heading',{name:'What we’re building'}).waitFor()
-        assert.equal(await guest.locator('.product-steps li').count(),3)
-      } else {
-        await guest.locator('.research-plaque').first().hover()
-        assert.notEqual(await guest.locator('.research-plaque').first().evaluate(el=>getComputedStyle(el).boxShadow),'none')
-      }
+      await demo.getByRole('heading',{name:'From feedback to action'}).waitFor()
+      assert.equal(await demo.getByRole('navigation').count(),0)
+      assert.equal(await demo.getByRole('textbox').count(),0)
     }
     const phone = await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium'})
     const mobile = await phone.newPage()
-    await mobile.goto(origin+'/products/replova-ai',{waitUntil:'networkidle',timeout:60000})
-    const demo = mobile.getByRole('region',{name:'Interactive product demo'})
-    await demo.scrollIntoViewIfNeeded()
-    await demo.getByRole('button',{name:'Open navigation'}).click()
-    await demo.getByRole('navigation',{name:'Workspace navigation'}).getByRole('link',{name:'Live Devices'}).click()
-    await demo.getByRole('heading',{name:'Device directory'}).waitFor()
-    assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth <= innerWidth))
-    console.log('PASS no sign-in form frame for saved sessions and both email-link paths, anonymous entry, device guide, Billing navigation, and animated public demos on desktop and phone')
+    for (const path of ['/','/products/replova-ai']) {
+      await mobile.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
+      assert.equal(await mobile.getByRole('region',{name:'Replova overview preview'}).isVisible(),false)
+    }
+    console.log('PASS no sign-in form frame for saved sessions and both email-link paths, anonymous entry, device guide, Billing navigation, and desktop overview and hidden mobile demo')
   } finally { await browser.close() }
 }

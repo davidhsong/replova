@@ -1,5 +1,8 @@
 export const deviceSetupPath = '/dashboard/devices'
 export const deviceSetupTransfer = '/device-setup'
+export const phoneSetupPath = '/device-setup/phone'
+export const phoneSetupCookie = 'replova-phone-setup'
+export const phoneSetupWindow = 30 * 60
 export const deviceSetupTestCookie = 'replova-device-test'
 export const deviceSetupWindow = 10 * 60
 export type DeviceProduct = 'Tap' | 'Dot'

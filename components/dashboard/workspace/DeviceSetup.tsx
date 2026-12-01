@@ -11,6 +11,7 @@ import {
 import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
 import { deviceLabel, type DeviceDraft, type DeviceProduct } from '@/lib/deviceSetupModel'
 import { Footer, NfcIcon, SetupOption, DeviceSummary, WriteDevice, preferredMethod, type Method } from './DeviceSetupParts'
+import { DeviceLocationPicker, SetupDisclosure } from './DeviceSetupMenus'
 import styles from './DeviceSetup.module.css'
 
 type Step = 'entry' | 'placement' | 'handoff' | 'write' | 'test' | 'waiting' | 'ready'
@@ -288,7 +289,7 @@ export function DeviceSetup({ launch }: { launch?: string }) {
               <button className={styles.primary} disabled={Boolean(busy)}>Find device</button>
             </div>
           </form>
-          <details className={styles.help}><summary>See all setup steps</summary>
+          <SetupDisclosure label="See all setup steps">
             <ol className={styles.instructions}>
               <li><strong>Identify the device.</strong> Use the private card for a boxed device. Choose <strong>Set up a blank NFC tag</strong> only for an unused, writable sticker or placard.</li>
               <li><strong>Choose the location and placement.</strong> Pick the branch, then name the exact spot customers will use, such as Front desk.</li>
@@ -296,7 +297,7 @@ export function DeviceSetup({ launch }: { launch?: string }) {
               <li><strong>Write the link on blank tags.</strong> Use the phone instructions. Boxed devices already contain a feedback link and skip this step.</li>
               <li><strong>Test and confirm.</strong> Put the device where customers will use it, start a tap test on your phone, and confirm the location and placement. After confirmation, the device appears in Live Devices.</li>
             </ol>
-          </details>
+          </SetupDisclosure>
           <div className={styles.separated}><SetupOption title="Set up a blank NFC tag" detail="Use your phone to write its feedback link."
             disabled={Boolean(busy)} onClick={beginBlank} /></div>
           {drafts.length > 0 && <div className={styles.separated}><h3>Continue a saved setup</h3>
@@ -324,17 +325,15 @@ export function DeviceSetup({ launch }: { launch?: string }) {
                 <input type="radio" name="product" value={value} checked={product === value} onChange={() => setProduct(value)} />{deviceLabel(value)}
               </label>)}</fieldset>}
             <div className={styles.row}>
-              <div><label htmlFor="setup-location" className={styles.field}>Location</label><select id="setup-location" name="location" required defaultValue={locations.length === 1 ? locations[0].id : ''}>
-                <option value="" disabled>Choose a location</option>
-                {locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
-              </select></div>
+              <DeviceLocationPicker locations={locations} />
               <div><label htmlFor="setup-placement" className={styles.field}>Placement name</label><input id="setup-placement" name="placement" required maxLength={100} placeholder="e.g. Pickup counter" /></div>
             </div>
             <Footer back={() => go('entry')} label="Back"><button className={styles.primary} disabled={Boolean(busy)}>Continue</button></Footer>
           </form>}
         </>}
         {step === 'handoff' && draft && <>
-          <p className={styles.sub}>On your phone, open the camera and scan this QR code, or copy and send yourself the private setup link. Sign in to the same Replova workspace if asked. This window updates when your phone confirms the device.</p>
+          <p className={styles.sub}>{draft.packaged ? 'Scan this QR code with your phone camera. Sign in to the same Replova workspace if asked.'
+            : 'Scan the private QR code with your phone camera to open setup directly. Anyone with this link can finish setup for this tag, so keep it on your own devices.'} This window updates when your phone confirms the device.</p>
           {summary}
           {handoff && <div className={styles.handoff}>
             {/* Generated on the server from the private, short-lived handoff URL. */}
@@ -362,11 +361,11 @@ export function DeviceSetup({ launch }: { launch?: string }) {
               <li>Hold the top of an iPhone or the back NFC area of an Android phone against the tap mark. Open the notification in the same browser you used to start the test.</li>
               <li>Check the business, location, and placement on the page. If they match, select <strong>Confirm this device</strong>, then <strong>View device</strong>.</li>
             </ol></div>
-          <details className={styles.help}><summary>Nothing opens?</summary><ul>
+          <SetupDisclosure label="Nothing opens?"><ul>
             <li>Lift the phone away and tap again. On iPhone, close the camera or NFC writing app first. On Android, check that NFC is enabled.</li>
             <li>Try the tag away from metal, then test again in its final position.</li>
             <li>If a different placement opens, return to the intended tag. Each placement has its own link.</li>
-          </ul></details>
+          </ul></SetupDisclosure>
           <Footer back={close} label="Save and close"><button type="button" className={styles.primary} disabled={Boolean(busy)} onClick={startTest}>Start tap test</button></Footer>
         </>}
         {step === 'waiting' && <>

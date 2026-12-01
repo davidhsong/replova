@@ -217,16 +217,8 @@ try {
   await unit.waitFor({ state: 'detached' })
   assert.equal((await ctx.request.get(stable)).status(), 404)
   await page.goto(origin)
-  const preview = page
-    .locator('[data-preview]')
-    .filter({ has: page.getByRole('navigation', { name: 'Dashboard tabs' }) })
-    .first()
-  await preview
-    .getByRole('navigation', { name: 'Dashboard tabs' })
-    .getByRole('link', { name: 'Live Devices', exact: true })
-    .click()
-  await preview.getByRole('heading', { name: 'Device directory' }).waitFor()
-  await preview.getByText('Pickup counter', { exact: true }).waitFor()
+  const preview = page.getByRole('region', { name: 'Replova overview preview' })
+  await preview.getByRole('heading', { name: 'From feedback to action' }).waitFor()
   console.log(
     'Verified real public submission, duplicate and receipt, test exclusion, exact 24 IDs, 59-response fixture, 320/390/1440px, keyboard and accessibility tree, device setup/move/rename/revoke, owner isolation, and homepage demo.',
   )

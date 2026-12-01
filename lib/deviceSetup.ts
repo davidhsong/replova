@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { dashboardOwnership } from '@/lib/dashboardOwnership'
 import { createClient } from '@/utils/supabase/server'
 import { deviceSetupOrigin, digestDeviceToken, isDeviceSecret } from './deviceSetupSecrets'
-import { deviceSetupTestCookie, type DeviceDraft } from './deviceSetupModel'
+import { deviceSetupTestCookie, phoneSetupCookie, type DeviceDraft } from './deviceSetupModel'
 import { getSupabaseAdmin } from './supabase'
 
 export async function deviceSetupContext() {
@@ -33,9 +33,13 @@ export const setupLocation = (context: SetupContext, id: string) => context.loca
 export function deviceDraft(context: SetupContext, row: SetupRow): DeviceDraft | null {
   const location = setupLocation(context, row.location_id)
   if (!location || location.workspace_id !== row.workspace_id) return null
+  return describeDevice(row, location.name)
+}
+
+export function describeDevice(row: SetupRow, location: string): DeviceDraft {
   return {
     id: row.id, product: row.product, packaged: Boolean(row.claim_digest),
-    locationId: location.id, location: location.name, placement: row.placement,
+    locationId: row.location_id, location, placement: row.placement,
     written: Boolean(row.written_at), verified: Boolean(row.verified_at),
     publicUrl: deviceSetupOrigin() + '/t/' + row.id,
   }
@@ -65,6 +69,14 @@ export async function observeDeviceTap(placard: string) {
   const jar = await cookies()
   const token = jar.get(deviceSetupTestCookie)?.value
   if (!token || !isDeviceSecret(token)) return null
+  const phone = jar.get(phoneSetupCookie)?.value
+  if (phone && isDeviceSecret(phone)) {
+    const { data, error } = await getSupabaseAdmin().rpc('tap_device_phone_test', {
+      p_phone:digestDeviceToken(phone),p_test:digestDeviceToken(token),p_tapped:placard,p_confirm:false,
+    })
+    if (error) throw error
+    if (data) return data as 'matched' | 'wrong' | 'expired'
+  }
   const { data: { user } } = await createClient(jar).auth.getUser()
   if (!user?.email_confirmed_at) return null
   const { data, error } = await getSupabaseAdmin().rpc('tap_device_observe', {

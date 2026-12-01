@@ -2,7 +2,7 @@ import { HeadingText } from '@/components/HeadingText'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createPageMetadata } from '@/lib/seo'
-import InteractiveDashboardPreview from '@/components/marketing/InteractiveDashboardPreview'
+import { LiveDashboardDemo } from '@/components/marketing/LiveDashboardDemo'
 
 export const metadata: Metadata = {
   ...createPageMetadata({
@@ -18,8 +18,8 @@ export default function DashboardPreviewPage() {
     <main id="main-content" className="dash-preview-page">
       <div className="dash-preview-banner">
         <span>
-          <strong>Interactive sample dashboard.</strong>{' '}
-          Every view uses synthetic data and cannot post, publish, or contact customers.
+          <strong>Replova overview.</strong>{' '}
+          A read-only illustration of how businesses collect feedback and track fixes.
         </span>
         <Link href="/signin">Go to secure sign in</Link>
       </div>
@@ -35,11 +35,10 @@ export default function DashboardPreviewPage() {
             <meter min="0" max="12" value="2" />
           </summary>
           <p>Sample comment: “I found the key box, but I couldn’t tell where to leave my car.”</p>
-          <a href="?view=tasks#preview-dashboard-content">Open the parking Playbook action</a>
           <p>Next action: mark the overnight parking spaces and update the drop-off instructions.</p>
         </details>
       </section>
-      <InteractiveDashboardPreview variant="page" />
+      <LiveDashboardDemo />
     </main>
   )
 }
