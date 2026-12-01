@@ -5,7 +5,7 @@
   box-shadow:0 16px 42px #1325361c; color:#193248; text-align:left; container-type:inline-size;
 }
 .canvas {
-  box-sizing:border-box; width:1080px; height:528px; transform-origin:top left;
+  position:absolute; inset:0 auto auto 0; box-sizing:border-box; width:1080px; height:528px; transform-origin:top left;
   transform:scale(var(--demo-scale,1)); display:grid; grid-template-columns:184px minmax(0,1fr) 238px; grid-template-rows:minmax(0,1fr);
   gap:8px; padding:13px; border:1px solid #d9e0e5; background:#eef0f2;
   font:400 13px/1.4 var(--dashboard-font,system-ui),sans-serif;

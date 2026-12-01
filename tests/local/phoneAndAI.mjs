@@ -181,7 +181,11 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
       const phoneDemo=mobile.getByRole('region',{name:'Replova overview preview'})
       await phoneDemo.scrollIntoViewIfNeeded()
       assert.equal(await phoneDemo.isVisible(),true)
-      assert.ok(await phoneDemo.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1))
+      assert.ok(await phoneDemo.evaluate(el=>{
+        const frame=el.getBoundingClientRect()
+        const canvas=el.firstElementChild.getBoundingClientRect()
+        return frame.right<=innerWidth+1 && Math.abs(canvas.height-frame.height)<2
+      }))
       assert.ok(await phoneDemo.getByRole('textbox',{name:'Ask a sample question'}).isVisible())
     }
     console.log('PASS scoped QR setup, animated menus and exclusive navigation, graph hover and tap, Playbook step save, Settings, business-only AI streaming, and scaled Overview demos')

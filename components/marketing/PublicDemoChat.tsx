@@ -23,7 +23,7 @@ export function PublicDemoChat() {
       form.reset()
       setSubmitted(count => count + 1)
     }}>
-      <input name="question" required maxLength={500} aria-label="Ask a sample question" placeholder="Ask about your feedback" />
+      <input name="question" required maxLength={500} aria-label="Ask a sample question" placeholder="Ask a question" />
       <button type="submit">Send</button>
     </form>
   </div>
