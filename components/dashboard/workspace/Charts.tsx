@@ -1,0 +1,76 @@
+import Link from 'next/link'
+import type { Day } from '@/lib/workspaceFeedback'
+import styles from './WorkspaceViews.module.css'
+
+const ratingColors = ['#294b6c','#a9b8c5','#b98260']
+const lineColors = ['#23496e','#468277','#526fb3','#835988','#8f9ba6']
+type Column = { label: string; values: number[] }
+type Series = { name: string; values: number[] }
+
+export function Chart({ columns, series, mode = 'ratings', label, large = false, destinations, selected }: {
+  columns: Column[]; series?: Series[]; mode?: 'ratings' | 'themes' | 'devices'; label: string; large?: boolean; destinations?: string[]; selected?: number;
+}) {
+  const w = 368, h = large ? 196 : 135, bottom = h - (mode === 'themes' ? 34 : 20), top = 15, left = 24, right = w - 10
+  const palette = mode === 'themes' ? ['#527e73','#ad7758'] : ratingColors
+  const totals = columns.map(column => column.values.reduce((a, b) => a + b, 0))
+  const max = Math.max(1, ...totals, ...(series ?? []).flatMap(s => s.values))
+  const step = max <= 4 ? 1 : Math.ceil(max / 4 / 5) * 5
+  const peak = step * 4
+  const y = (n: number) => bottom - n / peak * (bottom - top)
+  const slot = (right - left) / Math.max(columns.length, 1)
+  const x = (i: number) => left + slot * (i + .5)
+  const barWidth = Math.min(mode === 'themes' ? 32 : 23, slot * .62)
+  return <figure className={styles.chart} aria-label={label}>
+    {mode === 'ratings' && <figcaption>Daily responses</figcaption>}
+    {mode === 'themes' && <Legend mode="themes" labels={['Praise','Concerns']} />}
+    <svg viewBox={`0 0 ${w} ${h}`} role={destinations ? 'group' : 'img'} aria-label={label}>
+      {Array.from({ length: 5 }, (_, i) => <g key={i}>
+        <line x1={left} x2={right} y1={y(i * step)} y2={y(i * step)} stroke="#dce4e9" strokeDasharray={i ? '2 3' : undefined} />
+        <text x={left - 5} y={y(i * step) + 3} textAnchor="end">{i * step}</text>
+      </g>)}
+      {columns.map(({ label, values }, i) => {
+        let stack = 0
+        const words = label.split(' ')
+        const wrapped = mode === 'themes' && label.length > 11 && words.length > 1
+        const labelY = mode === 'themes' ? h - 20 : h - 5
+        const shape = <g key={i}>
+          <title>{label + ': ' + totals[i] + (series?.map(s => ', ' + s.name + ': ' + (s.values[i] || 0)).join('') ?? '')}</title>
+          {!series && values.map((value, j) => {
+            stack += value
+            return <rect key={j} x={x(i) - barWidth / 2} y={y(stack)} width={barWidth} height={y(0) - y(value)} fill={palette[j]} />
+          })}
+          {!series && totals[i] > 0 && columns.length < 15 && <text x={x(i)} y={y(totals[i]) - 4} textAnchor="middle">{totals[i]}</text>}
+          {(columns.length < 17 || i % Math.ceil(columns.length / 10) === 0) &&
+            <text x={x(i)} y={labelY} textAnchor="middle" fontWeight={i === selected ? 700 : undefined}>
+              {wrapped ? <><tspan x={x(i)}>{words[0]}</tspan><tspan x={x(i)} dy="11">{words.slice(1).join(' ')}</tspan></> : label}
+            </text>}
+          {i === selected && <line x1={x(i)-14} x2={x(i)+14} y1={h-4} y2={h-4} stroke="#244762" />}
+          {destinations?.[i] && <rect x={x(i)-slot/2} width={slot} y="0" height={h} fill="transparent" />}
+        </g>
+        return destinations?.[i] ? <Link key={i} href={destinations[i]} aria-label={'Show ' + label}>{shape}</Link> : shape
+      })}
+      {series?.map((s, i) => <g key={s.name}>
+        <polyline points={s.values.map((n, j) => `${x(j)},${y(n)}`).join(' ')} fill="none" stroke={lineColors[i]} strokeWidth="1.4" strokeDasharray={i === 4 ? '4 3' : undefined} />
+        {columns.length < 17 && i !== 4 && s.values.map((n, j) => <circle key={j} cx={x(j)} cy={y(n)} r="2" fill="white" stroke={lineColors[i]} />)}
+      </g>)}
+    </svg>
+  </figure>
+}
+
+export function Legend({ labels, mode }: { labels: string[]; mode?: 'themes' | 'devices' }) {
+  return <div className={styles.legend + (mode === 'devices' ? ' ' + styles.deviceLegend : '')}>{labels.map((label, i) => <span key={label}>
+    <i style={{ background: (mode === 'devices' ? lineColors : mode === 'themes' ? ['#527e73','#ad7758'] : ratingColors)[i] }} />{label}
+  </span>)}</div>
+}
+
+export function dayColumns(start: string, days: number, rows: Day[]) {
+  const map = new Map(rows.map(row => [row.day, row]))
+  const format = new Intl.DateTimeFormat('en-US', days <= 7
+    ? { weekday: 'short', timeZone: 'UTC' } : { month: 'numeric', day: 'numeric', timeZone: 'UTC' })
+  return Array.from({ length: days }, (_, i) => {
+    const date = new Date(Date.parse(start) + i * 86400000)
+    const day = date.toISOString().slice(0, 10)
+    const row = map.get(day)
+    return { day, label: format.format(date), values: [row?.high ?? 0, row?.mid ?? 0, row?.low ?? 0] }
+  })
+}

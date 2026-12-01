@@ -1,0 +1,80 @@
+import Link from 'next/link'
+import { dashboardUrl, dateLabel, feedbackPage, workspaceScope, workspaceSummary, workspaceDevices, pageSize } from '@/lib/workspaceFeedback'
+import type { Query } from '@/lib/pilot/feedback'
+import { Empty, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
+import { markFeedbackReviewed } from '@/app/dashboard/workspace-actions'
+import { FormButton } from './FormButton'
+
+const path = '/dashboard/feedback'
+
+export async function WorkspaceFeedback({ query }: { query: Query }) {
+  const scope = await workspaceScope(query)
+  const page = Math.max(0, Math.min(100000, Number.parseInt(query.page ?? '') || 0))
+  const [result, summary, devices] = await Promise.all([feedbackPage(scope, page * pageSize), workspaceSummary(scope), workspaceDevices(scope)])
+  const { total, written, rows } = result
+  return <div className={styles.view} data-view="feedback">
+    <h1 className={styles.srOnly}>All Feedback</h1>
+    <ViewFilters path={path} scope={scope}>
+      {query.entry && <input type="hidden" name="entry" value={query.entry} />}
+      <ScopeBar scope={scope}>
+        <Select name="source" label="Device" value={query.source} options={[
+          ['', 'All devices'], ...(devices ?? []).map(d => [d.id, (d.device_name || d.placement || 'Feedback device') + (d.revoked_at ? ' (revoked)' : '')] as [string, string]),
+        ]} />
+        <Select name="rating" label="Rating" value={query.rating} options={[
+          ['', 'All ratings'], ...[5, 4, 3, 2, 1].map(n => [String(n), n + ' stars'] as [string, string]),
+        ]} />
+        <Select name="theme" label="Theme" value={query.theme} options={[
+          ['', 'All themes'], ...summary.topics.map(t => [t.key, t.name] as [string, string]),
+        ]} />
+        {(query.theme || query.polarity) && <Select name="polarity" label="Mention type" value={query.polarity}
+          options={[[ '', 'All mentions'], ['concern','Concerns'], ['praise','Praise']]} />}
+      </ScopeBar>
+      <div className={styles.inlineFilters}>
+        <div><h2>Customer feedback</h2><p>{total} responses · {written} with written comments</p></div>
+        <label className={styles.checkbox}><input name="written" type="checkbox" value="1" defaultChecked={query.written === '1'} /> Written only</label>
+        <a href={dashboardUrl('/api/dashboard/feedback/export', query, { page: undefined })} className={styles.button}>↓ Export CSV</a>
+        <div className={styles.search}><input name="search" type="search" aria-label="Search comments or placements" placeholder="Search comments or placements" defaultValue={query.search} />
+          <button type="submit" aria-label="Search feedback">⌕</button></div>
+        <div className={styles.segments} aria-label="Review status">
+          {[['', 'All responses'], ['pending','To review'], ['reviewed','Reviewed']].map(([value, label]) => <Link
+            key={label} aria-current={(query.review ?? '') === value ? 'true' : undefined}
+            href={dashboardUrl(path, query, { review: value, page: undefined })}>{label}</Link>)}
+          {query.review && <input type="hidden" name="review" value={query.review} />}
+        </div>
+        <Select name="sort" label="Sort feedback" value={query.sort} options={[
+          ['newest','Newest first'], ['oldest','Oldest first'], ['highest','Highest rating'], ['lowest','Lowest rating'],
+        ]} />
+      </div>
+    </ViewFilters>
+    <section className={styles.feedbackList} aria-label="Customer responses">
+      {!!query.entry && <Link className={styles.textLink} href={dashboardUrl(path, query, { entry: undefined })}>← All matching feedback</Link>}
+      <div className={styles.feedbackHead} aria-hidden="true"><span>Rating</span><span>Customer feedback</span><span>Source</span><span>Received</span></div>
+      {rows.map(row => <details className={styles.response} key={row.id} open={query.entry === row.id}>
+        <summary>
+          <strong className={styles.rating}>★ {row.rating} / 5</strong>
+          <span className={styles.comment}><span>{row.comment || 'Rating only'}</span>
+            <span className={styles.tags}>{row.themes.map((t, i) => <small key={i}>{t.name}</small>)}</span></span>
+          <span><strong>{row.placement || 'Unknown past placement'}</strong><small>{[row.device_name, row.location].filter(Boolean).join(' · ')}</small></span>
+          <span><strong>{dateLabel(row.created_at, row.zone)}</strong><small>{new Intl.DateTimeFormat('en-US', { timeStyle:'short',timeZone:row.zone }).format(new Date(row.created_at))}</small></span>
+          <span className={styles.more} aria-hidden="true">›</span>
+        </summary>
+        <div className={styles.responseDetail}>
+          <p>{row.comment || 'No written comment.'}</p>
+          <p>Analysis {row.analysis_status} · {row.reviewed_at ? 'Reviewed' : 'To review'}</p>
+          <form action={markFeedbackReviewed.bind(null, row.id, query)}>
+            <input type="hidden" name="reviewed" value={row.reviewed_at ? '' : '1'} />
+            <FormButton>{row.reviewed_at ? 'Mark to review' : 'Mark reviewed'}</FormButton>
+          </form>
+          <Link href={dashboardUrl(path, { location: row.location_id, range: 'all', entry: row.id, legacy:'1' })}>Correct themes or open feedback analysis</Link>
+        </div>
+      </details>)}
+      {!rows.length && <Empty>{total ? 'No responses on this page.' : 'No customer responses match these filters.'}</Empty>}
+      <footer className={styles.pager}>
+        <span>{rows.length ? `${page * pageSize + 1}–${page * pageSize + rows.length} of ${total} responses` : `${total} responses`}</span>
+        <div>{page > 0 && <Link className={styles.button} aria-label="Previous page" href={dashboardUrl(path, query, { page: String(page - 1) })}>‹</Link>}
+          {(page + 1) * pageSize < total && <Link className={styles.button} aria-label="Next page" href={dashboardUrl(path, query, { page: String(page + 1) })}>›</Link>}</div>
+      </footer>
+    </section>
+    <div className={styles.legacyLinks}><Link href="/dashboard/feedback?legacy=1">Analysis, placement reports and test visits</Link></div>
+  </div>
+}

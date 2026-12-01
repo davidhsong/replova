@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GoogleAnalytics } from "@next/third-parties/google";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -80,7 +80,7 @@ export default function RootLayout({
         {children}
       </body>
       {process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_GA_ID && (
-        <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
+        <SiteAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
       )}
     </html>
   );

@@ -16,6 +16,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid authentication callback origin.' }, { status: 400 })
   }
 
+  if (type === 'signup' && tokenHash) {
+    const entry = new URL('/auth/confirm', redirects.success)
+    entry.hash = new URLSearchParams({ type: 'signup', token_hash: tokenHash }).toString()
+    return NextResponse.redirect(entry, { headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
+  }
+
   if (type === 'recovery' || redirects.success.pathname === '/update-password') {
     redirects.error.searchParams.set('purpose', 'recover')
   } else if (type === 'signup') {

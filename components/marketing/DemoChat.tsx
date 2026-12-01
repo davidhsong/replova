@@ -4,19 +4,23 @@ import { useEffect, useRef, useState } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import type { DemoProduct } from '@/lib/homeDemo'
 import styles from './DemoChat.module.css'
+import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
+import { ChatAnswer } from './ChatAnswer'
 
 const questions = ['Which themes repeat?', 'What’s working well?', 'What should I improve first?']
-type Turn = { id: string; question: string; answer?: string; error?: string }
+type Turn = { id: string; question: string; answer?: string; streaming?: boolean; error?: string }
 const emptyThreads: Record<DemoProduct, Turn[]> = { Dot: [], Tap: [], AI: [] }
 
-export function DemoChat({ product, workspace, onClose }: { product: DemoProduct; workspace?: {id:string; location:string | null}; onClose?: ()=>void }) {
+export type ChatWorkspace = { id: string; location: string | null; filters?: { location?: string; range?: string; start?: string; end?: string } }
+
+export function DemoChat({ product, workspace, onClose }: { product: DemoProduct; workspace?: ChatWorkspace; onClose?: ()=>void }) {
   const [threads, setThreads] = useState(emptyThreads)
   const [drafts, setDrafts] = useState({ Dot: '', Tap: '', AI: '' })
   const requests = useRef(new Map<DemoProduct, AbortController>())
   const log = useRef<HTMLDivElement>(null)
   const turns = threads[product]
   const last = turns.at(-1)
-  const pending = Boolean(last && !last.answer && !last.error)
+  const pending = Boolean(last && (!last.answer || last.streaming) && !last.error)
 
   useEffect(() => {
     const controllers = requests.current
@@ -34,19 +38,48 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
     const id = (retry && last?.id) || crypto.randomUUID()
     const previous = retry ? turns.slice(0, -1) : turns
     function update(turn: Turn) {
+      if (requests.current.get(product) !== controller) return
       setThreads(current => ({ ...current, [product]: [...previous, turn] }))
     }
     update({ id, question })
     if (!retry) setDrafts(current => ({ ...current, [product]: '' }))
     try {
       const response = await fetch(workspace ? '/api/dashboard/chat' : '/api/demo/chat', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: workspace ? 'application/x-ndjson' : 'application/json' }, signal: controller.signal,
         body: JSON.stringify({ turnId: id, product, workspace, question, history: previous.filter(turn => turn.answer).slice(-4)
           .map(turn => workspace ? turn.id : { question: turn.question, answer: turn.answer!.slice(0, 1600) }) }),
       })
-      const result = await response.json()
-      if (!response.ok || !result.answer) throw new Error(result.error || 'Chat is temporarily unavailable.')
-      update({ id, question, answer: result.answer })
+      if (response.ok && response.body && response.headers.get('content-type')?.startsWith('application/x-ndjson')) {
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+        let buffer = '', completed = false
+        try {
+          for (;;) {
+            const { value, done } = await reader.read()
+            if (done) break
+            buffer += value
+            const lines = buffer.split('\n')
+            buffer = lines.pop()!
+            for (const line of lines) {
+              if (!line) continue
+              const frame = JSON.parse(line)
+              if (frame.error) throw new Error(frame.error)
+              if (frame.done && frame.answer) {
+                completed = true
+                update({ id, question, answer: frame.answer })
+              } else if (!completed && typeof frame.text === 'string' &&
+                frame.text.split('\n').some((line: string) => /[\p{L}\p{N}]/u.test(line) &&
+                  !/^\s*\*\*[^*]*(?:\*)?$/.test(line))) {
+                update({ id, question, answer: frame.text, streaming: true })
+              }
+            }
+          }
+          if (!completed) throw new Error('The answer was interrupted. Retry this turn.')
+        } finally { await reader.cancel().catch(() => {}) }
+      } else {
+        const result = await response.json()
+        if (!response.ok || !result.answer) throw new Error(result.error || 'Chat is temporarily unavailable.')
+        update({ id, question, answer: result.answer })
+      }
     } catch (error) {
       const message = controller.signal.aborted ? 'Answer stopped.' : error instanceof Error ? error.message : 'Unable to reach Replova.'
       update({ id, question, error: message })
@@ -55,8 +88,18 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
     }
   }
 
+  function newChat() {
+    const active = requests.current.get(product)
+    requests.current.delete(product)
+    active?.abort()
+    setThreads(current => ({ ...current, [product]: [] }))
+    setDrafts(current => ({ ...current, [product]: '' }))
+  }
+
   return <aside className={styles.chat} aria-label={workspace ? 'Ask Replova' : `Replova ${product} demo chat`}>
-    <header className={styles.header}><span>{turns.length ? 'Conversation' : 'New chat'}</span>
+    <header className={styles.header}>
+      {workspace ? <button type="button" className={styles.newChat} onClick={newChat}>New chat</button>
+        : <span>{turns.length ? 'Conversation' : 'New chat'}</span>}
       <button type="button" onClick={onClose} aria-label="Close Ask Replova">×</button>
     </header>
     <div ref={log} className={styles.thread} role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text">
@@ -69,12 +112,9 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
       </div>}
       {turns.map(turn => <div className={styles.turn} key={turn.id}>
         <p className={styles.question}>{turn.question}</p>
-        {turn.answer ? <ul className={styles.answer}>{turn.answer.split(/\r?\n/).filter(point=>point.trim()).map((point,index)=>
-          <li key={index}>{point}</li>)}</ul> : turn.error
+        {turn.answer ? <ChatAnswer answer={turn.answer} streaming={turn.streaming} legacy={!workspace} /> : turn.error
           ? <div className={styles.error}>{turn.error} {turn === last && <button type="button" onClick={() => send(turn.question, true)}>Retry</button>}</div>
-          : <div className={styles.pending}><span className={styles.dots} aria-hidden="true">
-            {Array.from({length:9}, (_, i) => <i key={i} style={{animationDelay: 90 * (i % 3 + Math.abs(Math.floor(i / 3) - 1)) + 'ms'}} />)}
-          </span>Thinking...</div>}
+          : <ReplovaLoading delay={200} />}
       </div>)}
     </div>
     <form className={styles.composer} onSubmit={event => { event.preventDefault(); void send(drafts[product]) }}>

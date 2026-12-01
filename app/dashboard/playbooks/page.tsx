@@ -1,3 +1,5 @@
+import { WorkspacePlaybooks } from '@/components/dashboard/workspace/WorkspacePlaybooks'
+import type { Query } from '@/lib/pilot/feedback'
 import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { checked, pilotContext } from '@/lib/pilot/access'
@@ -7,8 +9,10 @@ import { Setup } from '../PilotSetup'
 export default async function Playbooks({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string }>
+  searchParams: Promise<Query>
 }) {
+  const q = await searchParams
+  if (!q.legacy) return <WorkspacePlaybooks query={q} />
   const { admin, workspace, location: l } = await pilotContext()
   if (!l) return <Setup name={workspace.name} />
   const books = checked(
@@ -19,7 +23,6 @@ export default async function Playbooks({
       .order('created_at', { ascending: false })
       .returns<Book[]>(),
   )
-  const q = await searchParams
   return (
     <main className="pilot" id="main-content">
       <header>

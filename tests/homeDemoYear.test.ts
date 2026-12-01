@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { demoDataset, demoPlacements, demoProducts, demoChatEvidence } from '../lib/homeDemo'
-import { chatAnswerText } from '../lib/chatAnswer'
+import { chatAnswerText, partialWorkspaceAnswer } from '../lib/chatAnswer'
 
 test('each product covers twelve months with 50 responses and an uneven rise in monthly ratings', () => {
   for (const product of demoProducts) {
@@ -38,4 +38,14 @@ test('chat points retain their boundaries and existing receipts still supply con
     'First finding.\nAnother finding.',
   )
   assert.equal(chatAnswerText({ answer: 'Previously saved answer.' }), 'Previously saved answer.')
+})
+
+test('chat text streams through split JSON escapes and Markdown delimiters', () => {
+  const text = '**What needs attention**\n- Pickup waits drew the most complaints.\n  - 27 of 177 responses.'
+  const wire = JSON.stringify({ answer: text })
+  const escape = wire.indexOf('\\n')
+  assert.equal(partialWorkspaceAnswer(wire.slice(0, escape + 1)), '**What needs attention**')
+  assert.equal(partialWorkspaceAnswer(wire.slice(0, escape + 2)), '**What needs attention**\n')
+  assert.equal(partialWorkspaceAnswer(wire), text)
+  assert.equal(partialWorkspaceAnswer('{"answer":"x\\uD83D'), 'x')
 })

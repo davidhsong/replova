@@ -1,8 +1,10 @@
-import { dashboardOwnership } from '@/lib/dashboardOwnership'
+import { Suspense } from 'react'
+import { LoadingRegion } from '@/components/brand/ReplovaLoading'
+import { dashboardIdentity, dashboardOwnership } from '@/lib/dashboardOwnership'
 import { HeadingText } from '@/components/HeadingText'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
+import { redirect, unstable_rethrow } from 'next/navigation'
 import { getPlanLimits } from '@/lib/planLimits'
 import type { Plan } from '@/lib/planLimits'
 import { isCareerAdminEmail } from '@/lib/careersAdmin'
@@ -16,10 +18,27 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 }
 
-export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [{user,account,restaurants,selectedLocation,workspace}, requestHeaders] = await Promise.all([dashboardOwnership(), headers()])
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<main id="main-content"><LoadingRegion viewport /></main>}>
+    <ProtectedDashboard>{children}</ProtectedDashboard>
+  </Suspense>
+}
+
+async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
+  const loaded = await Promise.all([
+    dashboardOwnership(), headers(), dashboardIdentity().then(({ user }) => isCareerAdminEmail(user.email)),
+  ]).catch(error => {
+    unstable_rethrow(error)
+    return null
+  })
+  if (!loaded) return <main id="main-content" className="pilot">
+    <h1>Dashboard unavailable</h1>
+    <p>We could not load your workspace. Try again in a moment.</p>
+    <form method="get"><button type="submit">Retry</button></form>
+  </main>
+
+  const [{user,account,restaurants,selectedLocation,workspace}, requestHeaders, isCareersAdmin] = loaded
   const pathname = requestHeaders.get('x-replova-pathname') ?? '/dashboard'
-  const isCareersAdmin = await isCareerAdminEmail(user.email)
 
   const plan: Plan = account.plan
   const limits = getPlanLimits(plan)
@@ -30,6 +49,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       '/dashboard',
       '/dashboard/feedback-demo',
       '/dashboard/feedback',
+      '/dashboard/themes',
+      '/dashboard/devices',
       '/dashboard/tap',
       '/dashboard/dot',
       '/dashboard/reviews',
@@ -60,7 +81,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <>
         <DashboardAppShell
           workspaceName={workspace.name} workspaceId={workspace.id} userId={user.id} locationId={selectedLocation && selectedLocation.workspace_id === workspace.id ? selectedLocation.id : null}
-          plan={plan}
+          locationNames={Object.fromEntries(restaurants.filter(r => r.workspace_id === workspace.id).map(r => [r.id, r.name]))} plan={plan}
           sidebar={(
             <DashboardSidebar
               restaurantName={workspace.name}
@@ -170,7 +191,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <>
       <DashboardAppShell
         workspaceName={workspace.name} workspaceId={workspace.id} userId={user.id} locationId={selectedLocation && selectedLocation.workspace_id === workspace.id ? selectedLocation.id : null}
-        plan={plan}
+        locationNames={Object.fromEntries(restaurants.filter(r => r.workspace_id === workspace.id).map(r => [r.id, r.name]))} plan={plan}
         sidebar={(
           <DashboardSidebar
             restaurantName={activeRestaurant.name}

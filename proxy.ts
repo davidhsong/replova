@@ -3,18 +3,19 @@ import { createClient } from '@/utils/supabase/middleware'
 
 export async function proxy(request: NextRequest) {
   request.headers.set('x-replova-pathname', request.nextUrl.pathname)
-  const { supabase, supabaseResponse } = createClient(request)
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user && request.nextUrl.pathname.startsWith('/dashboard')) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/signin'
-    url.search = ''
-    url.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`)
-    return NextResponse.redirect(url)
+  request.headers.set('x-replova-return', request.nextUrl.pathname + request.nextUrl.search)
+  const client = createClient(request)
+  // Refresh expiring cookies where writes are possible. The Dashboard server
+  // render verifies the user before loading any workspace data.
+  const { data: { session }, error } = await client.supabase.auth.getSession()
+  if (!session && (!error || error.name === 'AuthSessionMissingError')) {
+    const target = new URL('/signin', request.url)
+    target.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search)
+    const response = NextResponse.redirect(target)
+    for (const cookie of client.supabaseResponse.cookies.getAll()) response.cookies.set(cookie)
+    return response
   }
-
-  return supabaseResponse
+  return client.supabaseResponse
 }
 
 export const config = {

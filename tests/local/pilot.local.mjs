@@ -207,6 +207,26 @@ async function run() {
           modelCalls.push(feature)
           if(profile)scopedCalls.push(JSON.parse(request.input))
           await delay(250)
+          if (request.stream && feature === 'workspace_feedback_answer') {
+            const answer = '**What needs attention**\n- Pickup waits drew the most complaints this week.\n  - 27 of 177 responses mentioned the wait (15.3%).\n\n**What to do next**\n- Give a pickup estimate at checkout.\n  - Check next week?s results.'
+            const result = JSON.stringify({ answer })
+            const response = { id:'resp_dashboard_fixture', object:'response', status:'completed', model:request.model,
+              output:[{id:'message_fixture',type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:result,annotations:[]}]}],
+              usage:{input_tokens:12,output_tokens:9} }
+            res.setHeader('Content-Type','text/event-stream')
+            res.setHeader('x-request-id','req_dashboard_fixture')
+            let sequence = 0
+            function emit(type, value) { res.write('event: '+type+'\ndata: '+JSON.stringify({type,sequence_number:sequence++,...value})+'\n\n') }
+            emit('response.created',{response:{...response,status:'in_progress',output:[]}})
+            emit('response.output_item.added',{output_index:0,item:{...response.output[0],status:'in_progress',content:[]}})
+            emit('response.content_part.added',{output_index:0,content_index:0,item_id:'message_fixture',part:{type:'output_text',text:'',annotations:[]}})
+            for (const delta of [result.slice(0,12),result.slice(12,35),result.slice(35,132), result.slice(132)]) {
+              emit('response.output_text.delta',{output_index:0,content_index:0,item_id:'message_fixture',delta})
+              await delay(180)
+            }
+            emit('response.completed',{response})
+            return res.end()
+          }
           const result = feature === 'auto_reply' ? { reply: 'Thank you for visiting us.' } : { answer: 'Sample answer.' }
           res.setHeader('Content-Type', 'application/json')
           res.setHeader('x-request-id', 'req_fixture_' + modelCalls.length)
@@ -291,7 +311,8 @@ async function run() {
     'postcss.config.mjs',
   ])
     cpSync(f, path.join(site, f), { recursive: true })
-  if (evidenceRun) cpSync(path.join(root,'node_modules'),path.join(site,'node_modules'),{recursive:true})
+  const devTrace = process.env.DASHBOARD_KIT_DEV === '1' && process.argv.includes('--dashboard-kit')
+  if (evidenceRun && !devTrace) cpSync(path.join(root,'node_modules'),path.join(site,'node_modules'),{recursive:true})
   else symlinkSync(path.join(root, 'node_modules'), path.join(site, 'node_modules'), 'junction')
   const env = {
     ...process.env,
@@ -349,7 +370,7 @@ net.Socket.prototype.connect=function(...args){
     env.PILOT_PROVIDER_URL='https://provider.example.invalid'
     env.PILOT_PROVIDER_TOKEN='fixture-only'
   }
-  if(evidenceRun) {
+  if(evidenceRun && !devTrace) {
     const buildAudit=path.join(lab,'build-egress.log')
     writeFileSync(buildAudit,'')
     const builder=spawn(process.execPath,[path.join(site,'node_modules/next/dist/bin/next'),'build'],{cwd:site,env:{...env,EVIDENCE_EGRESS_LOG:buildAudit},windowsHide:true,stdio:['ignore',fd,fd]})
@@ -367,7 +388,7 @@ net.Socket.prototype.connect=function(...args){
       process.execPath,
       [
         path.join(site, 'node_modules/next/dist/bin/next'),
-        ...(evidenceRun ? ['start'] : ['dev','--webpack']),
+        ...(evidenceRun && !devTrace ? ['start'] : ['dev','--webpack']),
         '--hostname',
         '127.0.0.1',
         '--port',
@@ -386,7 +407,10 @@ net.Socket.prototype.connect=function(...args){
     await delay(500)
   }
   if (profile) {
-    await profileNavigation({origin,session,client,trips})
+    if (!devTrace) await profileNavigation({origin,session,client,trips})
+    if (process.argv.includes('--dashboard-kit')) {
+      await (await import('./dashboardKit.mjs')).checkDashboardKit({origin,session,client})
+    }
     if (process.argv.includes('--workspace-checks')) {
       await (await import('./workspaceRelease.mjs')).checkWorkspace({origin,session,secondSession,client,modelCalls,scopedCalls})
       await checkPublicNavigation(origin)

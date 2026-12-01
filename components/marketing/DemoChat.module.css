@@ -20,17 +20,30 @@
 .turn { display:grid; gap:12px; padding:12px 0; }
 .turn p { margin:0; white-space:pre-wrap; font:inherit; color:inherit; }
 .question { justify-self:end; max-width:90%; border-radius:12px 12px 3px 12px; background:#f3f4f6; padding:8px 12px; }
-.answer { margin:0; padding-inline-start:1.25em; list-style:disc; }
+.answer { display:grid; gap:.55em; }
+.answer ul { margin:0; padding-inline-start:1.25em; list-style:disc; }
+.answer ul ul { list-style:circle; margin-top:.25em; }
+.answer h4 { margin:0; font:inherit; }
+.answer a { text-decoration:underline; }
 .answer li + li { margin-top:.6em; }
 .answer { animation: answerIn 300ms ease-out both; }
 .error { color:#923b30; }
 .error button { text-decoration:underline; font:inherit; cursor:pointer; }
-.pending { display:flex; align-items:center; gap:6px; height:24px; color:#6a7282; font:400 12px/16px 'Replova Inter',sans-serif; }
-.dots { display:grid; grid-template-columns:repeat(3,4px); gap:1px; }
-.dots i { width:4px; height:4px; border-radius:50%; background:currentColor; opacity:.15; animation:pulse 650ms ease-in-out infinite; }
-@keyframes pulse { 0%,62%,100% {opacity:.15} 18%,42% {opacity:.82} }
 @keyframes answerIn { from {opacity:0;transform:translateY(6px)} to {opacity:1;transform:none} }
 :global([data-preview]) .welcome { padding-top:150px; }
 @media (min-width:900px) { .welcome { padding-top:150px; } }
 @media (max-width:899px) { :global(.app) .composer textarea {font-size:16px} :global(.app) :is(.presets,.header) button {min-height:44px} }
-@media (prefers-reduced-motion:reduce) { .dots i,.answer { animation:none; } .dots i {opacity:.65} }
+@media (prefers-reduced-motion:reduce) { .answer { animation:none; } }
+
+:global([data-reference-dashboard=true]) .chat { color:#101418; font-size:11px; line-height:16px; }
+:global([data-reference-dashboard=true]) .header { height:47px; padding-inline:19px 7px; font-size:10px; }
+:global([data-reference-dashboard=true]) .thread { padding-inline:19px; }
+:global([data-reference-dashboard=true]) .welcome { padding-top:109px; }
+:global([data-reference-dashboard=true]) .welcome h3 { font-weight:400; margin-bottom:13px; }
+:global([data-reference-dashboard=true]) .presets { gap:6px; }
+:global([data-reference-dashboard=true]) .presets button { min-height:25px; background:#e6e6e6; border-radius:3px; padding:3px 7px 3px 3px; font-size:10px; }
+:global([data-reference-dashboard=true]) .tile { width:18px; height:18px; border-radius:3px; }
+:global([data-reference-dashboard=true]) .composer { height:105px; border-radius:6px; }
+:global([data-reference-dashboard=true]) .composer button:disabled { visibility:hidden; }
+
+.header .newChat { width:auto; color:inherit; font:inherit; margin-left:-4px; padding:0 4px; }

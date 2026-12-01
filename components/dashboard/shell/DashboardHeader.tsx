@@ -1,3 +1,5 @@
+import { useRouter } from 'next/navigation'
+import { primaryPages } from './DashboardNavigation'
 import type { RefObject } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import type { Plan } from '@/lib/planLimits'
@@ -7,6 +9,7 @@ type Props = {
   workspaceName: string
   plan?: Plan
   pathname?: string
+  primary?: boolean
   product: string
   trigger: RefObject<HTMLButtonElement | null>
   navTrigger: RefObject<HTMLButtonElement | null>
@@ -68,7 +71,7 @@ function NavigationRailIcon({ collapsed }: { collapsed: boolean }) {
 export default function DashboardHeader({
   workspaceName,
   plan,
-  pathname, product, trigger, navTrigger,
+  pathname, primary, product, trigger, navTrigger,
   navigationOpen,
   navigationCollapsed,
   assistantOpen,
@@ -77,6 +80,7 @@ export default function DashboardHeader({
   onAssistantToggle,
 }: Props) {
   const trail = pathname ? pageTrail(pathname) : ['Replova ' + product]
+  const router = useRouter()
 
   return (
     <header className={styles.header}>
@@ -89,7 +93,7 @@ export default function DashboardHeader({
           aria-expanded={navigationOpen}
           onClick={onNavigationToggle}
         >
-          <MenuIcon />
+          {primary ? <ReplovaLogo height={22} decorative /> : <MenuIcon />}
         </button>
         <button
           type="button"
@@ -101,9 +105,13 @@ export default function DashboardHeader({
         >
           <NavigationRailIcon collapsed={navigationCollapsed} />
         </button>
+        {primary && <>
+          <button type="button" className={styles.crumbBack} aria-label="Back to the previous dashboard page"
+            onClick={() => window.history.length > 1 ? router.back() : router.push('/dashboard')}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4" /></svg></button>
+        </>}
         <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-          <span className={styles.workspaceName}>{workspaceName}</span>
-          {trail.map(item => (
+          <span className={styles.workspaceName}>{primary ? primaryPages.find(([path]) => path === pathname)?.[1] : workspaceName}</span>
+          {(primary ? [workspaceName] : trail).map(item => (
             <span key={item} className={styles.breadcrumbItem}>
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
               <span>{item}</span>
@@ -113,7 +121,7 @@ export default function DashboardHeader({
       </div>
 
       <div className={styles.headerActions}>
-        {plan && <span className={styles.planLabel}>{PLAN_LABELS[plan]}</span>}
+        {plan && !primary && <span className={styles.planLabel}>{PLAN_LABELS[plan]}</span>}
         <button
           type="button"
           ref={trigger} className={styles.assistantToggle}

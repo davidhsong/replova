@@ -4,20 +4,18 @@ import Link, { useLinkStatus } from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
-  IconBook,
   IconCard,
   IconCog,
-  IconMessage,
-  IconSend,
   IconSignOut,
-  IconUsers,
 } from '@/components/icons'
 import LocationSwitcherClient from '@/components/dashboard/LocationSwitcherClient'
+import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import { getSupabaseBrowser } from '@/lib/supabase'
 import type { Plan } from '@/lib/planLimits'
 import { dashboardProducts, productRoutes, selectedProduct, type DashboardProduct } from '@/lib/dashboardProduct'
 import styles from './DashboardSidebar.module.css'
+import { DashboardNavigation } from '@/components/dashboard/shell/DashboardNavigation'
 
 type Location = { id: string; name: string; active: boolean }
 
@@ -41,7 +39,7 @@ const PLAN_LABELS: Record<Plan, string> = {
 }
 function NavigationPending() {
   const { pending } = useLinkStatus()
-  return pending ? <small role="status" className={styles.pending}>Loading…</small> : null
+  return pending ? <ReplovaLoading label={'Loading' + '\u2026'} delay={200} /> : null
 }
 function Chevron({ down = false }: { down?: boolean }) {
   return (
@@ -76,12 +74,6 @@ export default function DashboardSidebar({
   }, [])
   const accountMenuRef = useRef<HTMLDivElement>(null)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
-  const navItems = [
-    { href: '/dashboard', label: 'Overview', Icon: IconUsers },
-    { href: '/dashboard/feedback', label: 'Feedback', Icon: IconMessage },
-    { href: '/dashboard/playbooks', label: 'Playbooks', Icon: IconBook },
-    { href: product === 'Dot' ? '/dashboard/dot' : '/dashboard/tap', label: 'Placements', Icon: IconSend },
-  ]
   useEffect(() => {
     function closeMenus(event: PointerEvent) {
       if (!(event.target instanceof Node)) return
@@ -102,7 +94,7 @@ export default function DashboardSidebar({
 
   async function handleSignOut() {
     await getSupabaseBrowser().auth.signOut()
-    router.push('/signin')
+    window.location.replace('/signin')
   }
 
   return (
@@ -112,7 +104,7 @@ export default function DashboardSidebar({
           className={styles.brandFull}
           variant="primary"
           surface="light"
-          height={22}
+          height={32}
           decorative
           eager
         />
@@ -158,27 +150,8 @@ export default function DashboardSidebar({
       </div>
 
 
-      <nav className={styles.navigation} aria-label="Workspace navigation">
-        <div className={styles.navList}>
-          {navItems.map((item) => {
-            const active =
-              pathname === item.href ||
-              (pathname.startsWith(item.href + '/') && item.href !== '/dashboard')
-            return (
-              <Link
-                key={item.href}
-                href={['/dashboard','/dashboard/feedback'].includes(item.href) ? shared(item.href) : item.href}
-                title={item.label}
-                aria-label={item.label}
-                aria-current={active ? 'page' : undefined}
-                className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
-              >
-                <item.Icon s={18} />
-                <span>{item.label}</span><NavigationPending />
-              </Link>
-            )
-          })}
-        </div>
+      <DashboardNavigation variant="side" />
+      <div className={styles.navigation}>
         {product === 'AI' && <div className="secondary-tools">
           <Link href="/dashboard/playbook">Procedure library</Link>
           <Link href="/dashboard/playbook?view=review">
@@ -194,12 +167,15 @@ export default function DashboardSidebar({
             </>
           )}
         </div>}
-      </nav>
+      </div>
 
       <div className={styles.accountArea} ref={accountMenuRef}>
         {accountMenuOpen ? (
           <div className={styles.accountMenu} role="menu" onClick={() => setAccountMenuOpen(false)}>
             {isCareersAdmin && <Link href="/dashboard/applicants" role="menuitem">Applicants</Link>}
+            <Link href="/dashboard/tap" role="menuitem">Manage Tap placements</Link>
+            <Link href="/dashboard/dot" role="menuitem">Manage Dot placements</Link>
+            <Link href="/dashboard/reviews" role="menuitem">Review center</Link>
             <Link href="/dashboard/youtube/automation" prefetch={false} role="menuitem">Channel automation</Link>
             <Link href="/dashboard/billing" role="menuitem">
               <IconCard s={15} />

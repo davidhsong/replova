@@ -45,6 +45,7 @@ type JobOptions = {
   schema: JsonSchema
   maxOutputTokens: number
   signal?: AbortSignal
+  onTextDelta?: (text: string) => void
   onModelResponse?: (receipt: ModelReceipt) => void
 }
 
@@ -113,12 +114,26 @@ export async function createStructuredResponse<T>(options: JobOptions) {
   let result = 'uncertain'
   let failure: Error | undefined
   try {
-    const response = await client.responses.create(payload, { signal, maxRetries: 0 })
-    requestId = response._request_id ?? null
+    const response = options.onTextDelta
+      ? await (async () => {
+          const { data: events, request_id } = await client.responses
+            .create({ ...payload, stream: true }, { signal, maxRetries: 0 }).withResponse()
+          requestId = request_id
+          for await (const event of events) {
+            if (event.type === 'response.output_text.delta') options.onTextDelta?.(event.delta)
+            if (event.type === 'response.completed' || event.type === 'response.incomplete' || event.type === 'response.failed')
+              return event.response
+          }
+          throw new Error('Model response stream ended early')
+        })()
+      : await client.responses.create(payload, { signal, maxRetries: 0 })
+    if ('_request_id' in response && typeof response._request_id === 'string') requestId = response._request_id
     model = response.model ?? OPENAI_MODEL
     inputTokens = response.usage?.input_tokens ?? null
     outputTokens = response.usage?.output_tokens ?? null
-    output = response.output_text
+    output = response.output_text || response.output.flatMap(item =>
+      item.type === 'message' ? item.content.flatMap(part => part.type === 'output_text' ? [part.text] : []) : [],
+    ).join('')
     result = response.status === 'completed' && output ? 'complete' : 'incomplete'
   } catch (err) {
     const status = err instanceof OpenAI.APIError ? err.status : undefined

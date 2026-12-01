@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
+import { safeRedirectPath } from '@/lib/safeRedirect'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { getAccountForAuthUser } from '@/lib/accountAccess'
@@ -8,10 +9,20 @@ import { getSupabaseAdmin } from '@/lib/supabase'
 import { ACTIVE_LOCATION_COOKIE } from '@/lib/activeLocation'
 
 // React cache lasts for one server render. No identity or location crosses requests.
+export const dashboardIdentity = cache(async () => {
+  const [jar, requestHeaders] = await Promise.all([cookies(), headers()])
+  const {data:{user}, error} = await createClient(jar).auth.getUser()
+  if (error && (error.name === 'AuthRetryableFetchError' || (error.status ?? 0) >= 500))
+    throw new Error('Unable to verify the session.')
+  if (!user?.email || !user.email_confirmed_at) {
+    const next = safeRedirectPath(requestHeaders.get('x-replova-return'))
+    redirect('/signin?' + new URLSearchParams({ next }))
+  }
+  return { user, jar }
+})
+
 export const dashboardOwnership = cache(async () => {
-  const jar = await cookies()
-  const {data:{user}} = await createClient(jar).auth.getUser()
-  if (!user?.email || !user.email_confirmed_at) redirect('/signin')
+  const { user, jar } = await dashboardIdentity()
   const admin = getSupabaseAdmin()
   const account = await getAccountForAuthUser(admin,user)
   if (!account || account.auth_user_id !== user.id) redirect('/onboard/workspace')

@@ -447,3 +447,10 @@
 .sidebar .navItem { min-height:32px;font-size:14px;font-weight:400; }
 .sidebar .navItemActive { background:white;color:#101828; }
 @media(max-width:899px) { .sidebar .navItem {min-height:44px;} }
+
+:global([data-reference-dashboard=true]) .sidebar .brand { margin:0 0 0 24px; width:fit-content; height:36px; min-height:36px; padding:11px 0 0; border:0; }
+:global([data-reference-dashboard=true]) :is(.productPicker,.workspaceCard) { display:none; }
+:global([data-reference-dashboard=true]) .sidebar { background:transparent; }
+:global([data-reference-dashboard=true]) .sidebar .accountArea { margin:auto 17px 0 15px; padding:0; border:0; }
+:global([data-reference-dashboard=true]) .userFooter { background:white; border:0; border-radius:9px; min-height:64px; }
+:global([data-reference-dashboard=true]) .accountMenu { inset-inline:0; }

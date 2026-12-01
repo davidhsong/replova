@@ -28,7 +28,7 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
 
   const jar = await cookies()
   const auth = createClient(jar).auth
-  const redirectTo = origin + '/auth/callback'
+  const redirectTo = origin + (action === 'signup' || action === 'resend' ? '/auth/confirm' : '/auth/callback')
   if (action === 'login') {
     if (typeof password !== 'string' || !password)
       return reply({ error: 'Enter your password.' }, 400)
@@ -121,11 +121,9 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
       503,
     )
   }
-  jar.set(
+  if (action === 'recover') jar.set(
     'replova-auth-next',
-    action === 'recover'
-      ? '/update-password'
-      : safeRedirectPath(typeof body.next === 'string' ? body.next : null),
+    '/update-password',
     {
       httpOnly: true,
       secure: origin.startsWith('https:'),
