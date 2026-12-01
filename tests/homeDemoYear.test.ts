@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { demoDataset, demoPlacements, demoProducts, demoChatEvidence } from '../lib/homeDemo'
-import { chatAnswerText, partialWorkspaceAnswer } from '../lib/chatAnswer'
+import { chatAnswerText, chatFollowUps, partialWorkspaceAnswer } from '../lib/chatAnswer'
 
 test('each product covers twelve months with 50 responses and an uneven rise in monthly ratings', () => {
   for (const product of demoProducts) {
@@ -48,4 +48,15 @@ test('chat text streams through split JSON escapes and Markdown delimiters', () 
   assert.equal(partialWorkspaceAnswer(wire.slice(0, escape + 2)), '**What needs attention**\n')
   assert.equal(partialWorkspaceAnswer(wire), text)
   assert.equal(partialWorkspaceAnswer('{"answer":"x\\uD83D'), 'x')
+})
+
+test('workspace chat suggestions are concise, distinct and separate from streamed text', () => {
+  const question = 'Which comments mention pickup delays?'
+  const answer = '**What needs attention**\n- Review pickup waits.'
+  const followUps = ['  Which comments mention pickup delays  ', 'How can we measure the change?', 'how can we measure the change',
+    null, 'x'.repeat(121), 'What should we try first?', 'Which location should we review?', 'What comes next?']
+  assert.deepEqual(chatFollowUps(followUps, question), [
+    'How can we measure the change?', 'What should we try first?', 'Which location should we review?',
+  ])
+  assert.equal(partialWorkspaceAnswer(JSON.stringify({ answer, followUps })), answer)
 })

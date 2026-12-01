@@ -1,4 +1,3 @@
-import { useRouter } from 'next/navigation'
 import { primaryPages } from './DashboardNavigation'
 import type { RefObject } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
@@ -80,7 +79,6 @@ export default function DashboardHeader({
   onAssistantToggle,
 }: Props) {
   const trail = pathname ? pageTrail(pathname) : ['Replova ' + product]
-  const router = useRouter()
 
   return (
     <header className={styles.header}>
@@ -105,10 +103,12 @@ export default function DashboardHeader({
         >
           <NavigationRailIcon collapsed={navigationCollapsed} />
         </button>
-        {primary && <>
-          <button type="button" className={styles.crumbBack} aria-label="Back to the previous dashboard page"
-            onClick={() => window.history.length > 1 ? router.back() : router.push('/dashboard')}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4" /></svg></button>
-        </>}
+        {primary && <button type="button" className={styles.crumbToggle}
+          aria-label={navigationCollapsed ? 'Expand navigation' : 'Collapse navigation'}
+          aria-controls="dashboard-navigation" aria-expanded={!navigationCollapsed}
+          onClick={onNavigationCollapseToggle}>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d={navigationCollapsed ? 'm6 4 4 4-4 4' : 'm10 4-4 4 4 4'} /></svg>
+        </button>}
         <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
           <span className={styles.workspaceName}>{primary ? primaryPages.find(([path]) => path === pathname)?.[1] : workspaceName}</span>
           {(primary ? [workspaceName] : trail).map(item => (
@@ -132,6 +132,7 @@ export default function DashboardHeader({
         >
           <span className={styles.assistantIcon}><ReplovaLogo variant="icon" surface="dark" height={12} decorative /></span>
           <span>ask Replova AI</span>
+          {pathname && <svg className={styles.assistantChevron} viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>}
         </button>
       </div>
     </header>

@@ -1,3 +1,4 @@
+import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import Link from 'next/link'
 import { dashboardUrl, dateLabel, feedbackPage, workspaceScope, workspaceSummary, workspaceDevices, pageSize } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
@@ -34,11 +35,13 @@ export async function WorkspaceFeedback({ query }: { query: Query }) {
         <label className={styles.checkbox}><input name="written" type="checkbox" value="1" defaultChecked={query.written === '1'} /> Written only</label>
         <a href={dashboardUrl('/api/dashboard/feedback/export', query, { page: undefined })} className={styles.button}>↓ Export CSV</a>
         <div className={styles.search}><input name="search" type="search" aria-label="Search comments or placements" placeholder="Search comments or placements" defaultValue={query.search} />
-          <button type="submit" aria-label="Search feedback">⌕</button></div>
+          <button type="submit" aria-label="Search feedback"><svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="8.5" cy="8.5" r="4.75" /><path d="m12 12 4.5 4.5" />
+          </svg></button></div>
         <div className={styles.segments} aria-label="Review status">
-          {[['', 'All responses'], ['pending','To review'], ['reviewed','Reviewed']].map(([value, label]) => <Link
+          {[['', 'All responses'], ['pending','To review'], ['reviewed','Reviewed']].map(([value, label]) => <DashboardFilterLink
             key={label} aria-current={(query.review ?? '') === value ? 'true' : undefined}
-            href={dashboardUrl(path, query, { review: value, page: undefined })}>{label}</Link>)}
+            href={dashboardUrl(path, query, { review: value, page: undefined })}>{label}</DashboardFilterLink>)}
           {query.review && <input type="hidden" name="review" value={query.review} />}
         </div>
         <Select name="sort" label="Sort feedback" value={query.sort} options={[

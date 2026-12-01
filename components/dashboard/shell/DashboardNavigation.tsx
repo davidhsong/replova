@@ -1,6 +1,6 @@
-﻿'use client'
+'use client'
 
-import Link from 'next/link'
+import Link, { type LinkProps } from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createContext, useContext, type ReactNode } from 'react'
 import styles from './DashboardNavigation.module.css'
@@ -14,8 +14,31 @@ export const primaryPages = [
 ] as const
 
 export const WorkspaceNavigation = createContext<{
-  active: string; scope: string; navigate: (url: string) => void;
-}>({ active: '', scope: '', navigate: () => {} })
+  active: string
+  scope: string
+  filterPending: boolean
+  navigate: (url: string) => void
+  filter: (url: string) => void
+}>({ active: '', scope: '', filterPending: false, navigate: () => {}, filter: () => {} })
+
+export function dashboardPageLabel(pathname: string) {
+  const primary = primaryPages.find(([path]) => pathname === path)
+  if (primary) return primary[1]
+  const segment = pathname.split('/')[2]
+  return ({
+    applicants: 'Applicants', billing: 'Billing', competitors: 'Competitors', dot: 'Dot',
+    'feedback-demo': 'Feedback Demo', playbook: 'Playbook', playbooks: 'Playbooks',
+    'review-requests': 'Review Requests', reviews: 'Reviews', settings: 'Settings',
+    tap: 'Tap', youtube: 'YouTube Studio',
+  } as Record<string, string>)[segment] ?? 'Overview'
+}
+
+type FilterLinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & Pick<LinkProps, 'prefetch'> & { href: string }
+
+export function DashboardFilterLink({ href, ...props }: FilterLinkProps) {
+  const { filter } = useContext(WorkspaceNavigation)
+  return <Link {...props} href={href} onNavigate={event => { event.preventDefault(); filter(href) }} />
+}
 
 const icons = [
   'M2 20h20M4 20v-6h4v6m2 0V9h4v11m2 0V4h4v16',

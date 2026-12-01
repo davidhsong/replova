@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import type { Day } from '@/lib/workspaceFeedback'
 import styles from './WorkspaceViews.module.css'
 
@@ -47,7 +47,7 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
           {i === selected && <line x1={x(i)-14} x2={x(i)+14} y1={h-4} y2={h-4} stroke="#244762" />}
           {destinations?.[i] && <rect x={x(i)-slot/2} width={slot} y="0" height={h} fill="transparent" />}
         </g>
-        return destinations?.[i] ? <Link key={i} href={destinations[i]} aria-label={'Show ' + label}>{shape}</Link> : shape
+        return destinations?.[i] ? <DashboardFilterLink key={i} href={destinations[i]} aria-label={'Show ' + label}>{shape}</DashboardFilterLink> : shape
       })}
       {series?.map((s, i) => <g key={s.name}>
         <polyline points={s.values.map((n, j) => `${x(j)},${y(n)}`).join(' ')} fill="none" stroke={lineColors[i]} strokeWidth="1.4" strokeDasharray={i === 4 ? '4 3' : undefined} />

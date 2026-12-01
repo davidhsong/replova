@@ -1,18 +1,16 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useTransition, type ReactNode } from 'react'
-import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
+import { useContext, type ReactNode } from 'react'
+import { WorkspaceNavigation } from '@/components/dashboard/shell/DashboardNavigation'
 import styles from './WorkspaceViews.module.css'
 
 export function DashboardFilters({ path, children }: { path: string; children: ReactNode }) {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
-  return <form className={styles.filtersForm} action={path} aria-busy={pending} onSubmit={event => {
+  const { filter, filterPending } = useContext(WorkspaceNavigation)
+  return <form className={styles.filtersForm} action={path} aria-busy={filterPending} onSubmit={event => {
     event.preventDefault()
     const query = new URLSearchParams()
     for (const [name, value] of new FormData(event.currentTarget)) if (value) query.set(name, String(value))
-    startTransition(() => router.push(path + (query.size ? '?' + query : ''), { scroll: false }))
+    filter(path + (query.size ? '?' + query : ''))
   }} onChange={event => {
     const input = event.target
     if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement)) return
@@ -34,6 +32,5 @@ export function DashboardFilters({ path, children }: { path: string; children: R
     if (input.matches('select,input[type=checkbox]')) event.currentTarget.requestSubmit()
   }}>
     {children}
-    {pending && <div className={styles.filterPending}><ReplovaLoading delay={200} label="Loading results…" /></div>}
   </form>
 }

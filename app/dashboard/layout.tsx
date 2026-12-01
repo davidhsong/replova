@@ -1,3 +1,4 @@
+import './dashboard-typography.css'
 import { Suspense } from 'react'
 import { LoadingRegion } from '@/components/brand/ReplovaLoading'
 import { dashboardIdentity, dashboardOwnership } from '@/lib/dashboardOwnership'
@@ -19,9 +20,9 @@ export const metadata: Metadata = {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<main id="main-content"><LoadingRegion viewport /></main>}>
+  return <div className="dashboard-typography"><Suspense fallback={<main id="main-content"><LoadingRegion viewport /></main>}>
     <ProtectedDashboard>{children}</ProtectedDashboard>
-  </Suspense>
+  </Suspense></div>
 }
 
 async function ProtectedDashboard({ children }: { children: React.ReactNode }) {

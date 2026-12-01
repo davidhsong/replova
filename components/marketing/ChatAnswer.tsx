@@ -19,45 +19,51 @@ function inline(text: string) {
   return result
 }
 
-type Item = { text: string; children: Item[] }
-type Block = { type: 'text' | 'heading'; text: string } | { type: 'list'; items: Item[] }
+type Item = { text: string; children?: List }
+type List = { items: Item[]; ordered: boolean }
+type Block = { type: 'text' | 'heading'; text: string } | ({ type: 'list' } & List)
 
-function renderList(items: Item[]) {
-  return <ul>{items.map((item, index) => <li key={index}>{inline(item.text)}
-    {item.children.length > 0 && renderList(item.children)}
-  </li>)}</ul>
+function renderList({ items, ordered }: List) {
+  const ListTag = ordered ? 'ol' : 'ul'
+  return <ListTag>{items.map((item, index) => <li key={index}>{inline(item.text)}
+    {item.children && renderList(item.children)}
+  </li>)}</ListTag>
 }
 
 export const ChatAnswer = memo(function ChatAnswer({ answer, streaming, legacy }: {
   answer: string; streaming?: boolean; legacy?: boolean
 }) {
   const blocks: Block[] = []
-  let levels: { indent: number; items: Item[] }[] = []
+  let levels: (List & { indent: number })[] = []
   for (const raw of answer.split(/\r?\n/)) {
     const text = raw.trim()
-    const bullet = /^(\s*)[-*+]\s+(\S.*)$/.exec(raw)
-    if (streaming && /^(?:[-+*]|\*\*[^*]*(?:\*)?)$/.test(text)) continue
-    if (bullet || (legacy && text)) {
+    if (!text) continue
+    const bullet = /^(\s*)([-*+]|\d+[.)])\s+(\S.*)$/.exec(raw)
+    const heading = /^#{1,6}\s+(.+)$/.exec(text)
+    if (streaming && /^(?:[-+*]|\d+[.)]|#{1,6}|\*\*[^*]*(?:\*)?)$/.test(text)) continue
+    if (bullet || legacy) {
       const indent = bullet?.[1].replace(/\t/g, '  ').length ?? 0
-      if (!levels.length) {
-        const items: Item[] = []
-        blocks.push({ type: 'list', items })
-        levels = [{ indent, items }]
-      } else {
-        while (levels.length > 1 && levels.at(-1)!.indent > indent) levels.pop()
-        const previous = levels.at(-1)!
-        const parent = previous.items.at(-1)
-        if (indent > previous.indent && parent) levels.push({ indent, items: parent.children })
+      const ordered = /^\d/.test(bullet?.[2] ?? '')
+      while (levels.length > 1 && levels.at(-1)!.indent > indent) levels.pop()
+      const previous = levels.at(-1)
+      const parent = previous?.items.at(-1)
+      if (!previous || indent === previous.indent && ordered !== previous.ordered && levels.length === 1) {
+        const list = { items: [], ordered } satisfies List
+        blocks.push({ type: 'list', ...list })
+        levels = [{ indent, ...list }]
+      } else if (indent > previous.indent && parent) {
+        parent.children = { items: [], ordered }
+        levels.push({ indent, ...parent.children })
       }
-      levels.at(-1)!.items.push({ text: bullet?.[2] ?? text, children: [] })
+      levels.at(-1)!.items.push({ text: bullet?.[3] ?? text })
     } else {
       levels = []
-      if (text) blocks.push({ type: /^\*\*[^*]+\*\*$/.test(text) ? 'heading' : 'text', text })
+      blocks.push({ type: heading || /^\*\*[^*]+\*\*$/.test(text) ? 'heading' : 'text', text: heading?.[1] ?? text })
     }
   }
   if (!blocks.length) return null
   return <div className={styles.answer}>{blocks.map((block, index) => block.type === 'list'
-    ? <div key={index}>{renderList(block.items)}</div>
+    ? <div key={index}>{renderList(block)}</div>
     : block.type === 'heading' ? <h4 key={index}>{inline(block.text)}</h4>
     : <p key={index}>{inline(block.text)}</p>)}</div>
 })

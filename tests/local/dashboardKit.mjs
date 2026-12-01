@@ -94,6 +94,25 @@ export async function checkDashboardKit({ origin, session, client }) {
 async function checkChatAndNavigation({origin,page,top}) {
   await page.goto(origin+paths[0]+'?start=2026-11-24&end=2026-11-30',{waitUntil:'domcontentloaded',timeout:90000})
   const panel = page.locator('#ask-replova-panel')
+  const frame = page.locator('[data-reference-dashboard=true]')
+  const controls = page.locator('[aria-controls="ask-replova-panel"]')
+  await page.getByRole('button',{name:'Collapse navigation',exact:true}).click()
+  assert.equal(await frame.getAttribute('data-navigation-collapsed'),'true')
+  await page.waitForFunction(() => document.querySelector('#dashboard-navigation').getBoundingClientRect().width < 1)
+  assert.equal(new URL(page.url()).pathname,paths[0])
+  await page.getByRole('button',{name:'Expand navigation',exact:true}).click()
+  assert.equal(await frame.getAttribute('data-navigation-collapsed'),'false')
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await controls.click()
+  await page.waitForFunction(() => {
+    const panel = document.querySelector('#ask-replova-panel')
+    return panel.getAttribute('aria-hidden') === 'true' && panel.getBoundingClientRect().width < 1
+  })
+  assert.notEqual(await controls.locator('svg').last().evaluate(svg=>getComputedStyle(svg).transform),'none')
+  await controls.click()
+  await panel.getByRole('textbox').waitFor()
+  assert.match(await panel.evaluate(el=>getComputedStyle(el).fontFamily),/Canva Sans/)
+  assert.doesNotMatch(await panel.evaluate(el=>getComputedStyle(el).fontFamily),/Montserrat/)
   const question = panel.getByRole('textbox')
   // Compile the endpoint before measuring when the fixture runs against next dev.
   if (process.env.DASHBOARD_KIT_DEV === '1') {
@@ -113,33 +132,71 @@ async function checkChatAndNavigation({origin,page,top}) {
   try { await panel.getByRole('heading',{name:'What needs attention'}).waitFor({timeout:20000}) }
   catch (error) { console.error('Chat trace',await panel.innerText()); throw error }
   const first = Date.now()-start
-  assert.ok(await panel.getByRole('button',{name:'Stop answer'}).isVisible())
+  const stop = panel.getByRole('button',{name:'Stop answer'})
+  assert.ok(await stop.isVisible())
+  assert.equal(await stop.innerText(),'')
+  const stopBox = await stop.boundingBox()
+  const composerBox = await question.locator('..').boundingBox()
+  assert.ok(stopBox.y < composerBox.y+16 && stopBox.x > composerBox.x+composerBox.width-48)
+  assert.equal(await panel.getByRole('list',{name:'Suggested follow-up questions'}).count(),0)
   await top.getByRole('link',{name:'Playbooks',exact:true}).click()
   await panel.locator('ul ul').first().waitFor()
   await panel.getByRole('button',{name:'Stop answer'}).waitFor({state:'hidden'})
   assert.equal(await panel.locator('ul ul').count(),2)
   const full = Date.now()-start
   console.log('Dashboard chat lab milliseconds', JSON.stringify({loading,first,full}))
-  await page.route('**/api/dashboard/chat', route => route.fulfill({ json:{answer:'Quick response.'} }))
+  let sentQuestion
+  await page.route('**/api/dashboard/chat', route => {
+    sentQuestion = route.request().postDataJSON().question
+    return route.fulfill({ json:{answer:'Quick response.'} })
+  })
+  const suggestion = 'Which comments mention pickup delays?'
+  await panel.getByRole('button',{name:suggestion,exact:true}).waitFor()
   await page.evaluate(() => {
     window.replovaFlash = false
     new MutationObserver(() => {
       if (document.querySelector('#ask-replova-panel [role="status"]')) window.replovaFlash = true
     }).observe(document.querySelector('#ask-replova-panel'),{childList:true,subtree:true})
   })
-  await question.fill('Quick check')
-  await send.click()
+  await panel.getByRole('button',{name:suggestion,exact:true}).click()
   await panel.getByText('Quick response.',{exact:true}).waitFor()
+  assert.equal(sentQuestion,suggestion)
   await page.waitForTimeout(225)
   assert.equal(await page.evaluate(()=>window.replovaFlash),false)
   await page.unroute('**/api/dashboard/chat')
+  await page.route('**/api/dashboard/chat', async route => {
+    await new Promise(resolve=>setTimeout(resolve,1200))
+    await route.fulfill({json:{answer:'This answer was stopped.'}}).catch(()=>{})
+  })
+  await question.fill('Stop this answer')
+  await send.click()
+  await stop.click()
+  await panel.getByText('Answer stopped.',{exact:false}).waitFor()
+  await page.unroute('**/api/dashboard/chat')
+  console.log('PASS stop square, animated rails, dashboard font stack and clickable follow-ups')
   await top.getByRole('link',{name:'All Feedback',exact:true}).click()
   await page.waitForURL(url=>url.pathname===paths[1])
   await page.getByRole('heading',{name:'Customer feedback',exact:true}).waitFor()
   const rating = page.getByLabel('Rating',{exact:true})
   await rating.focus()
+  const feedbackMatch = '**/dashboard/feedback?**'
+  await page.route(feedbackMatch, async route => {
+    if (new URL(route.request().url()).searchParams.get('rating') === '1') {
+      await new Promise(resolve=>setTimeout(resolve,750))
+    }
+    await route.continue().catch(error => {
+      if (!/already handled|has been closed|aborted/i.test(error.message)) throw error
+    })
+  })
   const before = Date.now()
   await rating.selectOption('1')
+  const overlay = page.getByRole('status').filter({hasText:'Loading All Feedback results'})
+  await overlay.waitFor()
+  const overlayBox = await overlay.locator('..').boundingBox()
+  assert.deepEqual(overlayBox,{x:0,y:0,width:1440,height:810})
+  assert.equal(await page.locator('[data-part="center"]').getAttribute('inert'),'')
+  await overlay.waitFor({state:'hidden'})
+  await page.unrouteAll({behavior:'wait'})
   await page.waitForURL(url=>url.searchParams.get('rating')==='1')
   await page.getByText(/^3 responses/).waitFor()
   assert.equal(await page.locator('main summary').filter({hasText:'★ 5 / 5'}).count(),0)
@@ -152,25 +209,27 @@ async function checkChatAndNavigation({origin,page,top}) {
   console.log('PASS response review status persists and filters the inbox')
   const slowScope = '?location=all&range=7&start=2026-11-23&end=2026-11-30'
   await page.emulateMedia({ reducedMotion:'no-preference' })
-  await page.route('**/dashboard/themes?**', async route => {
+  await page.route('**/dashboard/playbooks?**', async route => {
     await new Promise(resolve=>setTimeout(resolve,750))
-    await route.continue()
+    await route.continue().catch(error => {
+      if (!/already handled|has been closed|aborted/i.test(error.message)) throw error
+    })
   })
   await page.goto(origin+paths[0]+slowScope)
-  const themes = top.getByRole('link',{name:'Themes',exact:true})
+  const playbooks = top.getByRole('link',{name:'Playbooks',exact:true})
   const devices = top.getByRole('link',{name:'Live Devices',exact:true})
-  await themes.click()
+  await playbooks.click()
   await page.waitForFunction(() => [...document.querySelectorAll('a[aria-current="page"]')]
-    .filter(a=>a.textContent==='Themes').length===2)
-  await page.getByRole('status').filter({hasText:'Loading dashboard'}).waitFor()
+    .filter(a=>a.textContent==='Playbooks').length===2)
+  await page.getByRole('status').filter({hasText:'Loading Playbooks'}).waitFor()
   await devices.click()
   await page.waitForURL(url=>url.pathname===paths[4])
   await page.getByRole('heading',{name:'Device directory'}).waitFor()
   await page.waitForTimeout(800)
   assert.equal(new URL(page.url()).pathname,paths[4])
-  assert.equal(await themes.getAttribute('aria-current'),null)
+  assert.equal(await playbooks.getAttribute('aria-current'),null)
   assert.equal(await devices.getAttribute('aria-current'),'page')
-  await page.unroute('**/dashboard/themes?**')
+  await page.unrouteAll({behavior:'wait'})
   console.log('PASS delayed route loader, both active indicators and rapid change of destination')
 
 }

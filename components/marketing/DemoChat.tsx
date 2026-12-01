@@ -5,10 +5,11 @@ import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import type { DemoProduct } from '@/lib/homeDemo'
 import styles from './DemoChat.module.css'
 import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
+import { chatFollowUps } from '@/lib/chatAnswer'
 import { ChatAnswer } from './ChatAnswer'
 
 const questions = ['Which themes repeat?', 'What’s working well?', 'What should I improve first?']
-type Turn = { id: string; question: string; answer?: string; streaming?: boolean; error?: string }
+type Turn = { id: string; question: string; answer?: string; followUps?: string[]; streaming?: boolean; error?: string }
 const emptyThreads: Record<DemoProduct, Turn[]> = { Dot: [], Tap: [], AI: [] }
 
 export type ChatWorkspace = { id: string; location: string | null; filters?: { location?: string; range?: string; start?: string; end?: string } }
@@ -41,12 +42,13 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
       if (requests.current.get(product) !== controller) return
       setThreads(current => ({ ...current, [product]: [...previous, turn] }))
     }
+    let partial: string | undefined
     update({ id, question })
     if (!retry) setDrafts(current => ({ ...current, [product]: '' }))
     try {
       const response = await fetch(workspace ? '/api/dashboard/chat' : '/api/demo/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: workspace ? 'application/x-ndjson' : 'application/json' }, signal: controller.signal,
-        body: JSON.stringify({ turnId: id, product, workspace, question, history: previous.filter(turn => turn.answer).slice(-4)
+        body: JSON.stringify({ turnId: id, product, workspace, question, history: previous.filter(turn => turn.answer && !turn.error).slice(-4)
           .map(turn => workspace ? turn.id : { question: turn.question, answer: turn.answer!.slice(0, 1600) }) }),
       })
       if (response.ok && response.body && response.headers.get('content-type')?.startsWith('application/x-ndjson')) {
@@ -65,11 +67,12 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
               if (frame.error) throw new Error(frame.error)
               if (frame.done && frame.answer) {
                 completed = true
-                update({ id, question, answer: frame.answer })
+                update({ id, question, answer: frame.answer, followUps: chatFollowUps(frame.followUps, question) })
               } else if (!completed && typeof frame.text === 'string' &&
                 frame.text.split('\n').some((line: string) => /[\p{L}\p{N}]/u.test(line) &&
                   !/^\s*\*\*[^*]*(?:\*)?$/.test(line))) {
-                update({ id, question, answer: frame.text, streaming: true })
+                partial = frame.text
+                update({ id, question, answer: partial, streaming: true })
               }
             }
           }
@@ -78,11 +81,11 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
       } else {
         const result = await response.json()
         if (!response.ok || !result.answer) throw new Error(result.error || 'Chat is temporarily unavailable.')
-        update({ id, question, answer: result.answer })
+        update({ id, question, answer: result.answer, followUps: chatFollowUps(result.followUps, question) })
       }
     } catch (error) {
       const message = controller.signal.aborted ? 'Answer stopped.' : error instanceof Error ? error.message : 'Unable to reach Replova.'
-      update({ id, question, error: message })
+      update({ id, question, answer: controller.signal.aborted ? partial : undefined, error: message })
     } finally {
       if (requests.current.get(product) === controller) requests.current.delete(product)
     }
@@ -96,7 +99,7 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
     setDrafts(current => ({ ...current, [product]: '' }))
   }
 
-  return <aside className={styles.chat} aria-label={workspace ? 'Ask Replova' : `Replova ${product} demo chat`}>
+  return <aside className={styles.chat} data-workspace-chat={workspace ? true : undefined} aria-label={workspace ? 'Ask Replova' : `Replova ${product} demo chat`}>
     <header className={styles.header}>
       {workspace ? <button type="button" className={styles.newChat} onClick={newChat}>New chat</button>
         : <span>{turns.length ? 'Conversation' : 'New chat'}</span>}
@@ -112,9 +115,17 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
       </div>}
       {turns.map(turn => <div className={styles.turn} key={turn.id}>
         <p className={styles.question}>{turn.question}</p>
-        {turn.answer ? <ChatAnswer answer={turn.answer} streaming={turn.streaming} legacy={!workspace} /> : turn.error
+        {turn.answer && <ChatAnswer answer={turn.answer} streaming={turn.streaming} legacy={!workspace} />}
+        {turn.error
           ? <div className={styles.error}>{turn.error} {turn === last && <button type="button" onClick={() => send(turn.question, true)}>Retry</button>}</div>
-          : <ReplovaLoading delay={200} />}
+          : !turn.answer && <ReplovaLoading delay={200} />}
+        {!!turn.followUps?.length && <ul className={styles.followUps} aria-label="Suggested follow-up questions">
+          {turn.followUps.map(suggestion => <li key={suggestion}>
+            <button type="button" disabled={pending} onClick={() => send(suggestion)}>
+              <span>{suggestion}</span><span aria-hidden="true">{'\u2197'}</span>
+            </button>
+          </li>)}
+        </ul>}
       </div>)}
     </div>
     <form className={styles.composer} onSubmit={event => { event.preventDefault(); void send(drafts[product]) }}>
@@ -125,7 +136,9 @@ export function DemoChat({ product, workspace, onClose }: { product: DemoProduct
             event.currentTarget.form?.requestSubmit()
           }
         }} maxLength={500} aria-label="Your question" placeholder="Ask a question…" />
-      {pending && <button className={styles.stop} type="button" aria-label="Stop answer" onClick={() => requests.current.get(product)?.abort()}>Stop</button>}
+      {pending && <button className={styles.stop} type="button" aria-label="Stop answer" onClick={() => requests.current.get(product)?.abort()}>
+        {workspace ? <span className={styles.stopSquare} aria-hidden="true" /> : 'Stop'}
+      </button>}
       <button disabled={pending || !drafts[product].trim()} type="submit" aria-label="Send question">↑</button>
     </form>
   </aside>

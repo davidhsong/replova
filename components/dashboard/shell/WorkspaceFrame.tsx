@@ -6,8 +6,8 @@ import type { DemoProduct } from '@/lib/homeDemo'
 import type { ChatWorkspace } from '@/components/marketing/DemoChat'
 import type { Plan } from '@/lib/planLimits'
 import DashboardHeader from './DashboardHeader'
-import { LoadingRegion } from '@/components/brand/ReplovaLoading'
-import { DashboardNavigation, PanelTransition } from './DashboardNavigation'
+import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
+import { dashboardPageLabel, DashboardNavigation, PanelTransition } from './DashboardNavigation'
 import styles from './DashboardShell.module.css'
 
 const Chat = dynamic(() => import('@/components/marketing/DemoChat').then(module => module.DemoChat))
@@ -27,12 +27,13 @@ type Props = {
   pathname?: string
   activePath?: string
   primary?: boolean
+  filterPending?: boolean
   plan?: Plan
   workspace?: ChatWorkspace
   identity?: string
 }
 
-export default function WorkspaceFrame({ children, sidebar, workspaceName, breadcrumbLocation, product, pathname, activePath, primary, plan, workspace, identity }: Props) {
+export default function WorkspaceFrame({ children, sidebar, workspaceName, breadcrumbLocation, product, pathname, activePath, primary, filterPending, plan, workspace, identity }: Props) {
   const narrowViewport = useSyncExternalStore(subscribe, () => matchMedia(compactQuery).matches, () => false)
   const compact = Boolean(workspace) && narrowViewport
   const [desktopChat, setDesktopChat] = useState(true)
@@ -40,7 +41,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   const [collapsed, setCollapsed] = useState(false)
   const chatOpen = compact ? sheet === 'chat' : desktopChat
   const navOpen = compact && sheet === 'navigation'
-  const closedRail = primary && !compact && !chatOpen
+  const navHidden = compact ? !navOpen : Boolean(primary && collapsed)
   const panel = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -101,23 +102,23 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   return <div ref={frame} className={`${preview ? styles.previewShell : 'app'} ${styles.shell}`}
     data-reference-dashboard={primary || undefined} data-assistant-open={chatOpen} data-navigation-collapsed={collapsed}>
     <div id="dashboard-navigation" data-part="navigation" className={`${styles.navigationSlot} ${navOpen ? styles.navigationOpen : ''}`}
-      inert={compact && !navOpen} aria-hidden={compact && !navOpen}
+      inert={filterPending || navHidden} aria-hidden={navHidden}
       onClick={event => { if ((event.target as Element).closest('a,[data-close-navigation]') && compact) setSheet(null) }}
       onChange={() => { if (compact) setSheet(null) }}>{sidebar}</div>
-    <section data-part="center" className={styles.workspace}>
+    <section data-part="center" className={styles.workspace} inert={filterPending} aria-busy={filterPending || undefined}>
       <DashboardHeader workspaceName={primary ? breadcrumbLocation ?? workspaceName : workspaceName} pathname={activePath ?? pathname} primary={primary} product={product} plan={plan}
         trigger={trigger} navTrigger={navTrigger} navigationOpen={navOpen} navigationCollapsed={collapsed} assistantOpen={chatOpen}
         onNavigationToggle={() => setSheet(navOpen ? null : 'navigation')}
         onNavigationCollapseToggle={() => setCollapsed(!collapsed)} onAssistantToggle={toggleChat} />
       {primary && <DashboardNavigation variant="top" />}
-      {primary && activePath !== pathname && <div className={styles.navigationPending}>
-        <LoadingRegion label={'Loading dashboard' + '\u2026'} delay={200} />
+      {primary && activePath && activePath !== pathname && !filterPending && <div className={styles.navigationPending}>
+        <ReplovaLoading label={`Loading ${dashboardPageLabel(activePath)}`} delay={200} />
       </div>}
       <Content className={`${preview ? '' : 'main'} ${styles.contentFrame}`} id={preview ? 'demo-work' : 'main-content'}>{primary ? <PanelTransition pathname={pathname!}>{children}</PanelTransition> : children}</Content>
     </section>
-    <div ref={panel} id="ask-replova-panel" data-part="assistant" className={styles.assistantSlot} data-open={chatOpen} data-closed-rail={closedRail || undefined} data-sheet={sheet === 'chat'}
+    <div ref={panel} id="ask-replova-panel" data-part="assistant" className={styles.assistantSlot} data-open={chatOpen} data-sheet={sheet === 'chat'}
       role={compact && chatOpen ? 'dialog' : undefined} aria-modal={compact && chatOpen || undefined}
-      aria-label="Ask Replova AI" tabIndex={-1} inert={!chatOpen && !closedRail} aria-hidden={!chatOpen && !closedRail}
+      aria-label="Ask Replova AI" tabIndex={-1} inert={filterPending || !chatOpen} aria-hidden={!chatOpen}
       onKeyDown={event => {
         if (!compact || event.key !== 'Tab') return
         const items = event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,textarea,[tabindex="0"]')
@@ -126,12 +127,11 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
       }}>
       <Chat key={identity} product={product} workspace={workspace} onClose={closeChat} />
-      {closedRail && <aside className={styles.closedAssistant}>
-        <span>Replova AI</span>
-        <button type="button" onClick={toggleChat}>Open Replova AI</button>
-      </aside>}
     </div>
-    {compact && sheet && <button type="button" className={styles.backdrop} aria-label="Close open panel"
+    {filterPending && <div className={styles.filterOverlay}>
+      <ReplovaLoading label={`Loading ${dashboardPageLabel(pathname ?? '')} results`} />
+    </div>}
+    {compact && sheet && !filterPending && <button type="button" className={styles.backdrop} aria-label="Close open panel"
       onClick={() => { if (chatOpen) closeChat(); else { setSheet(null); navTrigger.current?.focus() } }} />}
   </div>
 }

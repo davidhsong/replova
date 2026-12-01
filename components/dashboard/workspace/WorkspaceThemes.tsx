@@ -1,3 +1,4 @@
+import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import Link from 'next/link'
 import { dashboardUrl, dateLabel, feedbackPage, percent, share, signed, workspaceScope, workspaceSummary } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
@@ -42,7 +43,7 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
             <h2>Most common concerns</h2><p>Share of all responses, compared with the prior period</p>
             <table className={styles.table}><thead><tr><th>Theme</th><th>Share</th><th>Change</th></tr></thead>
               <tbody>{ranked.filter(t => t.concern || t.prior).map(t => <tr key={t.key} className={t.key === selected?.key ? styles.selectedRow : undefined}>
-                <th><Link href={dashboardUrl(path, scope.query, { theme:t.key, polarity:'concern' })}>{t.name}</Link></th>
+                <th><DashboardFilterLink href={dashboardUrl(path, scope.query, { theme:t.key, polarity:'concern' })}>{t.name}</DashboardFilterLink></th>
                 <td>{percent(share(t.concern, total))}</td>
                 <td>{prior ? signed(share(t.concern, total) - share(t.prior, prior), 1) + ' pp' : '—'}</td>
               </tr>)}</tbody>
@@ -52,9 +53,9 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
       </Card>
       <Card title={selected?.name ?? 'Supporting feedback'} description={selected ? (selected.praise + selected.concern) + ' responses mentioned this theme' : undefined}>
         {selected ? <>
-          <div className={styles.segments}>{(['concern', 'praise'] as const).map(value => <Link key={value}
+          <div className={styles.segments}>{(['concern', 'praise'] as const).map(value => <DashboardFilterLink key={value}
             href={dashboardUrl(path, scope.query, { theme:selected.key, polarity:value })}
-            aria-current={polarity === value ? 'true' : undefined}>{value === 'praise' ? 'Praise' : 'Concerns'} ({selected[value]})</Link>)}</div>
+            aria-current={polarity === value ? 'true' : undefined}>{value === 'praise' ? 'Praise' : 'Concerns'} ({selected[value]})</DashboardFilterLink>)}</div>
           <section className={styles.section}><h2>Supporting feedback</h2><p>Select a comment to read the full response.</p>
             <div className={styles.evidence}>{matches?.rows.map(row => <Link key={row.id}
               href={dashboardUrl('/dashboard/feedback', scope.query, { start:scope.start, end:scope.end, theme:selected.key, polarity, entry:row.id })}>

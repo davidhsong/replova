@@ -47,3 +47,25 @@
 :global([data-reference-dashboard=true]) .composer button:disabled { visibility:hidden; }
 
 .header .newChat { width:auto; color:inherit; font:inherit; margin-left:-4px; padding:0 4px; }
+
+
+.chat[data-workspace-chat] .composer:has(.stop) textarea { padding-right:42px; }
+.chat[data-workspace-chat] .composer:has(.stop) button[type=submit] { visibility:hidden; }
+.chat[data-workspace-chat] .composer .stop {
+  inset:8px 8px auto auto; width:29px; height:29px; padding:0; display:grid; place-items:center;
+  border-radius:50%; background:#182130; color:white;
+}
+.chat[data-workspace-chat] .composer .stop:hover { background:#344054; }
+.stopSquare { width:9px; height:9px; border-radius:1.5px; background:currentColor; }
+.answer h4 { margin:0; font-weight:700; line-height:1.45; }
+.answer h4:not(:first-child) { margin-top:.35em; }
+.answer ol { margin:0; padding-inline-start:1.25em; list-style:decimal; }
+.answer :is(ul,ol) :is(ul,ol) { margin-top:.3em; }
+.followUps { display:grid; gap:5px; padding:0; margin:1px 0 0; list-style:none; }
+.followUps button {
+  display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%;
+  border:1px solid #dce4e9; border-radius:6px; padding:6px 8px; background:#f6f8fa;
+  color:#253d52; font:inherit; text-align:left; cursor:pointer;
+}
+.followUps button:not(:disabled):hover { background:#eaf0f5; border-color:#b6c6d4; }
+.followUps button:disabled { opacity:.6; cursor:default; }

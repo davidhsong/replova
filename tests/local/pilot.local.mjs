@@ -209,7 +209,9 @@ async function run() {
           await delay(250)
           if (request.stream && feature === 'workspace_feedback_answer') {
             const answer = '**What needs attention**\n- Pickup waits drew the most complaints this week.\n  - 27 of 177 responses mentioned the wait (15.3%).\n\n**What to do next**\n- Give a pickup estimate at checkout.\n  - Check next week?s results.'
-            const result = JSON.stringify({ answer })
+            const result = JSON.stringify({ answer, followUps: [
+              'Which comments mention pickup delays?', 'How should I measure improvements to pickup time?',
+            ] })
             const response = { id:'resp_dashboard_fixture', object:'response', status:'completed', model:request.model,
               output:[{id:'message_fixture',type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:result,annotations:[]}]}],
               usage:{input_tokens:12,output_tokens:9} }
