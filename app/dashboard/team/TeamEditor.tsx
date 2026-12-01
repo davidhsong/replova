@@ -112,6 +112,16 @@ export function TeamEditor({ member, options }: { member?:TeamMember; options:Te
                 <ProfileChoice kind="title" label="Job title" value={title} onChange={setTitle} options={options.filter(option=>option.kind==='title')} />
                 <ProfileChoice kind="department" label="Department" value={department} onChange={setDepartment} options={options.filter(option=>option.kind==='department')} />
               </div>
+              <fieldset className={styles.contactFields}>
+                <legend>Contact information <small>Optional</small></legend>
+                <p>Visible to the workspace owner.</p>
+                <div className={styles.profileRole}>
+                  <label>Email<input name="contact_email" type="email" maxLength={254} defaultValue={member?.contact_email} autoComplete="off" /></label>
+                  <label>Phone<input name="contact_phone" type="tel" maxLength={50} defaultValue={member?.contact_phone} autoComplete="off" /></label>
+                </div>
+                <label>Contact notes<input name="contact_notes" maxLength={400} defaultValue={member?.contact_notes}
+                  placeholder="Extension or best time to reach them" /></label>
+              </fieldset>
               <label><span>Responsibilities <small>Optional</small></span>
                 <textarea name="responsibilities" rows={4} maxLength={2000} value={responsibilities}
                   onChange={event=>setResponsibilities(event.target.value)} placeholder="Add a few words about what they do day to day." /></label>
@@ -121,7 +131,7 @@ export function TeamEditor({ member, options }: { member?:TeamMember; options:Te
               </div>
             </div>
             {error && <p className={layout.error} role="alert">{error}</p>}
-            <div className={layout.footer}>{member ? <button className={styles.remove} type="button" onClick={()=>{setError('');setConfirm(true)}}>Remove team member</button>
+            <div className={layout.footer}>{member && !member.is_workspace_owner ? <button className={styles.remove} type="button" onClick={()=>{setError('');setConfirm(true)}}>Remove team member</button>
               : <button className={layout.secondary} type="button" onClick={()=>dialog.current?.close()}>Cancel</button>}
               <button className={layout.primary}>{member ? 'Save changes' : 'Add team member'}</button></div>
           </form>}

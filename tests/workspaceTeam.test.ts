@@ -75,3 +75,31 @@ test('department and job title changes backfill, preserve assignments and stay w
     await assert.rejects(db.query('select * from team_directory_options'),/permission denied/)
   } finally {await db.close()}
 })
+
+test('workspace owners are provisioned once and employee contacts stay workspace scoped', async()=>{
+  const db=await createDatabase(51)
+  try {
+    await db.exec(await readFile('tests/sql/feedbackFlowDemo.sql','utf8'))
+    const {rows:[workspace]}=await db.query<{id:string;account_id:string;owner_email:string}>(
+      'select w.id,w.account_id,a.owner_email from business_workspaces w join accounts a on a.id=w.account_id limit 1')
+    await applyMigration(db,'052_team_owner_and_contact.sql')
+    const {rows:[other]}=await db.query<{id:string}>("insert into business_workspaces(account_id,name) values($1,'New Team') returning id",[workspace.account_id])
+    await db.query("update business_workspaces set status='active' where id=$1",[other.id])
+    const owners=await db.query<{workspace_id:string;contact_email:string}>('select workspace_id,contact_email from playbook_people where is_workspace_owner')
+    assert.deepEqual(owners.rows.map(row=>row.workspace_id).sort(),[workspace.id,other.id].sort())
+    assert.ok(owners.rows.every(row=>row.contact_email===workspace.owner_email))
+    await assert.rejects(db.query('update playbook_people set active=false where workspace_id=$1 and is_workspace_owner',[workspace.id]),/playbook_active_workspace_owner/)
+    assert.equal((await db.query<{matched:boolean}>("select dashboard_employee_match('The workspace was tidy','Workspace owner',true) matched")).rows[0].matched,false)
+    const {rows:[member]}=await db.query<{id:string}>(`select save_team_member_contacts($1,null,null,'New Member','Coordinator','Service',
+      '',true,true,'staff@example.test','+1 555 0100','Weekdays only') id`,[workspace.id])
+    const saved=await db.query('select contact_email,contact_phone,contact_notes from playbook_people where id=$1',[member.id])
+    assert.deepEqual(saved.rows,[{contact_email:'staff@example.test',contact_phone:'+1 555 0100',contact_notes:'Weekdays only'}])
+    const {rows:[attempt]}=await db.query<{id:string|null}>(`select save_team_member_contacts($1,null,$2,'Wrong workspace','Business owner',
+      'General Operations','',false,false,'other@example.test','','') id`,[other.id,member.id])
+    assert.equal(attempt.id,null)
+    assert.deepEqual((await db.query('select contact_email,contact_phone,contact_notes from playbook_people where id=$1',[member.id])).rows,saved.rows)
+    await db.exec('set role authenticated')
+    assert.equal((await db.query('select contact_email from playbook_people')).rows.length,0)
+    await assert.rejects(db.query("select save_team_member_contacts($1,null,null,'Unauthorized','Business owner','General Operations','',false,false,'','','')",[workspace.id]),/permission denied/)
+  } finally {await db.close()}
+})

@@ -74,15 +74,7 @@ export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
   const router = useRouter()
   const { active, scope, navigate, preview, overviewOnly } = useContext(WorkspaceNavigation)
   const index = overviewOnly ? 0 : primaryPages.findIndex(([path]) => path === active || path !== '/dashboard' && active.startsWith(path + '/'))
-  const offsets = [0, 82.53, 176.68, 248.78, 333.4, 410.2]
-  const sizes = [61.7, 79.7, 57.1, 68.5, 76.8, 53]
-  const style = {
-    '--item': Math.max(index, 0),
-    '--mobile-x': [0, 66, 155, 213, 288, 379][index] / 4.32 || 0,
-    '--mobile-w': [66, 89, 58, 75, 91, 53][index] / 432 || 0,
-    '--x': (offsets[index] ?? 0) + 'px',
-    '--w': sizes[index] ?? sizes[0],
-  } as React.CSSProperties
+  const style = { '--item': Math.max(index, 0) } as React.CSSProperties
   return <nav className={variant === 'side' ? styles.side : styles.top} aria-label={variant === 'side' ? 'Workspace navigation' : 'Dashboard tabs'} style={style}>
     <span aria-hidden="true" className={styles.indicator} data-active={index >= 0} />
     {primaryPages.map(([path, label], i) => overviewOnly && i !== index ? <span key={path} className={styles.sampleItem} aria-disabled="true">

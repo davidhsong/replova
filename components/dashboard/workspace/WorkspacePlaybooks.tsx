@@ -1,4 +1,4 @@
-import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
+import { DashboardFilterLink, DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
 import { createDashboardPlan, updateDashboardPlan } from '@/app/dashboard/workspace-actions'
 import { checked } from '@/lib/pilot/access'
 import type { Query } from '@/lib/pilot/feedback'
@@ -7,6 +7,8 @@ import { planSteps, type WorkspaceBook } from '@/lib/dashboardPlan'
 import { dashboardUrl, dateLabel, feedbackPage, percent, share, shiftDay, workspaceScope, workspaceSummary, type WorkspaceScope } from '@/lib/workspaceFeedback'
 import { Card, Empty, EvidenceLink, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
 import { FormButton } from './FormButton'
+import { PlaybookAssignee } from './PlaybookAssignee'
+import { teamDirectory } from '@/lib/workspaceTeam'
 
 const path = '/dashboard/playbooks'
 
@@ -59,7 +61,6 @@ export async function WorkspacePlaybooks({ query }: { query: Query }) {
             </DashboardFilterLink>)}</div>
         })}</div>
         {!visible.length && <Empty>No playbooks match this view.</Empty>}
-        {details && suggested[0] && <CreatePlan scope={scope} theme={suggested[0].theme} />}
       </Card>
       <Card loading="playbook-plan" title={selected?.title ?? 'Plan your next action'} description={details ? details.state.nextAction : undefined}
         controls={selected && <span className={styles.badge}>{selected.status}</span>}>
@@ -76,7 +77,7 @@ export async function WorkspacePlaybooks({ query }: { query: Query }) {
 function CreatePlan({ scope, theme }: { scope: WorkspaceScope; theme?: string }) {
   return <form className={styles.settingsForm} action={createDashboardPlan.bind(null,scope.query)}>
     <input name="theme" type="hidden" value={theme ?? ''} />
-    <FormButton primary>Create playbook</FormButton>
+    <FormButton primary overlay="Creating playbook…">Create playbook</FormButton>
   </form>
 }
 
@@ -91,18 +92,27 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
   const baselineConcern = saved.concerns ?? book.snapshot.evidence.length
   const complete = days > 0 && followEnd < localDay(book.snapshot.timezone)
   const targetScope = { ...scope, ids:[book.location_id], start:followStart, end:followEnd, q:{} }
-  const [follow, concerns] = complete && theme ? await Promise.all([
-    feedbackPage(targetScope,0,1), feedbackPage({ ...targetScope, q:{ theme, polarity:'concern' } },0,1),
-  ]) : [null,null]
+  const [people, follow, concerns] = await Promise.all([
+    teamDirectory(scope),
+    complete && theme ? feedbackPage(targetScope,0,1) : null,
+    complete && theme ? feedbackPage({ ...targetScope, q:{ theme, polarity:'concern' } },0,1) : null,
+  ])
   const done = planSteps(book).filter(s=>saved.steps?.[s.key]?.done).length
   const query = { ...scope.q, plan:book.id }
+  const baseline = { location:book.location_id, range:'custom', start:baselineStart, end:baselineEnd, theme,
+    polarity:saved.concerns===undefined ? undefined : 'concern' }
+  const followUp = { ...baseline, start:followStart, end:followEnd }
+  const teamOptions:[string,string][]=[['','Unassigned'],...people.map(person=>[
+    person.id, person.display_name=== 'Workspace owner' ? person.display_name : person.display_name + ' · ' + (person.is_workspace_owner ? 'Workspace owner' : person.job_title),
+  ] as [string,string])]
+  const planOwner=people.find(person=>person.id===saved.ownerId)?.display_name ?? saved.owner
   return <>
-    <p>{[saved.owner,scope.locations.find(l=>l.id===book.location_id)?.name,saved.due ? 'Due ' + dateLabel(saved.due) : ''].filter(Boolean).join(' · ')}</p>
+    <p>{[planOwner,scope.locations.find(l=>l.id===book.location_id)?.name,saved.due ? 'Due ' + dateLabel(saved.due) : ''].filter(Boolean).join(' · ')}</p>
     <details className={styles.planEdit}><summary>Edit</summary>
       <form action={updateDashboardPlan.bind(null,book.id,query)} className={styles.settingsForm}>
         <input type="hidden" name="version" value={saved.version ?? 0} />
         <label>Title<input name="title" defaultValue={saved.title || book.theme} maxLength={100} /></label>
-        <label>Owner<input name="owner" defaultValue={saved.owner} maxLength={80} /></label>
+        <label>Owner<input name="owner" defaultValue={planOwner} maxLength={120} /></label>
         <label>Due date<input name="due" type="date" defaultValue={saved.due} /></label>
         <label>Target concern share (%)<input name="target" type="number" min="0" max="100" step=".1" defaultValue={saved.target} /></label>
         <label>Business measure<input name="measure" defaultValue={saved.measure?.label} maxLength={120} /></label>
@@ -115,43 +125,82 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
       <h3>{book.theme} concerns</h3>
       <div className={styles.metrics}><div><strong>{percent(share(baselineConcern,baselineTotal))}</strong><p>Starting share</p></div>
         <div><strong>{saved.target === undefined ? '—' : percent(saved.target)}</strong><p>Target share or lower</p></div></div>
-      <EvidenceLink scope={scope} query={{ location:book.location_id, start:baselineStart,end:baselineEnd,theme,polarity:saved.concerns === undefined ? undefined : 'concern' }}>
+      <EvidenceLink scope={scope} query={baseline}>
         {baselineConcern} of {baselineTotal} responses {saved.concerns === undefined ? 'mentioned this theme' : 'raised this concern'}
       </EvidenceLink>
     </div>
     <section className={styles.section}><div className={styles.cardHeader}><div><h2>Action checklist</h2><p>Open a step for instructions and an owner.</p></div><small>{done} of 4 complete</small></div>
-      <ul className={styles.checklist}>{planSteps(book).map(step => {
+      <ul className={styles.checklist}>{planSteps(book).map((step,index) => {
         const state = saved.steps?.[step.key]
-        const owner = state?.owner || saved.owner
+        const ownerId=state ? state.ownerId : saved.ownerId
+        const storedName=state ? state.owner : planOwner
+        const byName=people.filter(person=>person.display_name===storedName || (storedName==='Workspace owner' && person.is_workspace_owner))
+        const assigned=ownerId ? people.find(person=>person.id===ownerId) : byName.length===1 ? byName[0] : undefined
+        const owner=assigned?.display_name ?? storedName
         return <li key={step.key} className={styles.stepCard}><details className={styles.step}><summary>
           <span className={styles.stepStatus} data-complete={Boolean(state?.done)} aria-hidden="true">
-            {state?.done && <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="m3 8 3 3 7-7" /></svg>}
+            {state?.done ? <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="m3 8 3 3 7-7" /></svg> : index+1}
           </span>
           <span className={styles.stepTitle}><strong>{step.title}</strong>
             <small>{state?.done ? 'Complete' : 'Open'}{owner ? ' · ' + owner : ''}</small>
           </span>
           <svg className={styles.stepChevron} viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
         </summary>
-          <div className={styles.stepBody}><p>{step.instruction}</p>
+          <div className={styles.stepBody}>
+            <div className={styles.stepGuidance}>
+              {step.key==='evidence' && <>
+                <ol><li>Open the starting feedback and read the original comments for this location.</li>
+                  <li>Note when and where the concern comes up. Look for the same problem across several responses.</li>
+                  <li>Write down the pattern and one or two examples to discuss with your team.</li></ol>
+                <EvidenceLink scope={scope} query={baseline}>Open starting feedback</EvidenceLink>
+                {(book.snapshot.evidence ?? []).length>0 && <ul className={styles.stepEvidence}>{book.snapshot.evidence.slice(0,3).map(item=>
+                  <li key={item.id}><EvidenceLink scope={scope} query={{...baseline,theme:undefined,polarity:undefined,entry:item.id}}>
+                    Open response from {dateLabel(item.at,book.snapshot.timezone)}
+                  </EvidenceLink>{item.excerpt && <p>{item.excerpt}</p>}</li>)}</ul>}
+              </>}
+              {step.key==='action' && <>
+                <div className={styles.stepRecommendation}><strong>Suggested action</strong><p>{step.instruction}</p></div>
+                <ol><li>Pick one change the team can test at this location. In the notes, write what should change and when it starts.</li>
+                  <li>Choose one team member below. Agree on what they’ll do and when you’ll check in.</li>
+                  <li>Record a starting value for a business measure you already track, such as wait time, refunds, or repeat visits. Use Edit at the top of the plan.</li></ol>
+                <DashboardPanelLink className={styles.textLink} href="/dashboard/team">Open Team directory →</DashboardPanelLink>
+              </>}
+              {step.key==='check' && <>
+                <ol><li>Check with the assignee that the change is in use. Watch the process during a comparable day or shift.</li>
+                  <li>Read follow-up feedback for {dateLabel(followStart)}–{dateLabel(followEnd)}. Look for the same concern and any new issues.</li>
+                  <li>Record what was tried and one concrete observation. If little feedback has arrived, keep collecting it.</li></ol>
+                <EvidenceLink scope={scope} query={followUp}>Open follow-up feedback</EvidenceLink>
+              </>}
+              {step.key==='measure' && <>
+                <ol><li>Compare how many customers raised the concern in each period and how many responded in total.</li>
+                  <li>Check whether you reached the target. Use Edit at the top of the plan to record the follow-up value for your business measure.</li>
+                  <li>Record your decision to keep, adjust, or stop the change. Mark this step complete when the team agrees on what to do next.</li></ol>
+                <a className={styles.textLink} href="#playbook-outcome">Go to the outcome comparison →</a>
+              </>}
+            </div>
           <form action={updateDashboardPlan.bind(null,book.id,query)} className={styles.stepForm}>
             <input type="hidden" name="step" value={step.key} />
             <input type="hidden" name="version" value={saved.version ?? 0} />
-            <label className={styles.stepOwner}>Assigned to<input name="owner" placeholder="Team member’s name" maxLength={80} defaultValue={owner} /></label>
+            <label className={styles.stepNotes}>Step notes <small>Optional</small>
+              <textarea name="note" rows={2} maxLength={1000} defaultValue={state?.note} placeholder="Record what the team found, decided, or changed." />
+            </label>
+            <PlaybookAssignee key={saved.version ?? 0} value={assigned?.id ?? (owner ? 'legacy' : '')}
+              options={owner && !assigned ? [['legacy',owner+' (previous assignment)'],...teamOptions] : teamOptions} />
             <div className={styles.stepActions}>
               <label><input type="checkbox" name="done" value="1" defaultChecked={state?.done} /> Mark complete</label>
-              <FormButton primary stepOverlay>Save step</FormButton>
+              <FormButton primary overlay="Saving step…">Save step</FormButton>
             </div>
           </form></div>
         </details></li>
       })}</ul>
     </section>
-    <section className={styles.section}><h2>Measure the outcome</h2>
+    <section id="playbook-outcome" className={styles.section}><h2>Measure the outcome</h2>
       <p>Compare {dateLabel(followStart)}–{dateLabel(followEnd)} with the starting period, {dateLabel(baselineStart)}–{dateLabel(baselineEnd)}.</p>
-      <details><summary className={styles.button + ' ' + styles.primary}>View measurement</summary>
-        {follow ? <p>{follow.total ? percent(share(concerns?.total ?? 0,follow.total)) + ' concern share in ' + follow.total + ' follow-up responses.' : 'No feedback was recorded in the follow-up period.'}</p>
-          : <p>Pending until the follow-up period is complete.</p>}
-        {saved.measure && <p>{saved.measure.label} · {saved.measure.baseline || 'No starting value'} → {saved.measure.followUp || 'Pending'}</p>}
-      </details>
+      <dl className={styles.outcome}>
+        <div><dt>Starting period</dt><dd>{baselineConcern} of {baselineTotal} responses{baselineTotal>0 && ` (${percent(share(baselineConcern,baselineTotal))})`}</dd></div>
+        <div><dt>Follow-up period</dt><dd>{follow ? follow.total ? `${concerns?.total ?? 0} of ${follow.total} responses (${percent(share(concerns?.total ?? 0,follow.total))})` : 'No feedback received' : 'Pending until the period ends'}</dd></div>
+        {saved.measure && <div><dt>{saved.measure.label}</dt><dd>{saved.measure.baseline || 'No starting value'} → {saved.measure.followUp || 'Pending'}</dd></div>}
+      </dl>
     </section>
   </>
 }

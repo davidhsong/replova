@@ -139,9 +139,12 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     await pc.goto(origin+'/dashboard/playbooks?plan='+book.id)
     const step=pc.locator('details').filter({hasText:'Choose and assign an action'})
     const summary=step.locator('summary')
+    const {rows:[assignee]}=await client.query(`insert into playbook_people(workspace_id,display_name,job_title)
+      values($1,'Front desk lead','Service coordinator') returning id`,[workspace.id])
+    await pc.reload()
     await summary.click()
-    const edited=step.getByLabel('Assigned to')
-    await edited.fill('Front desk lead')
+    await step.getByRole('button',{name:'Assigned to'}).click()
+    await pc.locator('[popover]:popover-open').getByRole('button',{name:/Front desk lead/}).click()
     await step.getByLabel('Mark complete').check()
     await pc.route('**/dashboard/playbooks?*', async route=>{
       if(route.request().method()==='POST') await new Promise(resolve=>setTimeout(resolve,550))
@@ -157,7 +160,7 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     }))
     await summary.getByText('Complete · Front desk lead').waitFor()
     assert.deepEqual((await client.query('select dashboard_plan from issue_playbooks where id=$1',[book.id]))
-      .rows[0].dashboard_plan.steps.action,{owner:'Front desk lead',done:true})
+      .rows[0].dashboard_plan.steps.action,{owner:'Front desk lead',ownerId:assignee.id,done:true,note:''})
 
     const route=origin+'/api/dashboard/chat'
     const body = question => ({product:'Dot',question,workspace:{id:workspace.id,location:locations[0].id},turnId:randomUUID()})

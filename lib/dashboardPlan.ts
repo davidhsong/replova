@@ -4,13 +4,14 @@ export type DashboardPlan = {
   version?: number
   title?: string
   owner?: string
+  ownerId?: string
   due?: string
   target?: number
   total?: number
   concerns?: number
   recommendation?: string
   measure?: { label: string; baseline: string; followUp: string }
-  steps?: Record<string, { owner: string; done: boolean }>
+  steps?: Record<string, { owner: string; ownerId?: string; done: boolean; note?: string }>
 }
 
 export function planSteps(book: Book & {dashboard_plan?:DashboardPlan}) {

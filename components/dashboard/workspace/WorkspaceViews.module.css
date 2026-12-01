@@ -156,6 +156,7 @@
 .stepCard { position:relative; border-radius:8px; }
 .stepSaving:not(:has([role=status])) { display:none; }
 .stepSaving { position:absolute; inset:0; z-index:13; border:1px solid var(--ui-line); border-radius:8px; background:#fafcfd; display:grid; place-items:center; }
+.card .stepSaving { border-radius:inherit; }
 .step:has(.stepSaving [role=status])::details-content { overflow:visible; }
 .step > summary { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; padding:11px 13px; cursor:pointer; list-style:none; }
 .step > summary::-webkit-details-marker { display:none; }
@@ -168,10 +169,22 @@
 .stepChevron { width:15px; transition:transform .2s ease; }
 .step[open] .stepChevron { transform:rotate(180deg); }
 .stepBody { border-top:1px solid var(--ui-line); padding:12px 13px 13px; }
-.stepBody > p { margin:0 0 12px; color:var(--ui-muted); }
+.stepGuidance { display:grid; justify-items:start; gap:10px; margin-bottom:14px; }
+.stepGuidance ol { display:grid; gap:6px; padding-left:19px; margin:0; }
+.stepRecommendation { padding:9px 11px; background:#f2f6f8; border:1px solid var(--ui-line); border-radius:5px; }
+.stepRecommendation p,.stepEvidence p { margin-top:4px; color:var(--ui-muted); }
+.stepEvidence { width:100%; display:grid; gap:5px; list-style:none; padding:0; margin:0; }
+.stepEvidence li { border-left:2px solid #ccdce7; padding:3px 8px; overflow-wrap:anywhere; }
 .stepForm { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
 .stepOwner { display:grid; gap:5px; flex:1; min-width:min(100%,145px); font-weight:600; }
-.stepOwner input { width:100%; min-height:34px; }
+.stepOwner button[aria-expanded] { width:100%; max-width:none; min-height:34px; }
+.stepNotes { display:grid; gap:5px; width:100%; font-weight:600; }
+.stepNotes small { color:var(--ui-muted); font-weight:400; }
+.stepNotes textarea { width:100%; min-height:54px; padding:8px; border:1px solid var(--ui-line); border-radius:5px; font:inherit; font-weight:400; resize:vertical; }
+.outcome { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:8px; margin:10px 0 0; }
+.outcome > div { padding:10px; border:1px solid var(--ui-line); border-radius:5px; background:white; }
+.outcome dt { color:var(--ui-muted); }
+.outcome dd { margin:3px 0 0; font-weight:600; }
 .stepActions { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; justify-content:space-between; }
 .stepActions label { display:inline-flex; align-items:center; gap:6px; min-height:34px; }
 .stepActions input[type=checkbox] { width:15px; height:15px; accent-color:#294b6c; }

@@ -10,7 +10,7 @@ import styles from './Team.module.css'
 export default async function TeamPage({searchParams}: {searchParams:Promise<Query>}) {
   const query=await searchParams
   const scope=await workspaceScope({...query,location:'all'})
-  const [members,counts,options]=await Promise.all([teamDirectory(scope),teamStats(scope),teamOptions(scope)])
+  const [members,counts,options]=await Promise.all([teamDirectory(scope,true),teamStats(scope),teamOptions(scope)])
   const usage=new Map<string,number>()
   for (const member of members) for (const [kind,name] of [['department',member.department],['title',member.job_title]]) {
     const key=kind+':'+name.trim().toLowerCase()
@@ -49,7 +49,8 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
         </ViewFilters>
         {filtered.length ? <ul className={styles.directory}>{filtered.map(member=><li key={member.id}>
           <span className={styles.initial} aria-hidden="true">{member.display_name.slice(0,1)}</span>
-          <div><strong><Link className={styles.name} href={dashboardUrl('/dashboard/team',query,{member:member.id})}>{member.display_name}</Link></strong><p>{member.job_title} · {member.department}</p>
+          <div><strong><Link className={styles.name} href={dashboardUrl('/dashboard/team',query,{member:member.id})}>{member.display_name}</Link></strong>
+            {member.is_workspace_owner && member.display_name!=='Workspace owner' && <span className={styles.ownerBadge}>Workspace owner</span>}<p>{member.job_title} · {member.department}</p>
             {member.id===active?.id && member.responsibilities && <p className={styles.notes}>{member.responsibilities}</p>}
             <Link href={employeeFeedbackUrl(member.id)}>View private feedback ({member.privateCount})</Link></div>
           <TeamEditor member={member} options={options} />
@@ -67,6 +68,11 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
         <p className={styles.note}>Counts match names in feedback and imported Google reviews. Each response counts once per employee. Shared first names require a full name.</p>
       </Card>
       {active && <Card title={active.display_name} description={active.job_title+' · '+active.department}>
+        {(active.contact_email || active.contact_phone || active.contact_notes) && <dl className={styles.contactDetails}>
+          {active.contact_email && <div><dt>Email</dt><dd><a href={'mailto:'+encodeURIComponent(active.contact_email).replace('%40','@')}>{active.contact_email}</a></dd></div>}
+          {active.contact_phone && <div><dt>Phone</dt><dd>{active.contact_phone}</dd></div>}
+          {active.contact_notes && <div><dt>Contact notes</dt><dd>{active.contact_notes}</dd></div>}
+        </dl>}
         <Link href={employeeFeedbackUrl(active.id)}>View all matching private feedback</Link>
         <h3 className={styles.note}>Recent matching Google reviews</h3>
         {publicReviews.length?<ul className={styles.reviews}>{publicReviews.map((review,index)=><li key={index}><strong>{review.rating} / 5</strong>

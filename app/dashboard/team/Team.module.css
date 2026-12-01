@@ -18,6 +18,14 @@
 .profileFields,.profileFields label,.teamChoice,.optionEditor label { display:grid; gap:6px; min-width:0; font-weight:600; }
 .profileFields { gap:15px; }
 .profileFields small { font-size:11px; font-weight:400; color:#52616e; margin-left:5px; }
+.contactFields { display:grid; gap:10px; min-width:0; margin:0; padding:10px 12px 12px; border:1px solid #dce4e9; border-radius:6px; }
+.contactFields legend { padding-inline:4px; }
+.contactFields p { color:#52616e; font-size:12px; font-weight:400; }
+.contactDetails { display:grid; gap:6px; margin:0 0 12px; }
+.contactDetails div { display:grid; grid-template-columns:78px minmax(0,1fr); gap:6px; }
+.contactDetails dt { color:#52616e; }
+.contactDetails dd { margin:0; overflow-wrap:anywhere; }
+.ownerBadge { display:inline-block; margin-left:6px; padding:1px 5px; background:#e5eff4; color:#214561; border-radius:4px; font-size:10px; }
 .profileRole { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:12px; }
 .teamChoice button[aria-expanded] { width:100%; max-width:none; min-height:42px; padding:8px 11px; border-color:#bfccd5; border-radius:5px; font-size:13px; }
 .teamDialog form input:not([type=hidden]) { min-height:42px; padding:8px 11px; border-color:#bfccd5; border-radius:5px; font-size:13px; font-weight:400; }

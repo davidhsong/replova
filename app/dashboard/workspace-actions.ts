@@ -50,11 +50,11 @@ export async function createDashboardPlan(query: Query, form: FormData) {
   const prior=checked(await scope.admin.from('issue_playbooks').select('theme,dashboard_plan,snapshot').eq('id',id).single())
   if (!prior) redirect(dashboardUrl(playbooks,query,{notice:'Could not load this Playbook. Try again.'}))
   if (prior.dashboard_plan.version || prior.snapshot.start!==scope.start || prior.snapshot.endExclusive!==shiftDay(scope.end,1))
-    redirect(dashboardUrl(playbooks,query,{plan:id,theme}))
+    redirect(dashboardUrl(playbooks,query,{plan:id,theme,status:undefined,notice:undefined}))
   const [all,people] = await Promise.all([
     feedbackPage({...scope,q:{}},0,1),
     scope.admin.from('playbook_people').select('id,display_name,job_title').eq('workspace_id',scope.workspace.id)
-      .eq('active',true).order('display_name').limit(30).then(checked),
+      .eq('active',true).order('is_workspace_owner',{ascending:false}).order('display_name').limit(30).then(checked),
   ])
   const baseline=share(evidence.total,all.total)
   const draft=await createStructuredResponse<{title:string;owner_id:string|null;target:number;days:number;action:string}>({
@@ -66,10 +66,11 @@ export async function createDashboardPlan(query: Query, form: FormData) {
       title:{type:'string'},owner_id:{type:['string','null']},target:{type:'number'},days:{type:'integer'},action:{type:'string'},
     }},maxOutputTokens:350,signal:AbortSignal.timeout(15000),
   }).then(result=>result.data).catch(()=>null)
+  const owner=people?.find(person=>person.id===draft?.owner_id) ?? people?.[0]
   const dashboardPlan = {
     version:1,total:all.total,concerns:evidence.total,
     title:draft?.title?.trim().slice(0,100) || 'Address ' + prior.theme.toLowerCase(),
-    owner:people?.find(person=>person.id===draft?.owner_id)?.display_name ?? 'Workspace owner',
+    owner:owner?.display_name ?? 'Workspace owner',ownerId:owner?.id,
     due:shiftDay(localDay(scope.location.pilot_timezone),draft?.days && draft.days>=1 && draft.days<=30 ? draft.days : 7),
     target:Math.round((typeof draft?.target==='number' && draft.target>=0 && draft.target<baseline ? draft.target : baseline*.75)*10)/10,
     recommendation:draft?.action?.trim().slice(0,600) || 'Review the supporting responses, agree on one change, and check whether the concern comes up less often.',
@@ -81,11 +82,11 @@ export async function createDashboardPlan(query: Query, form: FormData) {
     .eq('snapshot->>endExclusive', new Date(Date.parse(scope.end) + 86400000).toISOString().slice(0,10)))
   after(() => advanceSimulation(id, locationId))
   revalidatePath(playbooks)
-  redirect(dashboardUrl(playbooks, scope.query, { plan:id, theme, start:scope.start, end:scope.end }))
+  redirect(dashboardUrl(playbooks, scope.query, { plan:id, theme, start:scope.start, end:scope.end,status:undefined,notice:undefined }))
 }
 
 export async function updateDashboardPlan(id: string, query: Query, form: FormData) {
-  const { admin, ids } = await workspaceScope(query)
+  const { admin, ids, workspace } = await workspaceScope(query)
   if (!isUuid(id) || !ids.length) return
   const book = checked(await admin.from('issue_playbooks').select('*')
     .in('location_id',ids).eq('id',id).eq('is_test',false).maybeSingle<WorkspaceBook>())
@@ -97,12 +98,26 @@ export async function updateDashboardPlan(id: string, query: Query, form: FormDa
   const step = field(form,'step',25)
   if (step) {
     if (!planSteps(book).some(s => s.key === step)) return
-    next.steps = { ...previous.steps, [step]:{ owner:field(form,'owner',80),done:form.get('done') === '1' } }
+    const value=field(form,'assignee',36)
+    const prior=previous.steps?.[step]
+    let owner='', ownerId:string|undefined
+    if (value==='legacy' || !form.has('assignee')) {
+      owner=prior?.owner ?? previous.owner ?? ''
+      ownerId=prior ? prior.ownerId : previous.ownerId
+    } else if (value) {
+      const member=isUuid(value) ? checked(await admin.from('playbook_people').select('id,display_name')
+        .eq('workspace_id',workspace.id).eq('id',value).eq('active',true).maybeSingle()) : null
+      if (!member) redirect(dashboardUrl(playbooks,query,{plan:id,notice:'This team member is no longer available. Choose another assignee.'}))
+      owner=member.display_name
+      ownerId=member.id
+    }
+    next.steps = { ...previous.steps, [step]:{ owner,ownerId,done:form.get('done') === '1',note:field(form,'note',1000) } }
   } else {
     const target = field(form,'target',6)
     const due = field(form,'due',10)
     next.title = field(form,'title',100)
-    next.owner = field(form,'owner',80)
+    next.owner = field(form,'owner',120)
+    if (next.owner!==previous.owner) delete next.ownerId
     next.due = isoDay(due) ? due : undefined
     next.target = target && Number(target) >= 0 && Number(target) <= 100 ? Number(target) : undefined
     const label = field(form,'measure',120)

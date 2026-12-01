@@ -9,6 +9,7 @@ import { teamOptions, type TeamOptionKind } from '@/lib/workspaceTeam'
 function refreshTeam() {
   revalidatePath('/dashboard/team')
   revalidatePath('/dashboard/playbook')
+  revalidatePath('/dashboard/playbooks')
 }
 
 export async function saveEmployee(id:string | null, form:FormData) {
@@ -22,10 +23,16 @@ export async function saveEmployee(id:string | null, form:FormData) {
   if ((id && !isUuid(id)) || values.display_name.length<2 || values.display_name.length>120 ||
     values.job_title.length<2 || values.job_title.length>120 || values.department.length<2 || values.department.length>100 ||
     values.responsibilities.length>2000) return {error:'Check the name, job title and department, then try again.'}
-  const result=await admin.rpc('save_team_member',{
+  const email=String(form.get('contact_email') ?? '').trim()
+  const phone=String(form.get('contact_phone') ?? '').trim()
+  const notes=String(form.get('contact_notes') ?? '').trim()
+  if (email.length>254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || phone.length>50 || /[\r\n]/.test(phone) || notes.length>400)
+    return {error:'Check the contact email, phone and notes, then try again.'}
+  const result=await admin.rpc('save_team_member_contacts',{
     p_workspace:workspace.id,p_actor:account.auth_user_id,p_id:id,p_name:values.display_name,
     p_title:values.job_title,p_department:values.department,p_responsibilities:values.responsibilities,
     p_new_title:form.get('new_title')==='1',p_new_department:form.get('new_department')==='1',
+    p_email:email,p_phone:phone,p_notes:notes,
   })
   if(result.error?.code==='P0001') return {error:'A selected job title or department has changed. Choose it again and retry.'}
   if(result.error || !result.data) return {error:'Could not save this employee. Try again.'}
@@ -37,7 +44,7 @@ export async function deleteEmployee(id:string) {
   const {admin,workspace}=await pilotContext()
   if(!isUuid(id)) return {error:'Employee is unavailable.'}
   const {error,data}=await admin.from('playbook_people').update({active:false,updated_at:new Date().toISOString()})
-    .eq('workspace_id',workspace.id).eq('id',id).eq('active',true).select('id').maybeSingle()
+    .eq('workspace_id',workspace.id).eq('id',id).eq('active',true).eq('is_workspace_owner',false).select('id').maybeSingle()
   if(error || !data) return {error:'Could not remove this employee. Refresh the directory and try again.'}
   refreshTeam()
   return {ok:true}
