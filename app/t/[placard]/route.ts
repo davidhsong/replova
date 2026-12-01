@@ -1,3 +1,4 @@
+import { observeDeviceTap } from '@/lib/deviceSetup'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { isUuid } from '@/lib/playbook'
 import { renderTapForm, tapDocument } from '@/lib/tapForm'
@@ -21,6 +22,17 @@ export async function GET(request: Request, { params }: Context) {
   const query = new URL(request.url).searchParams
   const test = query.get('test') === '1'
   const visit = query.get('visit')
+  if (!test && visit === null && request.headers.get('sec-purpose') !== 'prefetch') {
+    const observation = await observeDeviceTap(placard).catch(() => null)
+    if (observation) return new Response(null, {
+      status: 303,
+      headers: {
+        Location: '/device-setup/confirm?result=' + observation,
+        'Cache-Control': 'private, no-store',
+        'Referrer-Policy': 'no-referrer',
+      },
+    })
+  }
   if (visit !== null) {
     if (!isUuid(visit)) return expired(placard, test)
     const { data, error } = await getSupabaseAdmin().rpc('tap_resume', { p_placard: placard, p_encounter: visit })

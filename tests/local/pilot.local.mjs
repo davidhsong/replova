@@ -179,8 +179,9 @@ async function run() {
   const scopedCalls = []
   const flowRun=process.argv.includes('--flow')
   const profile=process.argv.includes('--profile-navigation')
+  const deviceRun=process.argv.includes('--add-device')
   const trips=[]
-  const evidenceRun=profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
+  const evidenceRun=deviceRun || profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
   const secondUser={...actor,id:randomUUID(),email:'second@example.invalid'}
   const secondSession={...session,user:secondUser,access_token:jwt('authenticated',secondUser.id)}
   if (evidenceRun) {
@@ -408,7 +409,8 @@ net.Socket.prototype.connect=function(...args){
     } catch {}
     await delay(500)
   }
-  if (profile) {
+  if (deviceRun) await (await import('./addDevice.mjs')).checkAddDevice({origin,session,secondSession,client})
+  else if (profile) {
     if (!devTrace) await profileNavigation({origin,session,client,trips})
     if (process.argv.includes('--dashboard-kit')) {
       await (await import('./dashboardKit.mjs')).checkDashboardKit({origin,session,client})

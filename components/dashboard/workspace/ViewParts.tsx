@@ -27,8 +27,8 @@ function ScopeIcon({ type }: { type: 'pin' | 'calendar' | 'filter' }) {
       : type === 'calendar' ? 'M3 4h10v10H3zM3 7h10M5 2v4m6-4v4' : 'M2 3h12L9 8v5l-2-1V8z'} />
   </svg>
 }
-export function ScopeBar({ scope, children, comparison, extra }: {
-  scope: WorkspaceScope; children?: ReactNode; comparison?: string; extra?: ReactNode;
+export function ScopeBar({ scope, children, comparison, extra, action }: {
+  scope: WorkspaceScope; children?: ReactNode; comparison?: string; extra?: ReactNode; action?: ReactNode;
 }) {
   const { location, locations, q, start, end, days } = scope
   return <div className={styles.toolbar}>
@@ -49,6 +49,7 @@ export function ScopeBar({ scope, children, comparison, extra }: {
       ? `Compared with ${dateLabel(shiftDay(start, -days))}–${dateLabel(shiftDay(start, -1))}` : comparison}</small>}
     {extra}
     <small className={styles.dateRange}>{dateLabel(start)} – {dateLabel(end)}, {end.slice(0, 4)}</small>
+    {action}
   </div>
 }
 export function ViewFilters({ path, scope, children }: { path: string; scope: WorkspaceScope; children: ReactNode }) {

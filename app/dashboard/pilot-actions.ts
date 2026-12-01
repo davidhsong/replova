@@ -34,7 +34,7 @@ function zone(f: FormData) {
     fail('/dashboard/tap', 'Enter an IANA time zone such as America/Los_Angeles.')
   }
 }
-export async function firstLocation(f: FormData) {
+async function saveFirstLocation(f: FormData) {
   const { admin, workspace, account } = await pilotContext()
   const name = field(f, 'name', 200)
   if (name.length < 2) fail('/dashboard/tap', 'Enter the location name.')
@@ -49,7 +49,31 @@ export async function firstLocation(f: FormData) {
   )
   ;(await cookies()).set(ACTIVE_LOCATION_COOKIE, id, { httpOnly: true, sameSite: 'lax', path: '/' })
   revalidatePath('/dashboard', 'layout')
+  return { id: String(id), name, active }
+}
+export async function firstLocation(f: FormData) {
+  const { active } = await saveFirstLocation(f)
   redirect(active ? '/dashboard/tap' : '/dashboard/billing')
+}
+export async function createFirstDeviceLocation(f: FormData): Promise<
+  { error: string } | { active: false } | { active: true; id: string; name: string }
+> {
+  const name = field(f, 'name', 200)
+  const timezone = field(f, 'timezone', 100)
+  if (name.length < 2) return { error: 'Enter the location name.' }
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: timezone })
+  } catch {
+    return { error: 'Choose a valid time zone.' }
+  }
+  const { admin, account, workspace, locations, legacyLocation } = await pilotContext()
+  if (locations.length || legacyLocation) return { error: 'A location already exists. Reopen setup to refresh your locations.' }
+  const { id, active } = await saveFirstLocation(f)
+  if (!active) return { active: false }
+  const location = checked(await admin.from('restaurants').select('id,name,active')
+    .eq('id', id).eq('workspace_id', workspace.id).eq('owner_email', account.owner_email).maybeSingle())
+  if (!location) return { error: 'Connect your existing location in Manage Tap placements before continuing.' }
+  return location.active ? { active: true, id: location.id, name: location.name } : { active: false }
 }
 export async function attachLocation(id: string, f: FormData) {
   const { admin, account, workspace, legacyLocation } = await pilotContext()

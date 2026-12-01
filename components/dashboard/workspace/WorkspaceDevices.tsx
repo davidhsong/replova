@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { DeviceSetup } from './DeviceSetup'
 import { dashboardUrl, dateLabel, share, shiftDay, signed, workspaceScope, workspaceSummary, workspaceDevices } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
 import { Chart, dayColumns, Legend } from './Charts'
@@ -44,7 +45,7 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
   }))
   return <div className={styles.view} data-view="devices">
     <h1 className={styles.srOnly}>Live Devices</h1>
-    <ViewFilters path={path} scope={scope}><ScopeBar scope={scope}>
+    <ViewFilters path={path} scope={scope}><ScopeBar scope={scope} action={<DeviceSetup launch={query.setup} />}>
       <Select name="type" label="Device type" value={query.type} options={[[ '', 'All types'], ['Tap','Replova Tap'], ['Dot','Replova Dot']]} />
       <Select name="source" label="Device" value={query.source} options={[
         ['', 'All devices'], ...options
@@ -71,7 +72,7 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
       <div className={styles.stack}>
         <Card title="Device directory" description={devices.length + ' devices across ' + (scope.location?.name ?? 'all locations')}
           controls={<ViewFilters path={path} scope={scope}>
-            {Object.entries(query).filter(([key,value]) => !['product','sort','page'].includes(key) && value).map(([key,value]) =>
+            {Object.entries(query).filter(([key,value]) => !['product','sort','page','setup'].includes(key) && value).map(([key,value]) =>
               <input key={key} type="hidden" name={key} value={value} />)}
             <Select name="sort" label="Sort devices" value={query.sort} options={[[ '', 'Most feedback'], ['recent','Most recent'], ['name','Device name'], ['quiet','Least feedback']]} />
           </ViewFilters>}>
