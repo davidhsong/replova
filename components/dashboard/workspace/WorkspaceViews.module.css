@@ -97,6 +97,10 @@
 .dates label { display:grid; gap:2px; }
 .comparison { margin-left:8px; font-size:9px; }
 .dateRange { margin-left:auto; padding-right:8px; font-size:9px; white-space:nowrap; }
+.deviceEstimate { margin-block:0 4px; }
+.deviceEstimate summary { cursor:pointer; font-weight:650; }
+.deviceEstimate ul { margin:5px 0 8px; padding-inline-start:16px; }
+.deviceEstimate li + li { margin-top:5px; }
 .inlineFilters { margin-top:14px; border-bottom:0; border-bottom-right-radius:0; border-bottom-left-radius:0; display:grid; gap:12px; padding-bottom:10px; }
 .feedbackToolbarHead,.feedbackToolbarControls,.feedbackToolbarActions { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; }
 .feedbackToolbarHead,.feedbackToolbarControls { justify-content:space-between; }

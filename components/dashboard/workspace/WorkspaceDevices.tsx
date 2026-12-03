@@ -5,7 +5,7 @@ import { dashboardUrl, dateLabel, share, shiftDay, signed, workspaceScope, works
 import type { Query } from '@/lib/pilot/feedback'
 import { Chart, dayColumns, Legend } from './Charts'
 import { Card, Empty, EvidenceLink, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
-import { DeviceEstimates, type DeviceEstimate } from './DeviceEstimates'
+import { DeviceEstimateDetails, type DeviceEstimate } from './DeviceEstimates'
 import { checked } from '@/lib/pilot/access'
 
 const path = '/dashboard/devices'
@@ -36,6 +36,8 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
   const points = new Map<string, number>()
   const ids = new Set(best.map(d => d.id))
   const deviceIds = new Set(devices.map(d => d.id))
+  const estimatesByDevice = Map.groupBy(estimates, estimate => estimate.device_id)
+  const showsEstimates = devices.some(device => estimatesByDevice.has(device.id))
   for (const { placard_id, day, n } of series) {
     if (!deviceIds.has(placard_id)) continue
     const key = (ids.has(placard_id) ? placard_id : '') + day
@@ -64,7 +66,7 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
     <div className={styles.columns}>
       <Card title="Device feedback trend" description="Daily submissions · Top 4 devices and all others combined">
         <div className={styles.metrics}><div><strong>{total}</strong>{prior > 0 && <small>{signed(share(total - prior, prior))}%<br />vs. prior {scope.days} days</small>}<p>Submissions</p></div>
-          <div><strong>{active.length} of {devices.length}</strong><p>Devices with feedback</p></div></div>
+          <div><strong>{active.length} of {devices.length}</strong><p>Devices with NFC feedback</p></div></div>
         <Chart mode="devices" columns={columns} series={chart} label="Daily device feedback" />
         <Legend mode="devices" labels={chart.map(s => s.name)} />
         <section className={styles.section}><h2>Feedback by device type</h2><p>Share of submissions in this period</p>
@@ -84,11 +86,12 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
             <Select name="sort" label="Sort devices" value={query.sort} options={[[ '', 'Most feedback'], ['recent','Most recent'], ['name','Device name'], ['quiet','Least feedback']]} />
           </ViewFilters>}>
           {devices.length ? <div className={styles.directory}>
-            <table className={styles.table}><thead><tr><th>Device / placement</th><th>Feedback</th><th>Last feedback</th><th scope="col"><span className={styles.srOnly}>Device actions</span></th></tr></thead>
+            {showsEstimates && <p className={styles.note}>Yelp estimates cover all review dates. NFC submissions follow the selected date range.</p>}
+            <table className={styles.table}><thead><tr><th>Device / placement</th><th>Feedback</th><th>Last NFC feedback</th><th scope="col"><span className={styles.srOnly}>Device actions</span></th></tr></thead>
               <tbody>{sorted.slice(page * 5, page * 5 + 5).map(d => <tr key={d.id}>
                 <th className={styles.deviceName}><EvidenceLink scope={scope} query={{ location:d.location_id, source:d.id }}>{d.name || d.placement || 'Feedback device'}</EvidenceLink>
                   <small>{[d.placement,d.location].filter(Boolean).join(' · ')}</small></th>
-                <td>{d.n}</td><td>{d.last_at ? dateLabel(d.last_at,d.zone) : '—'}{d.last_at && <small>{new Intl.DateTimeFormat('en-US',{timeZone:d.zone,timeStyle:'short'}).format(new Date(d.last_at))}</small>}</td>
+                <td><DeviceEstimateDetails estimates={estimatesByDevice.get(d.id) ?? []} /><span>{d.n} NFC</span></td><td>{d.last_at ? dateLabel(d.last_at,d.zone) : '—'}{d.last_at && <small>{new Intl.DateTimeFormat('en-US',{timeZone:d.zone,timeStyle:'short'}).format(new Date(d.last_at))}</small>}</td>
                 <td><DeviceEdit key={JSON.stringify(d)} device={d} locations={scope.locations.map(({ id,name }) => ({ id,name }))} /></td>
               </tr>)}</tbody></table>
             <footer className={styles.pager}><span>{page*5+1}–{Math.min((page+1)*5,devices.length)} of {devices.length} devices</span><div>
@@ -97,7 +100,6 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
             </div></footer>
           </div> : <Empty>No active devices match these filters.</Empty>}
         </Card>
-        <DeviceEstimates estimates={estimates.filter(estimate => deviceIds.has(estimate.device_id))} />
         <Card title="Placements to check" loading="quiet-devices" description={`Devices with no feedback in the selected ${scope.days} days`}>
           {spotlight ? <div className={styles.inset}>
             <div className={styles.pager}><strong>{spotlight.placement || spotlight.name || 'Feedback device'}</strong><div>
