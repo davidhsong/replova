@@ -89,7 +89,7 @@ export async function updateDashboardPlan(id: string, query: Query, form: FormDa
   const { admin, ids, workspace } = await workspaceScope(query)
   if (!isUuid(id) || !ids.length) return
   const book = checked(await admin.from('issue_playbooks').select('*')
-    .in('location_id',ids).eq('id',id).eq('is_test',false).maybeSingle<WorkspaceBook>())
+    .in('location_id',ids).eq('id',id).eq('is_test',false).is('archived_at',null).maybeSingle<WorkspaceBook>())
   if (!book) return
   const previous = book.dashboard_plan
   if (field(form,'version',12) !== String(previous.version ?? 0))

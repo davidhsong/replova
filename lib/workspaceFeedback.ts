@@ -19,6 +19,7 @@ export type Summary = {
 export type FeedbackRow = {
   id: string; location_id: string; placard_id: string | null; rating: number; comment: string; location: string;
   source?: 'nfc' | 'yelp'; original_review_date?: string | null; partial_transcription?: boolean;
+  demo_device_name?: string | null;
   placement: string | null; device_name: string | null; created_at: string; zone: string;
   general_theme?: string | null;
   analysis_status: string; reviewed_at: string | null; themes: { name: string; excerpt?: string }[];
@@ -43,9 +44,15 @@ export async function workspaceScope(q: Query, verified?: Awaited<ReturnType<typ
   const location = q.location === 'all' ? null : q.location ? locations.find(l => l.id === q.location) : ctx.location
   if (q.location && q.location !== 'all' && !location) notFound()
   const ids = location ? [location.id] : locations.map(l => l.id)
+  if (q.range === 'all') q = { ...q, start: undefined, end: undefined }
   const end = isoDay(q.end) ? q.end : localDay(location?.pilot_timezone ?? ctx.location?.pilot_timezone ?? 'UTC')
   const range = q.range === '30' ? 30 : q.range === '90' ? 90 : 7
-  const start = isoDay(q.start) && q.start <= end && (allowLongRange || Date.parse(end) - Date.parse(q.start) < 366 * dayMs)
+  const earliest = q.range === 'all' && ids.length ? checked(await ctx.admin.from('tap_feedback')
+    .select('created_at').in('location_id', ids).eq('is_test', false)
+    .order('created_at').limit(1).maybeSingle()) : null
+  // Include the first response's date even when locations span time zones.
+  const start = earliest ? shiftDay(new Date(earliest.created_at).toISOString().slice(0, 10), -1)
+    : isoDay(q.start) && q.start <= end && (allowLongRange || Date.parse(end) - Date.parse(q.start) < 366 * dayMs)
     ? q.start : shiftDay(end, 1 - range)
   const days = Math.round((Date.parse(end) - Date.parse(start)) / dayMs) + 1
   const query = { location: location?.id ?? 'all', range: q.range, start: q.start, end: q.end }
@@ -59,15 +66,12 @@ export function feedbackScope(query: Query) {
   return workspaceScope(range === 'all' ? { ...query, range, start: undefined, end: undefined } : { ...query, range }, undefined, true)
 }
 
-export async function feedbackSummary(scope: WorkspaceScope) {
-  if (scope.q.range !== 'all' || !scope.ids.length) return workspaceSummary(scope)
-  const first = checked(await scope.admin.from('tap_feedback').select('created_at')
-    .in('location_id', scope.ids).eq('is_test', false).order('created_at').limit(1).maybeSingle())
-  // Start a day before the first UTC timestamp so the summary includes its local date.
-  const start = first ? shiftDay(new Date(first.created_at).toISOString().slice(0, 10), -1) : scope.start
-  return workspaceSummary({ ...scope, start })
+export async function workspaceThemeTimeline(scope: WorkspaceScope, theme: string) {
+  if (!scope.ids.length) return []
+  return (checked(await scope.admin.rpc('dashboard_theme_timeline', {
+    p_locations: scope.ids, p_start: scope.start, p_end: scope.end, p_theme: theme,
+  })) ?? []) as { day: string; n: number }[]
 }
-
 export async function workspaceSummary(scope: WorkspaceScope, devices = false) {
   const { admin, ids, start, end, q } = scope
   if (!ids.length) return { days: [], topics: [], devices: [], series: [], urgent: [] } satisfies Summary

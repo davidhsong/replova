@@ -5,12 +5,12 @@ import styles from './WorkspaceViews.module.css'
 
 const ratingColors = ['#294b6c','#a9b8c5','#b98260']
 const lineColors = ['#23496e','#468277','#526fb3','#835988','#8f9ba6']
-type Column = { label: string; values: number[]; day?: string }
+type Column = { label: string; values: number[]; day?: string; through?: string }
 type Series = { name: string; values: number[]; location?: string; placement?: string; type?: string }
 const pointDate = new Intl.DateTimeFormat('en-US',{ month:'short', day:'numeric', year:'numeric', timeZone:'UTC' })
 
-export function Chart({ columns, series, mode = 'ratings', label, large = false, destinations, selected }: {
-  columns: Column[]; series?: Series[]; mode?: 'ratings' | 'themes' | 'devices'; label: string; large?: boolean; destinations?: string[]; selected?: number;
+export function Chart({ columns, series, mode = 'ratings', label, large = false, destinations, selected, caption = 'Daily responses' }: {
+  columns: Column[]; series?: Series[]; mode?: 'ratings' | 'themes' | 'devices'; label: string; large?: boolean; destinations?: string[]; selected?: number; caption?: string;
 }) {
   const w = 368, h = large ? 196 : 135, bottom = h - (mode === 'themes' ? 34 : 20), top = 15, left = 24, right = w - 10
   const palette = mode === 'themes' ? ['#527e73','#ad7758'] : ratingColors
@@ -23,7 +23,7 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
   const x = (i: number) => left + slot * (i + .5)
   const barWidth = Math.min(mode === 'themes' ? 32 : 23, slot * .62)
   return <figure className={styles.chart} aria-label={label}>
-    {mode === 'ratings' && <figcaption>Daily responses</figcaption>}
+    {mode === 'ratings' && <figcaption>{caption}</figcaption>}
     {mode === 'themes' && <Legend mode="themes" labels={['Praise','Concerns']} />}
     <div className={styles.chartPlot}>
     <svg viewBox={`0 0 ${w} ${h}`} role={destinations ? 'group' : 'img'} aria-label={label}>
@@ -62,7 +62,8 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
       key={JSON.stringify(series) + columns[0]?.day}
       rows={series.map(({values,...device},i) => values.map((count,j) => ({
         ...device, x:x(j), y:y(count), count, color:lineColors[i],
-        date:columns[j].day ? pointDate.format(new Date(columns[j].day + 'T00:00:00Z')) : columns[j].label,
+        date:columns[j].day ? pointDate.format(new Date(columns[j].day + 'T00:00:00Z')) +
+          (columns[j].through ? ' to ' + pointDate.format(new Date(columns[j].through + 'T00:00:00Z')) : '') : columns[j].label,
       })))} />}
     </div>
   </figure>
@@ -84,4 +85,16 @@ export function dayColumns(start: string, days: number, rows: Day[]) {
     const row = map.get(day)
     return { day, label: format.format(date), values: [row?.high ?? 0, row?.mid ?? 0, row?.low ?? 0] }
   })
+}
+
+export function chartPeriods(start: string, days: number) {
+  const interval = days <= 31 ? 1 : 7 * Math.ceil(days / (24 * 7))
+  const label = new Intl.DateTimeFormat('en-US', { month: 'numeric', day: 'numeric', timeZone: 'UTC' })
+  const intervals = Array.from({ length: Math.ceil(days / interval) }, (_, i) => {
+    const date = new Date(Date.parse(start) + i * interval * 86400000)
+    const through = new Date(Date.parse(start) + Math.min(days - 1, (i + 1) * interval - 1) * 86400000)
+    return { day: date.toISOString().slice(0, 10), through: interval === 1 ? undefined : through.toISOString().slice(0, 10), label: label.format(date), values: [0, 0, 0] }
+  })
+  const index = (date: string) => Math.floor((Date.parse(date) - Date.parse(start)) / (interval * 86400000))
+  return { columns: intervals, index, interval }
 }

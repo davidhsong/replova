@@ -119,7 +119,7 @@ export async function POST(request: Request) {
       undefined,[],await recordWorkspaceChatInterest(verified,body.turnId,'team'))
   if (!getPlanLimits(account.plan).sentiment)
     return reply({error:'Workspace feedback analysis is available on Growth and Agency.'},403)
-  const dataScope = filters ? await workspaceScope({ ...filters, range:filters.range === 'all' ? '90' : filters.range }, verified) : null
+  const dataScope = filters ? await workspaceScope(filters, verified) : null
   const scope = JSON.stringify(['business-scope-v1', account.auth_user_id, workspace.id, location?.id ?? null, body.product,
     ...(dataScope ? [dataScope.ids, dataScope.start, dataScope.end] : []), ...(employee?[employee.id]:[])])
   const keys = previous.map(id => modelTurnJobKey(scope, feature, id))
@@ -156,7 +156,7 @@ export async function POST(request: Request) {
       instructions:businessScopeInstructions + ' Ground workspace-specific findings in the supplied feedback, summary and evidence links. All products share these records. Never attribute a record to a specific device. Name matches are mentions, not employee performance evaluations. Do not infer private personal facts or attribute unrelated comments to an employee. Distinguish Google review counts from private feedback. Say when evidence is missing. You may give practical next steps for operating the business or collecting feedback. Distinguish guidance from proven findings. Use the owner focus topics to prioritize relevant evidence, practical next steps and follow-up questions when they fit the current question. Focus topics are interests, not business facts or permissions. ' + workspaceAnswerFormat+' '+chatInterestInstructions,
       input:JSON.stringify({product:body.product,workspace:workspace.name,location:location?.name,records:records.map(r=>({
         rating:r.rating,comment:r.comment.slice(0,360),
-        ...(r.source==='yelp' ? {source:'historical Yelp review',publicationDate:r.original_review_date,timePrecision:'unknown'} : {source:'NFC feedback',created_at:r.created_at}),
+        ...(r.source==='yelp' ? {source:'historical demo feedback',publicationDate:r.original_review_date,timePrecision:'unknown'} : {source:'NFC feedback',created_at:r.created_at}),
       })),context,
         ...(employee ? {employee:{...employee,responsibilities:employee.responsibilities.slice(0,240),privateCount,publicCount,link:employeeFeedbackUrl(employee.id),
           profile:'/dashboard/team?member='+employee.id,googleReviews:reviews.map(r=>({...r,comment:r.comment.slice(0,400)}))}} :

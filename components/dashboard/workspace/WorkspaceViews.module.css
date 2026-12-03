@@ -11,6 +11,7 @@
 .stack { grid-template-rows:minmax(305px,auto) minmax(253px,auto); min-width:0; }
 .card,.feedbackList,.inlineFilters { min-width:0; background:var(--ui-bg); border:1px solid #e8edf0; border-radius:4px; padding:12px 19px 19px; }
 .card { min-height:0; }
+.view > .card { margin-bottom:15px; }
 .columns > .card,.split > .card { min-height:574px; }
 .cardHeader { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:13px; }
 .cardHeader p,.inlineFilters p,.section > p { margin-top:3px; color:var(--ui-muted); }

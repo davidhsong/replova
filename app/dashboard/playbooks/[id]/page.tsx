@@ -28,6 +28,7 @@ export default async function Issue({
       .from('issue_playbooks')
       .select('*')
       .eq('id', id)
+      .is('archived_at', null)
       .in('location_id', ctx.locations.map((row) => row.id))
       .maybeSingle<Book | EvidencePlanRecord>(),
   )

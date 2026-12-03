@@ -138,9 +138,9 @@ export default async function EvidencePlan({
           <p>
             {snap.location}
             <br />
-            {e.source === 'yelp' ? <>Yelp review published {day} · Time unknown</> : <>Submitted at {format(e.at)} · {snap.timezone}</>}
+            {e.source === 'yelp' ? <>Demo response dated {day} · Time unknown</> : <>Submitted at {format(e.at)} · {snap.timezone}</>}
             <br />
-            {e.source === 'yelp' ? 'Historical external feedback' : <>Tap placard · {e.placement || 'Location placard'}</>}
+            {e.source === 'yelp' ? 'Historical demo feedback' : <>Tap placard · {e.placement || 'Location placard'}</>}
           </p>
           <p>
             Customer-reported incident location · {places.join(' / ') || 'Unknown'}

@@ -1,7 +1,7 @@
 import { DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
 import { feedbackPage, share, shiftDay, signed, workspaceScope, workspaceSummary, type WorkspaceScope, type Summary, type FeedbackRow } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
-import { Chart, dayColumns, Legend } from './Charts'
+import { Chart, chartPeriods, dayColumns, Legend } from './Charts'
 import { Card, Empty, EvidenceLink, ScopeBar, ViewFilters, styles } from './ViewParts'
 
 export async function WorkspaceOverview({ query }: { query: Query }) {
@@ -31,20 +31,29 @@ export function OverviewView({ scope, summary, example, preview }: {
     .sort((a, b) => b.change - a.change)
   const movers = [changes.find(t => t.change > 0), changes.findLast(t => t.change < 0)].filter(t => t !== undefined)
   const maximum = Math.max(1, ...topics.flatMap(t => [t.praise,t.concern]))
+  const longRange = scope.days > 90 ? chartPeriods(scope.start, scope.days) : null
+  if (longRange) for (const day of current) {
+    const column = longRange.columns[longRange.index(day.day)]
+    if (column) {
+      column.values[0] += day.high
+      column.values[1] += day.mid
+      column.values[2] += day.low
+    }
+  }
   return <div className={styles.view} data-view="overview">
     <h1 className={styles.srOnly}>Overview</h1>
-    <ViewFilters path={preview ? '#overview' : '/dashboard'} scope={scope}><ScopeBar scope={scope} comparison="prior" /></ViewFilters>
+    <ViewFilters path={preview ? '#overview' : '/dashboard'} scope={scope}><ScopeBar scope={scope} comparison="prior" allowAllDates={!preview} /></ViewFilters>
     <div className={styles.columns}>
       <Card title="Customer experience" description={total ? `${Math.round(share(sum(current, 'high'), total))}% of respondents rated their visit 4 or 5 stars.` : 'Ratings and responses for the selected period'}>
         <div className={styles.metrics}>
           <div><strong>{total.toLocaleString()}</strong>{previous > 0 && <small>{signed(total - previous)}<br /><span>vs. prior {scope.days} days</span></small>}<p>Feedback submissions</p></div>
           <div><strong>{total ? average.toFixed(1) : '—'}</strong>{total > 0 && <span> / 5</span>}{previous > 0 && total > 0 && <small>{signed(average - previousAverage, 1)}<br /><span>vs. prior {scope.days} days</span></small>}<p>Average rating</p></div>
         </div>
-        <Chart columns={dayColumns(scope.start, scope.days, current)} label="Daily rating distribution" />
+        <Chart columns={longRange?.columns ?? dayColumns(scope.start, scope.days, current)} caption={longRange ? `Responses per ${longRange.interval}-day interval` : undefined} label={longRange ? 'Rating distribution over time' : 'Daily rating distribution'} />
         <Legend labels={['4–5 stars', '3 stars', '1–2 stars']} />
         <div className={styles.section}>
           <h2>What changed in customer feedback</h2>
-          <p>See which concerns made up more or less of your feedback than in the previous {scope.days} {scope.days === 1 ? 'day' : 'days'}.</p>
+          {scope.q.range !== 'all' && <p>See which concerns made up more or less of your feedback than in the previous {scope.days} {scope.days === 1 ? 'day' : 'days'}.</p>}
           {total && previous && movers.length ? <ul className={styles.concernChanges}>
             {movers.map(topic => {
               const rising = topic.change > 0
@@ -67,7 +76,7 @@ export function OverviewView({ scope, summary, example, preview }: {
                 }) }}>{topic.concern ? 'Read related feedback' : 'Read feedback from the previous period'}</EvidenceLink>
               </li>
             })}
-          </ul> : <Empty>{total && previous ? 'No concern took up a larger or smaller share of feedback in this comparison.'
+          </ul> : <Empty>{scope.q.range === 'all' ? 'Choose a shorter date range to compare with a previous period.' : total && previous ? 'No concern took up a larger or smaller share of feedback in this comparison.'
             : 'You’ll see a comparison once both periods have customer feedback.'}</Empty>}
         </div>
       </Card>

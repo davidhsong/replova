@@ -238,6 +238,7 @@ export async function changeRun(locationId: string, id: string, f: FormData) {
       .select('*')
       .eq('location_id', locationId)
       .eq('id', id)
+      .is('archived_at', null)
       .maybeSingle<Book>(),
   )
   if (!b || b.category_id) fail('/dashboard/playbooks', 'Playbook unavailable.')

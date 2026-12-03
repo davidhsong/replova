@@ -5,12 +5,13 @@ import { checked } from '@/lib/pilot/access'
 import type { Query } from '@/lib/pilot/feedback'
 import { localDay } from '@/lib/pilot/workflow'
 import { planSteps, type WorkspaceBook } from '@/lib/dashboardPlan'
-import { dashboardUrl, dateLabel, feedbackPage, percent, share, shiftDay, workspaceScope, workspaceSummary, type WorkspaceScope } from '@/lib/workspaceFeedback'
+import { dashboardUrl, dateLabel, feedbackPage, feedbackScope, percent, share, shiftDay, workspaceSummary, type WorkspaceScope } from '@/lib/workspaceFeedback'
 import { Card, Empty, EvidenceLink, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
 import { FormButton } from './FormButton'
 import { PlaybookAssignee } from './PlaybookAssignee'
 import { PlaybookStepNotes } from './PlaybookStepNotes'
 import { teamDirectory } from '@/lib/workspaceTeam'
+import { ThemeTimeline } from './ThemeTimeline'
 
 const path = '/dashboard/playbooks'
 const notePlaceholders: Record<string, string> = {
@@ -29,11 +30,11 @@ function GuidanceGroup({ heading, children, link }: { heading: string; children:
 }
 
 export async function WorkspacePlaybooks({ query }: { query: Query }) {
-  const scope = await workspaceScope(query)
+  const scope = await feedbackScope(query)
   const [summary, books] = await Promise.all([
     workspaceSummary(scope),
     scope.ids.length ? scope.admin.from('issue_playbooks').select('*').in('location_id',scope.ids)
-      .eq('is_test',false).order('created_at',{ascending:false}).limit(100).returns<WorkspaceBook[]>().then(checked) : [],
+      .eq('is_test',false).is('archived_at',null).order('created_at',{ascending:false}).limit(100).returns<WorkspaceBook[]>().then(checked) : [],
   ])
   const filtered = summary.topics.filter(t => t.concern).sort((a,b) => b.concern - a.concern)
   const existing = new Set((books ?? []).map(b => b.category_id))
@@ -46,18 +47,24 @@ export async function WorkspacePlaybooks({ query }: { query: Query }) {
     id:t.key, book:null, theme:t.key, title:'Address ' + t.name.toLowerCase(), status:'Suggested',
   }))
   const entries = [...plans.filter(p => p.status === 'Active'), ...suggested, ...plans.filter(p => p.status === 'Completed')]
-  const visible = entries.filter(e => !query.status || query.status === e.status)
+  const demoPlans = (books ?? []).some(book => book.focus?.startsWith('historical-yelp/'))
+  const visible = entries.filter(e => query.status ? query.status === e.status : !demoPlans || e.status !== 'Suggested')
   const selected = visible.find(e => e.id === query.plan) ?? visible.find(e => e.theme === query.theme) ?? visible[0]
   const details = selected?.book
+  const trendTopics = summary.topics.filter(topic => topic.praise || topic.concern)
+  const trendTheme = trendTopics.find(topic => topic.key === (query.trendTheme ?? selected?.theme)) ?? trendTopics[0]
   const allowCreate = scope.locations.length > 0 && filtered.length > 0
   return <div className={styles.view} data-view="playbooks">
     <h1 className={styles.srOnly}>Playbooks</h1>
     <ViewFilters path={path} scope={scope}><ScopeBar scope={scope} comparison="Evidence period for suggested playbooks">
       {query.theme && <input type="hidden" name="theme" value={query.theme} />}
+      {trendTheme && <Select name="trendTheme" label="Chart theme" value={trendTheme.key}
+        options={trendTopics.map(topic => [topic.key, topic.name])} />}
       {query.plan && <input type="hidden" name="plan" value={query.plan} />}
       {query.polarity && <input type="hidden" name="polarity" value={query.polarity} />}
       {query.status && <input type="hidden" name="status" value={query.status} />}
     </ScopeBar></ViewFilters>
+    <ThemeTimeline scope={scope} theme={trendTheme} />
     {query.notice && <p role="status">{query.notice}</p>}
     <div className={styles.split}>
       <Card title="Playbook library" description={['Active','Suggested','Completed'].map(s => entries.filter(e => e.status === s).length + ' ' + s.toLowerCase()).join(' · ')}
@@ -176,7 +183,7 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
                 {(book.snapshot.evidence ?? []).length>0 && <ul className={styles.stepEvidence} aria-label="Supporting feedback examples">
                   {book.snapshot.evidence.slice(0,3).map(item=>
                     <li key={item.id}><EvidenceLink scope={scope} query={{...baseline,theme:undefined,polarity:undefined,entry:item.id}}>
-                      {item.source === 'yelp' ? 'Open Yelp review published ' : 'Open response from '}{item.originalReviewDate ?? dateLabel(item.at,book.snapshot.timezone)}
+                      {item.source === 'yelp' ? 'Open demo response from ' : 'Open response from '}{item.originalReviewDate ?? dateLabel(item.at,book.snapshot.timezone)}
                     </EvidenceLink>{item.excerpt && <p>{item.excerpt}</p>}</li>)}
                 </ul>}
                 <GuidanceGroup heading="Find what repeats">
@@ -237,7 +244,7 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
     </section>
     <section id="playbook-outcome" className={styles.section}><h2>Measure the outcome</h2>
       <p>Compare {dateLabel(followStart)}–{dateLabel(followEnd)} with the starting period, {dateLabel(baselineStart)}–{dateLabel(baselineEnd)}.</p>
-      {historicalBaseline && <p>The baseline is a historical Yelp sample. Treat changes in concern share as directional when the follow-up uses a different feedback source or has fewer responses.</p>}
+      {historicalBaseline && <p>The baseline is a historical demo sample. Treat changes in concern share as directional when the follow-up uses a different feedback source or has fewer responses.</p>}
       <dl className={styles.outcome}>
         <div><dt>Starting period</dt><dd>{baselineConcern} of {baselineTotal} responses{baselineTotal>0 && ` (${percent(share(baselineConcern,baselineTotal))})`}</dd></div>
         <div><dt>Follow-up period</dt><dd>{follow ? follow.total ? `${concerns?.total ?? 0} of ${follow.total} responses (${percent(share(concerns?.total ?? 0,follow.total))})` : 'No feedback received' : 'Pending until the period ends'}</dd></div>

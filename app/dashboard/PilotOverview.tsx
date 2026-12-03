@@ -18,6 +18,7 @@ export default async function PilotOverview() {
       .select('*')
       .eq('location_id', l.id)
       .eq('is_test', false)
+      .is('archived_at', null)
       .order('created_at', { ascending: false })
       .limit(5)
       .returns<Book[]>(),

@@ -20,6 +20,7 @@ export default async function Playbooks({
       .from('issue_playbooks')
       .select('*')
       .eq('location_id', l.id)
+      .is('archived_at', null)
       .order('created_at', { ascending: false })
       .returns<Book[]>(),
   )

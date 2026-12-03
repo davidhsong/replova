@@ -1,6 +1,6 @@
 import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import Link from 'next/link'
-import { dashboardUrl, dateLabel, feedbackPage, feedbackScope, feedbackSummary, workspaceDevices, pageSize } from '@/lib/workspaceFeedback'
+import { dashboardUrl, dateLabel, feedbackPage, feedbackScope, workspaceSummary, workspaceDevices, pageSize } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
 import { Empty, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
 import { markFeedbackReviewed } from '@/app/dashboard/workspace-actions'
@@ -15,7 +15,7 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
   const scope = await feedbackScope(filters)
   const query = scope.q
   const page = Math.max(0, Math.min(100000, Number.parseInt(query.page ?? '') || 0))
-  const [result, summary, devices, employees] = await Promise.all([feedbackPage(scope, page * pageSize), feedbackSummary(scope), workspaceDevices(scope),teamDirectory(scope)])
+  const [result, summary, devices, employees] = await Promise.all([feedbackPage(scope, page * pageSize), workspaceSummary(scope), workspaceDevices(scope),teamDirectory(scope)])
   const { total, written, rows } = result
   const mentioned=employees.find(person=>person.id===query.employee)
   const responseLabel=total===1 ? 'response' : 'responses'
@@ -23,7 +23,7 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
     <h1 className={styles.srOnly}>All Feedback</h1>
     <ViewFilters path={path} scope={scope} card="feedback-results">
       {query.entry && <input type="hidden" name="entry" value={query.entry} />}
-      <ScopeBar scope={scope} allowAllDates>
+      <ScopeBar scope={scope}>
         <Select name="source" label="Device" value={query.source} options={[
           ['', 'All devices'], ...(devices ?? []).map(d => [d.id, (d.device_name || d.placement || 'Feedback device') + (d.revoked_at ? ' (revoked)' : '')] as [string, string]),
         ]} />
@@ -76,7 +76,7 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
           <span className={styles.comment}><span>{row.comment || 'Rating only'}</span>
             <span className={styles.tags}>{row.themes.map((t, i) => <small key={i}>{t.name}</small>)}
               {row.general_theme && <small>{row.general_theme}</small>}</span></span>
-          <span><strong>{row.source === 'yelp' ? 'Yelp · historical review' : row.placement || 'Unknown past placement'}</strong><small>{[row.device_name, row.location, row.partial_transcription && 'Partial transcription'].filter(Boolean).join(' · ')}</small></span>
+          <span><strong>{row.source === 'yelp' ? row.demo_device_name || 'Historical demo feedback' : row.placement || 'Unknown past placement'}</strong><small>{[row.source === 'yelp' && row.demo_device_name ? 'Demo placement' : row.device_name, row.location, row.partial_transcription && 'Partial transcription'].filter(Boolean).join(' · ')}</small></span>
           <span><strong>{row.original_review_date ?? dateLabel(row.created_at, row.zone)}</strong><small>{row.source === 'yelp' ? 'Time unknown' : new Intl.DateTimeFormat('en-US', { timeStyle:'short',timeZone:row.zone }).format(new Date(row.created_at))}</small></span>
           <span className={styles.more} aria-hidden="true">›</span>
         </>, detail:<div className={styles.responseDetail}>

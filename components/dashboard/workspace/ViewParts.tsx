@@ -28,7 +28,7 @@ function ScopeIcon({ type }: { type: 'pin' | 'calendar' | 'filter' }) {
       : type === 'calendar' ? 'M3 4h10v10H3zM3 7h10M5 2v4m6-4v4' : 'M2 3h12L9 8v5l-2-1V8z'} />
   </svg>
 }
-export function ScopeBar({ scope, children, comparison, extra, action, readOnly, allowAllDates }: {
+export function ScopeBar({ scope, children, comparison, extra, action, readOnly, allowAllDates = true }: {
   scope: Pick<WorkspaceScope,'location'|'locations'|'q'|'start'|'end'|'days'>; children?: ReactNode; comparison?: string; extra?: ReactNode; action?: ReactNode; readOnly?: boolean; allowAllDates?: boolean;
 }) {
   const { location, locations, q, start, end, days } = scope
@@ -41,10 +41,10 @@ export function ScopeBar({ scope, children, comparison, extra, action, readOnly,
     ]} /></span>
     <span className={styles.scopeControl} data-scope-control="range"><ScopeIcon type="calendar" /><Select name="range" label="Date range" value={q.range ?? (q.start && q.end ? 'custom' : '7')} options={[
       ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['custom','Custom dates'],
-      ...(allowAllDates || q.range === 'all' ? [['all', 'All time'] as [string, string]] : []),
+      ...(allowAllDates ? [['all', 'All time'] as [string,string]] : []),
     ]} /></span>
     {children}</>}
-    {comparison && <small className={styles.comparison}>{comparison === 'prior'
+    {comparison && (comparison !== 'prior' || q.range !== 'all') && <small className={styles.comparison}>{comparison === 'prior'
       ? `Compared with ${dateLabel(shiftDay(start, -days))}–${dateLabel(shiftDay(start, -1))}` : comparison}</small>}
     {extra}
     {q.range!=='all' && <small className={styles.dateRange}>{dateLabel(start)} – {dateLabel(end)}, {end.slice(0, 4)}</small>}

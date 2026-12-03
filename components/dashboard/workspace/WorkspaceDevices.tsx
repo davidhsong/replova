@@ -3,9 +3,9 @@ import { DeviceEdit } from './DeviceEdit'
 import { DeviceSetup } from './DeviceSetup'
 import { dashboardUrl, dateLabel, share, shiftDay, signed, workspaceScope, workspaceSummary, workspaceDevices } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
-import { Chart, dayColumns, Legend } from './Charts'
+import { Chart, chartPeriods, dayColumns, Legend } from './Charts'
 import { Card, Empty, EvidenceLink, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
-import { DeviceEstimateDetails, type DeviceEstimate } from './DeviceEstimates'
+import { DeviceDemoTrend, DeviceEstimateDetails, type DeviceEstimate } from './DeviceEstimates'
 import { checked } from '@/lib/pilot/access'
 
 const path = '/dashboard/devices'
@@ -32,7 +32,8 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
   const page = Math.max(0, Math.min(Math.ceil(sorted.length / 5) - 1, Number.parseInt(query.page ?? '') || 0))
   const quietIndex = Math.max(0, Math.min(quiet.length - 1, Number.parseInt(query.quiet ?? '') || 0))
   const spotlight = quiet[quietIndex]
-  const columns = dayColumns(scope.start, scope.days, [])
+  const longRange = scope.days > 90 ? chartPeriods(scope.start, scope.days) : null
+  const columns = longRange?.columns ?? dayColumns(scope.start, scope.days, [])
   const points = new Map<string, number>()
   const ids = new Set(best.map(d => d.id))
   const deviceIds = new Set(devices.map(d => d.id))
@@ -40,7 +41,9 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
   const showsEstimates = devices.some(device => estimatesByDevice.has(device.id))
   for (const { placard_id, day, n } of series) {
     if (!deviceIds.has(placard_id)) continue
-    const key = (ids.has(placard_id) ? placard_id : '') + day
+    const bucket = longRange ? longRange.columns[longRange.index(day)]?.day : day
+    if (!bucket) continue
+    const key = (ids.has(placard_id) ? placard_id : '') + bucket
     points.set(key, (points.get(key) ?? 0) + n)
   }
   const chart = [...best.map(d => ({
@@ -63,8 +66,11 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
       <Select name="activity" label="Activity" value={query.activity} options={[[ '', 'All activity'], ['active','With feedback'], ['quiet','No feedback']]} />
       {query.sort && <input type="hidden" name="sort" value={query.sort} />}
     </ScopeBar></ViewFilters>
+    <DeviceDemoTrend estimates={estimates.filter(row => deviceIds.has(row.device_id))}
+      start={query.range && query.range !== 'all' || query.start ? scope.start : undefined}
+      end={query.range && query.range !== 'all' || query.end ? scope.end : undefined} />
     <div className={styles.columns}>
-      <Card title="Device feedback trend" description="Daily submissions · Top 4 devices and all others combined">
+      <Card title="Live device feedback trend" description={`${longRange ? `Submissions per ${longRange.interval}-day interval` : 'Daily submissions'} · Top 4 devices and all others combined`}>
         <div className={styles.metrics}><div><strong>{total}</strong>{prior > 0 && <small>{signed(share(total - prior, prior))}%<br />vs. prior {scope.days} days</small>}<p>Submissions</p></div>
           <div><strong>{active.length} of {devices.length}</strong><p>Devices with NFC feedback</p></div></div>
         <Chart mode="devices" columns={columns} series={chart} label="Daily device feedback" />
@@ -86,10 +92,11 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
             <Select name="sort" label="Sort devices" value={query.sort} options={[[ '', 'Most feedback'], ['recent','Most recent'], ['name','Device name'], ['quiet','Least feedback']]} />
           </ViewFilters>}>
           {devices.length ? <div className={styles.directory}>
-            {showsEstimates && <p className={styles.note}>Yelp estimates cover all review dates. NFC submissions follow the selected date range.</p>}
+            {showsEstimates && <p className={styles.note}>Demo responses cover all dates. Live submissions follow the selected date range.</p>}
             <table className={styles.table}><thead><tr><th>Device / placement</th><th>Feedback</th><th>Last NFC feedback</th><th scope="col"><span className={styles.srOnly}>Device actions</span></th></tr></thead>
               <tbody>{sorted.slice(page * 5, page * 5 + 5).map(d => <tr key={d.id}>
-                <th className={styles.deviceName}><EvidenceLink scope={scope} query={{ location:d.location_id, source:d.id }}>{d.name || d.placement || 'Feedback device'}</EvidenceLink>
+                <th className={styles.deviceName}><EvidenceLink scope={scope} query={{ location:d.location_id, source:d.id,
+                  ...(estimatesByDevice.has(d.id) && !query.range && !query.start && !query.end ? { range:'all' } : {}) }}>{d.name || d.placement || 'Feedback device'}</EvidenceLink>
                   <small>{[d.placement,d.location].filter(Boolean).join(' · ')}</small></th>
                 <td><DeviceEstimateDetails estimates={estimatesByDevice.get(d.id) ?? []} /><span>{d.n} NFC</span></td><td>{d.last_at ? dateLabel(d.last_at,d.zone) : '—'}{d.last_at && <small>{new Intl.DateTimeFormat('en-US',{timeZone:d.zone,timeStyle:'short'}).format(new Date(d.last_at))}</small>}</td>
                 <td><DeviceEdit key={JSON.stringify(d)} device={d} locations={scope.locations.map(({ id,name }) => ({ id,name }))} /></td>
