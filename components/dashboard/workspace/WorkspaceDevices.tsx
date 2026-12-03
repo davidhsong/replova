@@ -6,7 +6,8 @@ import { chartPeriods } from './Charts'
 import { DeviceEdit } from './DeviceEdit'
 import { DeviceEstimateDetails, type DeviceEstimate } from './DeviceEstimates'
 import { DeviceSetup } from './DeviceSetup'
-import { CollapsibleChart, TrendChart } from './TrendChart'
+import { CollapsibleChart } from './TrendChart'
+import { RankedTrends } from './RankedTrends'
 import { Card, Empty, EvidenceLink, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
 
 const path = '/dashboard/devices'
@@ -50,7 +51,7 @@ export async function WorkspaceDevices({ query: filters }: { query: Query }) {
   const end = query.range === 'all' && dataDates.length ? dataDates[dataDates.length - 1] : scope.end
   const { columns, index, interval } = chartPeriods(start, (Date.parse(end) - Date.parse(start)) / dayMs + 1)
   const pointsByDevice = Map.groupBy(points, point => point.placard_id)
-  const series = byFeedback.filter(row => row.count > 0).map(({ device }) => {
+  const series = byFeedback.map(({ device }) => {
     const values = columns.map(() => 0)
     for (const point of pointsByDevice.get(device.id) ?? []) values[index(point.day)] += Number(point.n)
     const repeated = byFeedback.some(row => row.device.id !== device.id && label(row.device) === label(device))
@@ -74,9 +75,9 @@ export async function WorkspaceDevices({ query: filters }: { query: Query }) {
     </ScopeBar></ViewFilters>
     <div className={styles.trendColumns}>
       <div className={styles.trendRail}>
-        <CollapsibleChart title="Device feedback over time"
-          description={`${total} ${total === 1 ? 'response' : 'responses'} · ${interval === 1 ? 'Daily counts' : `Counts every ${interval} days`}${selected.length ? ' · Includes demo feedback' : ''}`}>
-          {series.length ? <TrendChart columns={columns} series={series} label="Feedback counts by device over time" />
+        <CollapsibleChart title="Feedback trends by device"
+          description={`${total} ${total === 1 ? 'response' : 'responses'} · ${interval === 1 ? 'Daily' : interval === 7 ? 'Weekly' : `${interval}-day`} counts${matching.some(row => row.demo.length > 0) ? ' · Includes demo feedback' : ''}`}>
+          {series.length ? <RankedTrends columns={columns} series={series} kind="device" />
             : <Empty>No device feedback in this period.</Empty>}
         </CollapsibleChart>
         {!estimates.length && types.length > 0 && <Card title="Feedback by device type" description="Submissions in the selected period">

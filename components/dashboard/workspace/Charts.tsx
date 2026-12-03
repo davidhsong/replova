@@ -9,6 +9,14 @@ export type Column = { label: string; values: number[]; day?: string; through?: 
 export type Series = { id: string; name: string; values: number[]; color?: string }
 const pointDate = new Intl.DateTimeFormat('en-US',{ month:'short', day:'numeric', year:'numeric', timeZone:'UTC' })
 
+export function curvedPath(values: number[], x: (index: number) => number, y: (value: number) => number) {
+  return values.map((value, index) => {
+    if (index === 0) return `M ${x(index)} ${y(value)}`
+    const middle = (x(index - 1) + x(index)) / 2
+    return `C ${middle} ${y(values[index - 1])} ${middle} ${y(value)} ${x(index)} ${y(value)}`
+  }).join(' ')
+}
+
 export function Chart({ columns, series, mode = 'ratings', label, large = false, destinations, selected, caption = 'Daily responses', seriesMax }: {
   columns: Column[]; series?: Series[]; mode?: 'ratings' | 'themes' | 'devices'; label: string; large?: boolean; destinations?: string[]; selected?: number; caption?: string;
   seriesMax?: number
@@ -55,11 +63,7 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
         return destinations?.[i] ? <DashboardFilterLink key={i} href={destinations[i]} aria-label={'Show ' + label}>{shape}</DashboardFilterLink> : shape
       })}
       {series?.map((s, i) => <g key={s.id}>
-        <path d={s.values.map((n, j) => {
-          if (j === 0) return `M ${x(j)} ${y(n)}`
-          const middle = (x(j - 1) + x(j)) / 2
-          return `C ${middle} ${y(s.values[j - 1])} ${middle} ${y(n)} ${x(j)} ${y(n)}`
-        }).join(' ')} fill="none" stroke={pointColor(s, i)} strokeWidth="1" />
+        <path d={curvedPath(s.values, x, y)} fill="none" stroke={pointColor(s, i)} strokeWidth="1" />
         {s.values.map((n, j) => (n > 0 || series.length === 1) &&
           <circle key={j} cx={x(j)} cy={y(n)} r="1.25" fill={pointColor(s, i)} />)}
       </g>)}

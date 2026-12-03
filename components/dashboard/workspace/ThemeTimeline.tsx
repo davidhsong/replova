@@ -1,7 +1,9 @@
-import { dayMs, workspaceThemeTimelines, type WorkspaceScope, type Topic } from '@/lib/workspaceFeedback'
+import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
+import { dashboardUrl, dayMs, workspaceThemeTimelines, type WorkspaceScope, type Topic } from '@/lib/workspaceFeedback'
 import { Empty } from './ViewParts'
 import { chartPeriods } from './Charts'
-import { CollapsibleChart, TrendChart } from './TrendChart'
+import { CollapsibleChart } from './TrendChart'
+import { RankedTrends } from './RankedTrends'
 
 export async function ThemeTimeline({ scope, topics }: { scope: WorkspaceScope; topics: Topic[] }) {
   const points = await workspaceThemeTimelines(scope, topics.map(topic => topic.key))
@@ -16,12 +18,18 @@ export async function ThemeTimeline({ scope, topics }: { scope: WorkspaceScope; 
       const bucket = index(point.day)
       if (bucket >= 0 && bucket < values.length) values[bucket] += Number(point.n)
     }
-    return { id: topic.key, name: topic.name, values }
+    const note = [topic.concern > 0 && `${topic.concern} ${topic.concern === 1 ? 'concern' : 'concerns'}`,
+      topic.praise > 0 && `${topic.praise} praise`].filter(Boolean).join(' · ')
+    return { id: topic.key, name: topic.name, values, note,
+      link: <DashboardFilterLink href={dashboardUrl('/dashboard/themes', scope.query, {
+        theme: topic.key, polarity: topic.concern ? 'concern' : 'praise',
+      })}>{topic.name}</DashboardFilterLink>,
+    }
   })
 
-  return <CollapsibleChart title="Theme mentions over time"
-    description={interval === 1 ? 'Responses per theme each day' : `Responses per theme every ${interval} days`}>
-    {series.length ? <TrendChart columns={columns} series={series} label="Theme mentions over time" />
+  return <CollapsibleChart title="Theme trends"
+    description={series.length ? `Most mentioned first · ${interval === 1 ? 'Daily' : interval === 7 ? 'Weekly' : `${interval}-day`} counts` : undefined}>
+    {series.length ? <RankedTrends columns={columns} series={series} kind="theme" />
       : <Empty>No analyzed themes in the selected period.</Empty>}
   </CollapsibleChart>
 }

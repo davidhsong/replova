@@ -70,7 +70,41 @@
 .trendLegend button[aria-pressed=false] i { opacity:.35; }
 .trendLegend i { flex:none; width:12px; height:2px; border-radius:2px; }
 .trendLegend button.restoreLines { text-decoration:underline; border-color:transparent; }
+.rankedTrends { --ranked-columns:minmax(0,1.1fr) minmax(76px,1.45fr) minmax(54px,.42fr); min-width:0; }
+.rankedAxis,.rankedRow { display:grid; grid-template-columns:var(--ranked-columns); gap:8px; align-items:center; padding-inline:8px; }
+.rankedAxis { font-size:10px; color:var(--ui-muted); padding-bottom:5px; }
+.rankedAxis > :nth-child(2) { display:flex; justify-content:space-between; gap:4px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.rankedAxis > :last-child,.rankedCount { text-align:right; }
+.rankedRows { list-style:none; margin:0; padding:0; }
+.rankedRow { min-height:48px; padding-block:7px; border-top:1px solid var(--ui-line); }
+.rankedRow:hover,.rankedRow:focus-within { background:#edf3f6; }
+.rankedTitle { min-width:0; overflow-wrap:anywhere; }
+.rankedTitle strong { font-weight:650; }
+.rankedTitle a { text-decoration:underline; text-underline-offset:3px; text-decoration-color:#9aafbd; }
+.rankedTitle a:hover { text-decoration-color:currentColor; }
+.rankedTitle small,.rankedCount small { display:block; font-size:9px; color:var(--ui-muted); }
+.rankedCount strong { display:block; font-size:15px; line-height:1.2; font-variant-numeric:tabular-nums; }
+.rankedMore,.concernBreakdown { border-top:1px solid var(--ui-line); }
+.rankedMore summary,.concernBreakdown summary { padding:9px 8px; color:var(--ui-navy); font-weight:600; cursor:pointer; }
+.rankedMore summary:hover,.concernBreakdown summary:hover { background:#edf3f6; }
+.rankedMore:not([open]) summary span + span,.rankedMore[open] summary span:first-child { display:none; }
+.concernBreakdown p { margin:4px 8px 9px; }
+.sparkline { position:relative; min-width:0; cursor:crosshair; color:#285579; border-radius:3px; }
+.sparkline:focus-visible { outline:2px solid #64849e; outline-offset:2px; }
+.sparkline svg { display:block; width:100%; height:32px; overflow:visible; }
+.sparkBaseline { stroke:#cddae2; }
+.sparkPath { stroke:currentColor; stroke-width:1.25; fill:none; }
+.sparkGuide { stroke:#8ea5b6; stroke-dasharray:2 2; }
+.sparkDot { fill:currentColor; }
+.sparkTooltip { pointer-events:none; position:absolute; z-index:2; bottom:calc(100% - 2px); left:clamp(0px,calc(var(--spark-point) - 70px),max(0px,100% - 140px));
+  display:grid; gap:2px; width:max-content; max-width:140px; padding:5px 8px; border:1px solid #d7e2e9; border-radius:5px;
+  background:#fff; box-shadow:0 2px 8px #19375118; color:var(--ui-navy); font-size:10px; }
+.sparkTooltip > span { color:var(--ui-muted); }
 @media(max-width:880px) { .trendColumns { grid-template-columns:minmax(0,1fr); gap:12px; } }
+@media(max-width:480px) {
+  .rankedTrends { --ranked-columns:minmax(0,1fr) minmax(75px,1fr) 49px; }
+  .rankedRow,.rankedAxis { padding-inline:4px; }
+}
 @media(prefers-reduced-motion:reduce) { .trendCollapse,.chartToggle svg,[data-view=devices] .trendColumns { transition:none; } }
 @media(prefers-reduced-motion:no-preference) {
   .pointTooltip { animation:point-reveal 120ms ease-out both; }

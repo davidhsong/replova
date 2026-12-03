@@ -13,6 +13,7 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
   const summary = await workspaceSummary(scope)
   const topics = summary.topics.filter(t => t.praise || t.concern)
   const ranked = [...summary.topics].sort((a, b) => b.concern - a.concern)
+  const concerns = ranked.filter(t => t.concern || t.prior)
   const selected = topics.find(t => t.key === query.theme) ?? ranked.find(t => t.concern) ?? topics[0]
   const polarity = query.polarity === 'praise' || (query.polarity !== 'concern' && selected?.concern === 0) ? 'praise' : 'concern'
   const total = summary.days.filter(d => d.day >= scope.start).reduce((a, b) => a + b.n, 0)
@@ -35,20 +36,18 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
     <div className={styles.trendColumns}>
       <div className={styles.trendRail}>
       <ThemeTimeline scope={scope} topics={topics} />
-      <Card title="Feedback by theme" description={total + ' responses in the selected period'}>
-        {topics.length ? <>
-          <p className={styles.note}>A response can mention more than one theme.</p>
-          <section className={styles.section}>
-            <h2>Most common concerns</h2><p>{scope.q.range === 'all' ? 'Share of all responses' : 'Share of all responses, compared with the prior period'}</p>
+      <Card title="Concern breakdown" description={total + ' responses in the selected period'}>
+        {concerns.length ? <details className={styles.concernBreakdown}>
+            <summary>{scope.q.range === 'all' ? 'View share of responses' : 'Compare with the prior period'}</summary>
+            <p className={styles.note}>A response can mention more than one theme.</p>
             <table className={styles.table}><thead><tr><th>Theme</th><th>This period</th>{scope.q.range !== 'all' && <th>Previous period</th>}</tr></thead>
-              <tbody>{ranked.filter(t => t.concern || t.prior).map(t => <tr key={t.key} className={t.key === selected?.key ? styles.selectedRow : undefined}>
+              <tbody>{concerns.map(t => <tr key={t.key} className={t.key === selected?.key ? styles.selectedRow : undefined}>
                 <th><DashboardFilterLink href={dashboardUrl(path, scope.query, { theme:t.key, polarity:'concern' })}>{t.name}</DashboardFilterLink></th>
                 <td>{percent(share(t.concern, total))}</td>
                 {scope.q.range !== 'all' && <td>{prior ? percent(share(t.prior, prior)) : 'No responses'}</td>}
               </tr>)}</tbody>
             </table>
-          </section>
-        </> : <Empty>Analyzed themes will appear as customers leave written feedback.</Empty>}
+          </details> : <Empty>{topics.length ? 'No concerns in the selected period.' : 'Analyzed themes will appear as customers leave written feedback.'}</Empty>}
       </Card>
       </div>
       <Card title={selected?.name ?? 'Supporting feedback'} description={selected ? (selected.praise + selected.concern) + ' responses mentioned this theme' : undefined}>
