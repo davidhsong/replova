@@ -75,8 +75,8 @@ export async function WorkspaceFeedback({ query }: { query: Query }) {
           <span className={styles.comment}><span>{row.comment || 'Rating only'}</span>
             <span className={styles.tags}>{row.themes.map((t, i) => <small key={i}>{t.name}</small>)}
               {row.general_theme && <small>{row.general_theme}</small>}</span></span>
-          <span><strong>{row.placement || 'Unknown past placement'}</strong><small>{[row.device_name, row.location].filter(Boolean).join(' · ')}</small></span>
-          <span><strong>{dateLabel(row.created_at, row.zone)}</strong><small>{new Intl.DateTimeFormat('en-US', { timeStyle:'short',timeZone:row.zone }).format(new Date(row.created_at))}</small></span>
+          <span><strong>{row.source === 'yelp' ? 'Yelp · historical review' : row.placement || 'Unknown past placement'}</strong><small>{[row.device_name, row.location, row.partial_transcription && 'Partial transcription'].filter(Boolean).join(' · ')}</small></span>
+          <span><strong>{row.original_review_date ?? dateLabel(row.created_at, row.zone)}</strong><small>{row.source === 'yelp' ? 'Time unknown' : new Intl.DateTimeFormat('en-US', { timeStyle:'short',timeZone:row.zone }).format(new Date(row.created_at))}</small></span>
           <span className={styles.more} aria-hidden="true">›</span>
         </>, detail:<div className={styles.responseDetail}>
           <p>Analysis {row.analysis_status} · {row.reviewed_at ? 'Reviewed' : 'To review'}</p>

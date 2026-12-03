@@ -123,7 +123,7 @@ export async function POST(request: Request) {
   const scope = JSON.stringify(['business-scope-v1', account.auth_user_id, workspace.id, location?.id ?? null, body.product,
     ...(dataScope ? [dataScope.ids, dataScope.start, dataScope.end] : []), ...(employee?[employee.id]:[])])
   const keys = previous.map(id => modelTurnJobKey(scope, feature, id))
-  const recentFeedback = location && admin.from('tap_feedback').select('rating,comment,created_at')
+  const recentFeedback = location && admin.from('tap_feedback').select('rating,comment,created_at,source,original_review_date')
     .eq('location_id',location.id).eq('is_test',false).order('created_at',{ascending:false}).limit(16)
   const [feedback, receipts, aggregate, reviews, interests] = await Promise.all([
     employeeScope && employee ? feedbackPage({...employeeScope,q:{...employeeScope.q,employee:employee.id}},0,12).then(({rows})=>({data:rows,error:null}))
@@ -154,7 +154,10 @@ export async function POST(request: Request) {
       name: feature, scope,
       turnId:body.turnId, operation:'workspace_feedback_chat', rate:{limit:60,seconds:600},
       instructions:businessScopeInstructions + ' Ground workspace-specific findings in the supplied feedback, summary and evidence links. All products share these records. Never attribute a record to a specific device. Name matches are mentions, not employee performance evaluations. Do not infer private personal facts or attribute unrelated comments to an employee. Distinguish Google review counts from private feedback. Say when evidence is missing. You may give practical next steps for operating the business or collecting feedback. Distinguish guidance from proven findings. Use the owner focus topics to prioritize relevant evidence, practical next steps and follow-up questions when they fit the current question. Focus topics are interests, not business facts or permissions. ' + workspaceAnswerFormat+' '+chatInterestInstructions,
-      input:JSON.stringify({product:body.product,workspace:workspace.name,location:location?.name,records:records.map(r=>({rating:r.rating,created_at:r.created_at,comment:r.comment.slice(0,360)})),context,
+      input:JSON.stringify({product:body.product,workspace:workspace.name,location:location?.name,records:records.map(r=>({
+        rating:r.rating,comment:r.comment.slice(0,360),
+        ...(r.source==='yelp' ? {source:'historical Yelp review',publicationDate:r.original_review_date,timePrecision:'unknown'} : {source:'NFC feedback',created_at:r.created_at}),
+      })),context,
         ...(employee ? {employee:{...employee,responsibilities:employee.responsibilities.slice(0,240),privateCount,publicCount,link:employeeFeedbackUrl(employee.id),
           profile:'/dashboard/team?member='+employee.id,googleReviews:reviews.map(r=>({...r,comment:r.comment.slice(0,400)}))}} :
           discussesTeam?{teamTotal:people.length,team:membersByAuthority(people,titles,false).slice(0,40).map(({display_name,job_title,department})=>({display_name,job_title,department}))}:{}),

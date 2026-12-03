@@ -17,7 +17,8 @@ export type Summary = {
   series: { placard_id: string; day: string; n: number }[]; urgent: { id: string; day: string }[];
 }
 export type FeedbackRow = {
-  id: string; location_id: string; placard_id: string; rating: number; comment: string; location: string;
+  id: string; location_id: string; placard_id: string | null; rating: number; comment: string; location: string;
+  source?: 'nfc' | 'yelp'; original_review_date?: string | null; partial_transcription?: boolean;
   placement: string | null; device_name: string | null; created_at: string; zone: string;
   general_theme?: string | null;
   analysis_status: string; reviewed_at: string | null; themes: { name: string; excerpt?: string }[];

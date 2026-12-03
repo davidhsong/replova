@@ -59,7 +59,7 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
           <section className={styles.section}><h2>Supporting feedback</h2><p>Select a comment to read the full response.</p>
             <div className={styles.evidence}>{matches?.rows.map(row => <Link key={row.id}
               href={dashboardUrl('/dashboard/feedback', scope.query, { start:scope.start, end:scope.end, theme:selected.key, polarity, entry:row.id })}>
-              <span>“{row.comment || 'Rating only'}”</span><small>{dateLabel(row.created_at,row.zone)} · {row.device_name || row.placement || row.location} · {row.location} · {row.rating} stars</small>
+              <span>“{row.comment || 'Rating only'}”</span><small>{row.original_review_date ?? dateLabel(row.created_at,row.zone)} · {row.source === 'yelp' ? 'Yelp · historical review' : row.device_name || row.placement || row.location} · {row.location} · {row.rating} stars</small>
             </Link>)}</div>
             {matches?.total ? <EvidenceLink scope={scope} query={{ theme:selected.key, polarity }}>View all {matches.total} responses</EvidenceLink>
               : <Empty>No {polarity === 'concern' ? 'concerns' : 'praise'} in this period.</Empty>}

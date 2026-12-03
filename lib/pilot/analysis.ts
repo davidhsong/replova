@@ -37,6 +37,7 @@ type ClaimedFeedback = {
   lease: string
   attempts: number
   comment: string
+  source?: 'nfc' | 'yelp'
 }
 
 export async function analyzeNext() {
@@ -66,6 +67,7 @@ export async function analyzeClaimed(
           'Themes describe specific experiences in the text. Use short consistent names such as Cleanliness, Wait times, Product quality, Communication, or Accessibility. Quote an exact substring for each theme. Mark each mention concern for a concrete problem or praise for a specific strength. Omit generic remarks and return an empty themes array when there are no specific experiences.',
           'Assign a broad category to each specific theme. Cleanliness includes odors and dirt. Product quality includes stale or diluted products. Safety includes customer reports of illness after consumption; describe illness only as reported by the customer. Use staff-conduct for employee behavior, maintenance for damaged facilities and equipment, and other for unfamiliar issues. Preserve distinct issues per visit. IncidentTime and incidentPlace must be exact quotes explicitly describing when or where this problem occurred, or null if unknown.',
           'Urgency concerns the need for immediate attention. Set urgent to true only when the text indicates an immediate safety risk or serious service concern requiring prompt intervention. An actionable complaint by itself does not establish urgency.',
+          row.source === 'yelp' ? 'This is a historical Yelp review. Treat allegations as customer reports, never as verified facts. Set urgent to false.' : '',
         ].join('\n'),
         input: JSON.stringify({ comment: row.comment }),
         maxOutputTokens: 800,
@@ -121,7 +123,7 @@ export async function analyzeClaimed(
         .update({
           themes: [...themes.values()].filter(theme => theme.polarity !== 'praise'),
           praise_themes: [...themes.values()].filter(theme => theme.polarity === 'praise'),
-          urgent: data.urgent,
+          urgent: row.source !== 'yelp' && data.urgent,
           sentiment: data.sentiment,
           analysis_receipt: receipt,
           analysis_status: 'ready',
