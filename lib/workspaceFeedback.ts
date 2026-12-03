@@ -54,6 +54,20 @@ export async function workspaceScope(q: Query, verified?: Awaited<ReturnType<typ
 
 export type WorkspaceScope = Awaited<ReturnType<typeof workspaceScope>>
 
+export function feedbackScope(query: Query) {
+  const range = query.range ?? (query.start || query.end ? 'custom' : 'all')
+  return workspaceScope(range === 'all' ? { ...query, range, start: undefined, end: undefined } : { ...query, range })
+}
+
+export async function feedbackSummary(scope: WorkspaceScope) {
+  if (scope.q.range !== 'all' || !scope.ids.length) return workspaceSummary(scope)
+  const first = checked(await scope.admin.from('tap_feedback').select('created_at')
+    .in('location_id', scope.ids).eq('is_test', false).order('created_at').limit(1).maybeSingle())
+  // Start a day before the first UTC timestamp so the summary includes its local date.
+  const start = first ? shiftDay(new Date(first.created_at).toISOString().slice(0, 10), -1) : scope.start
+  return workspaceSummary({ ...scope, start })
+}
+
 export async function workspaceSummary(scope: WorkspaceScope, devices = false) {
   const { admin, ids, start, end, q } = scope
   if (!ids.length) return { days: [], topics: [], devices: [], series: [], urgent: [] } satisfies Summary

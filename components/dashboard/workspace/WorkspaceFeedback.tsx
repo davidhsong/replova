@@ -1,6 +1,6 @@
 import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import Link from 'next/link'
-import { dashboardUrl, dateLabel, feedbackPage, workspaceScope, workspaceSummary, workspaceDevices, pageSize } from '@/lib/workspaceFeedback'
+import { dashboardUrl, dateLabel, feedbackPage, feedbackScope, feedbackSummary, workspaceDevices, pageSize } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
 import { Empty, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
 import { markFeedbackReviewed } from '@/app/dashboard/workspace-actions'
@@ -11,10 +11,11 @@ import { teamDirectory } from '@/lib/workspaceTeam'
 
 const path = '/dashboard/feedback'
 
-export async function WorkspaceFeedback({ query }: { query: Query }) {
-  const scope = await workspaceScope(query)
+export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
+  const scope = await feedbackScope(filters)
+  const query = scope.q
   const page = Math.max(0, Math.min(100000, Number.parseInt(query.page ?? '') || 0))
-  const [result, summary, devices, employees] = await Promise.all([feedbackPage(scope, page * pageSize), workspaceSummary(scope), workspaceDevices(scope),teamDirectory(scope)])
+  const [result, summary, devices, employees] = await Promise.all([feedbackPage(scope, page * pageSize), feedbackSummary(scope), workspaceDevices(scope),teamDirectory(scope)])
   const { total, written, rows } = result
   const mentioned=employees.find(person=>person.id===query.employee)
   const responseLabel=total===1 ? 'response' : 'responses'
@@ -22,7 +23,7 @@ export async function WorkspaceFeedback({ query }: { query: Query }) {
     <h1 className={styles.srOnly}>All Feedback</h1>
     <ViewFilters path={path} scope={scope} card="feedback-results">
       {query.entry && <input type="hidden" name="entry" value={query.entry} />}
-      <ScopeBar scope={scope}>
+      <ScopeBar scope={scope} allowAllDates>
         <Select name="source" label="Device" value={query.source} options={[
           ['', 'All devices'], ...(devices ?? []).map(d => [d.id, (d.device_name || d.placement || 'Feedback device') + (d.revoked_at ? ' (revoked)' : '')] as [string, string]),
         ]} />

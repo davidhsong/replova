@@ -1,4 +1,4 @@
-﻿import { feedbackPage, workspaceScope } from '@/lib/workspaceFeedback'
+﻿import { feedbackPage, feedbackScope } from '@/lib/workspaceFeedback'
 
 function csv(value: string | number | null) {
   let text = String(value ?? '')
@@ -7,7 +7,7 @@ function csv(value: string | number | null) {
 }
 
 export async function GET(request: Request) {
-  const scope = await workspaceScope(Object.fromEntries(new URL(request.url).searchParams))
+  const scope = await feedbackScope(Object.fromEntries(new URL(request.url).searchParams))
   const encoder = new TextEncoder()
   let offset = 0
   const body = new ReadableStream({
