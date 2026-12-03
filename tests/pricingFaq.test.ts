@@ -183,7 +183,7 @@ test('FAQ starts collapsed and remains a single-expanded accessible accordion wi
   assert.doesNotMatch(component, /enable delayed auto-reply/i)
   assert.match(stylesheet, /grid-template-rows:\s*0fr/)
   assert.match(stylesheet, /grid-template-rows:\s*1fr/)
-  assert.match(stylesheet, /420ms cubic-bezier/)
+  assert.match(stylesheet, /transition: grid-template-rows 260ms var\(--marketing-ease, ease\)/)
   assert.match(stylesheet, /\.section\s*\{[^}]*background:\s*transparent/)
   assert.match(stylesheet, /prefers-reduced-motion:\s*reduce/)
   assert.match(stylesheet, /@media \(max-width: 560px\)/)

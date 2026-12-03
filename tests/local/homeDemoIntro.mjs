@@ -22,7 +22,7 @@ try {
         }
         requestAnimationFrame(sample)
       })
-      for(const path of ['/','/products/replova-ai']){
+      for(const path of ['/','/products/replova-core']){
         await page.goto(origin+path)
         const demo=page.locator('[data-preview]')
         await demo.scrollIntoViewIfNeeded()

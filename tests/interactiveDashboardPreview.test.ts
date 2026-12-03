@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 test('public pages share the signed-in Overview presentation', async () => {
-  for (const path of ['app/page.tsx','app/products/replova-ai/page.tsx','app/dashboard-preview/page.tsx']) {
+  for (const path of ['app/page.tsx','app/products/replova-core/page.tsx','app/dashboard-preview/page.tsx']) {
     assert.match(await readFile(path,'utf8'), /<LiveDashboardDemo\s*\/>/)
   }
   const frame = await readFile('app/dashboard-preview/frame/page.tsx','utf8')

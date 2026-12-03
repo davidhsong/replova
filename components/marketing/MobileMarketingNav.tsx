@@ -1,6 +1,7 @@
 'use client'
 
-import { productLinks, industryLinks } from '@/lib/marketingNavigation'
+import { industryLinks } from '@/lib/marketingNavigation'
+import { ProductNavGroups } from './ProductNavGroups'
 import { NavItemIcon, type NavIconName } from './NavItemIcon'
 import { NavDestination } from './NavDestination'
 import { DemoCta } from './IndustryBooking'
@@ -20,11 +21,8 @@ type MobileNavGroup = {
   items: readonly MobileNavItem[]
 }
 
-const menuGroups: readonly MobileNavGroup[] = [
-  {
-    label: 'Products',
-    items: productLinks.map(([label, detail, href, icon]) => ({ label, detail, href, icon })),
-  },
+const menuGroups: readonly (MobileNavGroup | { label: 'Products' })[] = [
+  { label: 'Products' },
   {
     label: 'Industries',
     items: industryLinks.map(([label, detail, href, icon]) => ({ label, detail, href, icon })),
@@ -70,6 +68,7 @@ export function MobileMarketingNav({ tapHome = false, industry }: { tapHome?: bo
 
       if (event.key === 'Tab' && panelRef.current) {
         const focusable = [...panelRef.current.querySelectorAll<HTMLElement>('a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"])')]
+          .filter(element => !element.closest('[inert]'))
         const first = focusable[0]
         const last = focusable.at(-1)
 
@@ -162,9 +161,9 @@ export function MobileMarketingNav({ tapHome = false, industry }: { tapHome?: bo
                     <span>{group.label}</span>
                     <MenuChevron />
                   </button>
-                  <div className="mobile-marketing-submenu" id={submenuId} data-open={expanded} aria-hidden={!expanded}>
+                  <div className="mobile-marketing-submenu" id={submenuId} data-open={expanded} aria-hidden={!expanded} inert={!expanded}>
                     <div>
-                      {group.items.map(item => (
+                      {'items' in group ? group.items.map(item => (
                         <NavDestination href={tapHome && item.href.startsWith('/#') ? item.href.slice(1) : item.href} key={item.label} tabIndex={open && expanded ? 0 : -1} onClick={() => {
                           if (group.label === 'Industries' && item.href.startsWith('/industries/')) trackIndustry('industry_select', item.href.split('/')[2])
                           closeMenu()
@@ -172,7 +171,7 @@ export function MobileMarketingNav({ tapHome = false, industry }: { tapHome?: bo
                           <NavItemIcon name={item.icon} className="mobile-marketing-submenu-icon" />
                           <span><strong>{item.label}</strong><small>{item.detail}</small></span>
                         </NavDestination>
-                      ))}
+                      )) : <ProductNavGroups mobile onSelect={() => closeMenu()} />}
                     </div>
                   </div>
                 </div>

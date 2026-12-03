@@ -1,4 +1,22 @@
 /* Shared public chrome and layout. */
+:is(.marketing-shell, .marketing-page) { --marketing-ease: cubic-bezier(.22, 1, .36, 1); }
+.product-nav-groups { width: 100%; }
+.product-nav-group + .product-nav-group { border-top: 1px solid #dce2e8; margin-top: 5px; padding-top: 7px; }
+.product-nav-group { display: grid; }
+.product-nav-label { display: block; padding: 7px 10px 4px; color: #546476; font-size: 11px; font-weight: 600; }
+.nav-popover:has(.product-nav-groups) { width: 304px; padding: 8px; }
+.nav-popover .product-nav-group > a {
+  min-height: 57px; padding: 10px; display: grid; grid-template-columns: 20px minmax(0, 1fr);
+  gap: 11px; align-items: start; border-radius: 8px; color: #242424;
+  transition: background-color 160ms var(--marketing-ease, ease);
+}
+.nav-popover .product-nav-group > a:is(:hover, :focus-visible) { background: #edf1f5; }
+.nav-popover .product-nav-group > a:focus-visible { outline: 2px solid #365779; outline-offset: -2px; }
+.product-nav-group strong { text-transform: lowercase; }
+.nav-popover .product-nav-group strong { font-size: 14px; }
+.nav-popover .product-nav-group small { font-size: 12px; }
+.mobile-marketing-submenu .product-nav-group > a { min-height: 59px; }
+.mobile-marketing-submenu .product-nav-group > a:is(:hover, :focus-visible) { background: #edf1f5; }
 .industry-placements .section-intro > p { max-width: 70ch; font: var(--replova-prose); color: var(--replova-prose-color); }
 .industry-placements figure { margin: 0; min-width: 0; }
 .industry-placements figure img { display: block; width: 100%; height: auto; border-radius: 12px; }
@@ -27,9 +45,12 @@
 .marketing-page .internal-hero .subpage-hero-actions { justify-content:center; }
 .internal-hero>.btn { margin-top:30px; }
 @media(prefers-reduced-motion:no-preference) {
-  .internal-hero { animation:market-arrive 1.2s 100ms both; }
+  .internal-hero { animation:market-arrive 400ms var(--marketing-ease) both; }
   .internal-hero:focus-within { animation:none; }
-  @keyframes market-arrive { 0%{opacity:.01;transform:translateY(16px)} 55%{opacity:1;transform:translateY(-1.6px)} 80%{transform:translateY(.3px)} 100%{opacity:1;transform:none} }
+  @keyframes market-arrive { from { opacity:.78; transform:translateY(7px); } to { opacity:1; transform:none; } }
+}
+@media(prefers-reduced-motion:reduce) {
+  .nav-popover, .nav-chevron, .nav-popover .product-nav-group > a { transition: none; }
 }
 .platform-demo,.platform-illustration { background:linear-gradient(90deg,#000000 0%,#061737 100%); display:flex; align-items:center; justify-content:center; gap:28px; padding:40px; border-radius:16px; }
 .platform-grid,.service-examples { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px; margin-top:36px; }

@@ -10,6 +10,15 @@ const paths = {
   dumbbell: 'M6 6h3v12H6z M15 6h3v12h-3z M3 9v6m18-6v6 M3 12h3m3 0h6m3 0h3',
   wrench: 'M20.3 7.2a5.5 5.5 0 0 1-7 7l-6.8 6.1a2.1 2.1 0 0 1-3-3l6.2-6.8a5.5 5.5 0 0 1 7-7l-3.6 3.6 3.5 3.5 3.7-3.4Z',
   local: 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z M14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
+  calendar: 'M4 6h16v14H4z M4 10h16 M8 4v4m8-4v4 M8 14h2m4 0h2m-8 3h2',
+  team: 'M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM6 19v-2c0-2 2-4 6-4s6 2 6 4v2ZM18 6a3 3 0 0 1 0 6m1 2c2 0 3 2 3 4m-16-6a3 3 0 0 1 0-6m-1 8c-2 0-3 2-3 4',
+  document: 'M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6m-6 4h6',
+  mail: 'M3 6h18v12H3z m1 1 8 6 8-6',
+  terminal: 'M4 4h16v16H4z M7 8h10 M8 13h1m3 0h1m3 0h1 M8 16h1m3 0h1m3 0h1',
+  tasks: 'M4 7l1 1 2-3m-3 8 1 1 2-3m-3 8 1 1 2-3 M10 7h10m-10 6h10m-10 6h10',
+  controls: 'M5 4v5m0 4v7m7-16v9m0 4v3m7-16v2m0 4v10 M3 9h4v4H3z m7 4h4v4h-4z m7-7h4v4h-4z',
+  trend: 'M4 4v16h16 M7 15l4-4 3 2 5-6 M15 7h4v4',
+  play: 'M4 12h15m-5-5 5 5-5 5 M4 6v12',
 }
 
 const productShapes = {
@@ -21,16 +30,20 @@ const productShapes = {
     <path d="m7 2.5 11 1.3-1.6 13.9L5.5 19z M5.5 19l-3 2h17l2-2.5-5.1-.8" />
     <path d="m9.4 7.8 5.3.5m-5.6 2.8 3.6.3" />
   </>,
-  ai: <>
-    <path d="M12 4H6a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h1v4l5-4h5a3 3 0 0 0 3-3v-3 M7 10h5m-5 4h8" />
-    <path fill="currentColor" stroke="none" d="M18 1q1 4.5 5.5 5.5Q19 7.5 18 12q-1-4.5-5.5-5.5Q17 5.5 18 1Z" />
+  core: <>
+    <path d="m10 10-4-4m8 4 4-4m-4 8 4 4m-8-4-4 4" />
+    <circle cx="12" cy="12" r="3" />
+    <circle cx="4.5" cy="4.5" r="2" />
+    <circle cx="19.5" cy="4.5" r="2" />
+    <circle cx="4.5" cy="19.5" r="2" />
+    <circle cx="19.5" cy="19.5" r="2" />
   </>,
 }
 
 export type NavIconName = keyof typeof paths | keyof typeof productShapes
 
 export function NavItemIcon({ name, className = 'nav-item-icon' }: { name: NavIconName; className?: string }) {
-  if (name === 'dot' || name === 'tap' || name === 'ai') {
+  if (name === 'dot' || name === 'tap' || name === 'core') {
     return <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {productShapes[name]}

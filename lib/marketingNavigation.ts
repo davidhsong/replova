@@ -1,8 +1,13 @@
-export const productLinks = [
-  ['Replova Dot', 'A flat NFC tag for private guest feedback.', '/products/replova-dot', 'dot'],
-  ['Replova Tap', 'A freestanding sign for private guest feedback.', '/products/replova-tap', 'tap'],
-  ['Replova AI', 'In progress · Reply drafts and trends for Google reviews.', '/products/replova-ai', 'ai'],
+export const dotProduct = ['Replova Dot', 'surface-mounted nfc feedback', '/products/replova-dot', 'dot'] as const
+export const tapProduct = ['Replova Tap', 'freestanding nfc feedback', '/products/replova-tap', 'tap'] as const
+export const coreProduct = ['Replova Core', 'business context and autonomous workflows', '/products/replova-core', 'core'] as const
+
+export const productGroups = [
+  { label: 'physical products', links: [dotProduct, tapProduct] },
+  { label: 'software', links: [coreProduct] },
 ] as const
+
+export const productLinks = productGroups.map(group => [...group.links]).flat()
 
 export const featuredIndustries = [
   ['Tea brands', 'Hear which drinks guests would order again.', 'boba-tea-shops', 'cup'],

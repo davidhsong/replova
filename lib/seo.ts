@@ -2,9 +2,9 @@ import type { Metadata } from 'next'
 
 export const SITE_NAME = 'Replova'
 export const SITE_URL = 'https://www.replova.app'
-export const SITE_TITLE = 'Replova | In-Person Customer Feedback'
+export const SITE_TITLE = 'Replova | Fix issues early. Earn repeat business.'
 export const SITE_DESCRIPTION =
-  'Replova Dot and Tap collect private feedback by location. Track fixes in Playbooks. Replova AI is being built to draft Google review replies and spot trends.'
+  'Collect anonymous feedback with Replova Dot and Tap, find recurring issues in Core, and track fixes in Playbooks. Connected AI workflows are in development.'
 
 // Preview cards should fetch artwork from the deployment being reviewed.
 export const BRAND_ORIGIN = process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL

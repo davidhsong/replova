@@ -1,6 +1,5 @@
 import { ClosingDemo } from '@/components/marketing/ClosingDemo'
 import { HeadingText } from '@/components/HeadingText'
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { DemoCta } from '@/components/marketing/IndustryBooking'
 import { MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
@@ -10,8 +9,10 @@ import { LiveDashboardDemo } from '@/components/marketing/LiveDashboardDemo'
 import { PageHero } from '@/components/marketing/MarketingPage'
 import { ResearchProof } from '@/components/marketing/ResearchProof'
 import { Eyebrow } from '@/components/marketing/Eyebrow'
-import { RotatingHeroWord } from '@/components/marketing/RotatingHeroWord'
 import { LiveAccountCount } from '@/components/marketing/LiveAccountCount'
+import { ProductEcosystem } from '@/components/marketing/ProductEcosystem'
+import { ConnectedContext } from '@/components/marketing/ConnectedContext'
+import styles from '@/components/marketing/ProductDirection.module.css'
 import { createPageMetadata, SITE_TITLE, SITE_URL, BRAND_ORIGIN, SITE_DESCRIPTION } from '@/lib/seo'
 
 export const metadata: Metadata = createPageMetadata({
@@ -36,7 +37,7 @@ const structuredData = {
         width: 1024,
         height: 1024,
       },
-      description: 'First-party feedback and issue Playbooks for local businesses.',
+      description: SITE_DESCRIPTION,
     },
     {
       '@type': 'WebSite',
@@ -89,11 +90,11 @@ function DataControlIcon() {
 
 function VisitStory() {
   return (
-    <section id="platform" className="lp-container story-section">
-      <div className="section-intro" id="sample-feedback">
-        <Eyebrow>How Replova works</Eyebrow>
-        <h2 className="split-heading"><HeadingText display accent="into repeat business">Turn feedback</HeadingText></h2>
-        <p>Spot the friction that costs you sales, fix it sooner, and give customers a reason to come back.</p>
+    <section id="platform" className={styles.section} aria-labelledby="sample-feedback">
+      <div className={styles.intro}>
+        <p className={styles.kicker}>how replova works</p>
+        <h2 id="sample-feedback"><HeadingText display accent="to a fix">from feedback</HeadingText></h2>
+        <p>collect feedback, see what repeats and track fixes today. this is the workflow we’re building toward with connected context and ai agents.</p>
       </div>
       <VisitWorkflow />
     </section>
@@ -110,17 +111,15 @@ export default function Home() {
         }}
       />
       <MarketingHeader tapHome />
-      <main id="main-content" className="homepage">
+      <main id="main-content" className={`homepage ${styles.homePage}`}>
         <PageHero
-          label="Private feedback for local businesses"
+          label="tap-to-feedback for businesses"
           title={<span className="heading-text heading-long">
-            <RotatingHeroWord />{' '}
-            <span className="heading-accent">your next advantage</span>
+            fix issues early. <span className="heading-accent">earn repeat business.</span>
           </span>}
           lead={<>
-            <span>Collect private, location-specific feedback with the <Link href="/products/replova-dot">Dot sticker</Link> or <Link href="/products/replova-tap">Tap placard</Link>.</span>
-            <span>Find recurring issues and track fixes in Playbooks.</span>
-            <span className="home-hero-roadmap">In development · <Link href="/products/replova-ai">Replova AI</Link> for Google review replies and trends.</span>
+            <span>collect anonymous feedback with a phone tap, find recurring issues and track fixes in playbooks.</span>
+            <span className={styles.heroSupport}>we’re building ai agents that use your business context to investigate issues and run authorized workflows.</span>
           </>}
           media={<LiveDashboardDemo />}
         >
@@ -128,17 +127,19 @@ export default function Home() {
           <LiveAccountCount />
         </PageHero>
 
-        <ResearchProof />
+        <ProductEcosystem />
         <VisitStory />
+        <ConnectedContext compact />
+        <ResearchProof />
 
         <section className="security-section">
           <div className="lp-inner security-card">
-            <div className="section-intro"><Eyebrow>Security by design</Eyebrow><h2 className="split-heading"><HeadingText display accent="stays protected">Your customer feedback</HeadingText></h2><p>Customers can send a rating from their phone. Your team signs in to read it.</p></div>
+            <div className="section-intro"><Eyebrow>privacy and access</Eyebrow><h2 className="split-heading"><HeadingText display accent="stays private">customer feedback</HeadingText></h2><p>customers can send a rating from their phone. your team signs in to read it.</p></div>
             <div className="security-grid">
-              <article><span className="security-icon security-icon-stroke"><SessionAccessIcon /></span><strong><HeadingText>Session-based access</HeadingText></strong><p>Verified email, password sign-in, and server-side access checks.</p></article>
-              <article><span className="security-icon security-icon-brand"><GoogleIcon /></span><strong><HeadingText>Optional Google connection</HeadingText></strong><p>Connect a Business Profile separately if you use Google review tools.</p></article>
-              <article><span className="security-icon security-icon-brand"><OpenAIIcon /></span><strong><HeadingText>Non-persistent AI requests</HeadingText></strong><p>Replova asks OpenAI not to store generated response payloads.</p></article>
-              <article><span className="security-icon security-icon-stroke"><DataControlIcon /></span><strong><HeadingText>Location-specific inboxes</HeadingText></strong><p>Each placard routes visits to its own location.</p></article>
+              <article><span className="security-icon security-icon-stroke"><SessionAccessIcon /></span><strong>session-based access</strong><p>verified email, password sign-in and server-side access checks.</p></article>
+              <article><span className="security-icon security-icon-brand"><GoogleIcon /></span><strong>optional google connection</strong><p>connect a business profile separately if you use google review tools.</p></article>
+              <article><span className="security-icon security-icon-brand"><OpenAIIcon /></span><strong>ai response storage disabled</strong><p>replova sends feedback analysis requests to openai with response storage turned off.</p></article>
+              <article><span className="security-icon security-icon-stroke"><DataControlIcon /></span><strong>location-specific inboxes</strong><p>each device sends feedback to its own location.</p></article>
             </div>
           </div>
         </section>

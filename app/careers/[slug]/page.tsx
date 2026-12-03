@@ -69,7 +69,7 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
                 <div className="career-section-heading"><span>01 / Company</span><h2><HeadingText accent="we are">Who</HeadingText></h2></div>
                 <p className="career-lead">Replova helps businesses learn from private customer feedback at each location.</p>
                 <p>With Tap, customers leave a rating and optional comment. The owner can read what happened and track a change in a Playbook.</p>
-                <p>Replova AI is in development to help teams draft replies to public Google reviews. The work spans product design, software, AI quality, customer research, operations, and the trust required to handle real customer feedback responsibly.</p>
+                <p>Replova Core helps teams find recurring issues in customer feedback and track fixes. The work spans product design, software, AI quality, customer research, operations, and handling customer feedback responsibly.</p>
               </section>
 
               <section id="the-role" className="career-copy-section">

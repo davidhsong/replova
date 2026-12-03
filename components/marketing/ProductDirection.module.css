@@ -1,0 +1,142 @@
+.homePage, .corePage { --direction-muted: #465360; }
+.homePage > section:first-child > p > span,
+.corePage > section:first-child > p > span { display: block; }
+.heroSupport { margin-top: .65rem; color: #545c65; font-size: .88em; }
+.corePage > section:first-child > :global(.hero-actions) { gap: 13px 22px; flex-wrap: wrap; }
+.section {
+  width: min(calc(100% - clamp(40px, 8vw, 120px)), 1120px);
+  margin: clamp(68px, 10vw, 132px) auto;
+}
+.intro { max-width: 690px; }
+.intro h2, .closing h2 {
+  margin: 0;
+  font: var(--replova-heading);
+  letter-spacing: var(--replova-display-tracking);
+  text-wrap: balance;
+}
+.intro > p:not(.kicker), .closing > p { max-width: 59ch; margin: 14px 0 0; color: var(--direction-muted); font: var(--replova-prose); }
+.kicker { margin: 0 0 11px; color: #4b5c6d; font-size: 13px; font-weight: 600; letter-spacing: .015em; }
+.section :is(h2,[id]) { scroll-margin-top: 100px; }
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  color: #27425d;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: color 160ms var(--marketing-ease, ease);
+}
+.intro .textLink { margin-top: 10px; }
+.textLink:hover { color: #142334; }
+.textLink:focus-visible, .device:focus-visible, .coreProduct:focus-visible { outline: 2px solid #406084; outline-offset: 5px; }
+.ecosystem {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) 38px minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 34px;
+}
+.devices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 2vw, 24px); }
+.device { display: block; color: inherit; border-radius: 10px; }
+.devicePhoto { overflow: hidden; background: #eef0f1; border-radius: 10px; aspect-ratio: 1; }
+.devicePhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 180ms var(--marketing-ease, ease);
+}
+.productName { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.productName h3 { margin: 0; font-size: clamp(17px, 2vw, 23px); letter-spacing: -.035em; font-weight: 600; text-transform: lowercase; }
+.productName svg { flex: none; transition: transform 160ms var(--marketing-ease, ease); }
+.device .productName { margin: 13px 0 4px; }
+.device p, .coreProduct p { margin: 0; font-size: 14px; line-height: 1.5; }
+.device p { color: var(--direction-muted); }
+.software { display: flex; flex-direction: column; }
+.coreProduct {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 9px;
+  padding: clamp(19px, 3vw, 32px);
+  border: 1px solid #233650;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #000000 0%, #061737 100%);
+  color: #f4f7fb;
+  transition: border-color 180ms var(--marketing-ease, ease);
+}
+.coreProduct:hover, .coreProduct:focus-visible { border-color: #6d89a5; }
+.coreProduct p { color: #c9d5e2; }
+.coreIcon { width: 44px; height: 44px; margin-bottom: auto; color: #bccde0; }
+.ecosystemArrow, .contextArrow { display: grid; place-items: center; color: #5c7289; }
+.contextMap {
+  margin-top: 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) 52px minmax(0, 1fr);
+  align-items: stretch;
+  padding: clamp(17px, 4vw, 42px);
+  background: linear-gradient(90deg, #000000 0%, #061737 100%);
+  border-radius: 12px;
+  color: #f4f7fb;
+}
+.contextInputs { display: grid; gap: 10px; }
+.contextSource, .contextDestination { padding: 15px; border: 1px solid #61758e; border-radius: 8px; }
+.contextSource, .contextLabel { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; }
+.contextMap strong { font-size: 15px; font-weight: 600; }
+.contextMap p { margin: 0; color: #c9d5e2; font-size: 14px; line-height: 1.55; }
+.contextSource p { flex-basis: 100%; }
+.contextSource ul {
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.contextSource li {
+  display: flex;
+  gap: 8px;
+  padding-block: 10px;
+  border-top: 1px solid #39485a;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.contextSource small { display: block; margin-top: 4px; color: #bfcede; font-size: 12px; }
+.contextSource p.contextNote { font-size: 12px; }
+.contextIcon { flex: none; width: 18px; height: 18px; color: #b4c9dd; }
+.contextArrow { color: #b4c9dd; }
+.contextDestination { align-self: center; display: grid; gap: 7px; background: #ffffff0d; }
+.contextDestination .contextIcon { width: 29px; height: 29px; margin-bottom: 5px; }
+.capabilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; padding: 0; margin: 32px 0 0; list-style: none; }
+.capabilities li { display: grid; grid-template-columns: auto 1fr; gap: 14px; border-top: 1px solid #d8dfe6; padding: 20px 0; }
+.capabilityIcon { width: 23px; height: 23px; margin-top: 2px; color: #36526e; }
+.capabilities h3, .guardrails dt { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+.capabilities small { display: inline-block; margin-top: 3px; color: #465e77; font-size: 12px; font-weight: 600; }
+.capabilities p, .guardrails dd { margin: 5px 0 0; font-size: 14px; line-height: 1.6; color: var(--direction-muted); }
+.guardrails { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 32px 0 0; }
+.guardrails > div { border-top: 1px solid #aab8c7; padding-top: 15px; }
+.closing { width: min(calc(100% - 40px), 1120px); margin: 0 auto clamp(56px, 8vw, 100px); padding: clamp(35px, 7vw, 76px) 16px; background: #eef1f4; border-radius: 12px; text-align: center; }
+.closing > p { margin: 14px auto 22px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.device,.coreProduct):hover .productName svg { transform: translate(2px, -2px); }
+  .device:hover img { transform: scale(1.025); }
+}
+@media (max-width: 760px) {
+  .ecosystem, .contextMap { grid-template-columns: 1fr; }
+  .ecosystemArrow svg, .contextArrow svg { transform: rotate(90deg); }
+  .contextArrow { height: 32px; }
+  .coreProduct { min-height: 168px; }
+  .guardrails { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .intro h2, .closing h2 { font-size: min(8.8vw, var(--market-heading)); }
+  .capabilities, .contextSource ul { grid-template-columns: 1fr; }
+  .corePage > section:first-child > :global(.hero-actions) { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .textLink, .devicePhoto img, .productName svg, .coreProduct { transition: none; }
+}

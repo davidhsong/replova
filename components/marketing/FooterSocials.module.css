@@ -55,9 +55,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .line path {
     stroke-dasharray: 1;
-    animation: draw 130ms ease-out both;
+    animation: draw 180ms var(--marketing-ease, ease-out) both;
   }
-  .card { animation: reveal 80ms 120ms ease-out both; }
+  .card { animation: reveal 200ms var(--marketing-ease, ease-out) both; }
   @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
 }

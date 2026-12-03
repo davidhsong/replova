@@ -11,6 +11,7 @@ import { DropdownInteraction } from './marketing/DropdownInteraction'
 import Link from 'next/link'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import { MobileMarketingNav } from '@/components/marketing/MobileMarketingNav'
+import { ProductNavGroups } from './marketing/ProductNavGroups'
 
 function BrandLogo({ height, placement, eager = false }: { height: number; placement: 'navbar' | 'footer'; eager?: boolean }) {
   return (
@@ -74,10 +75,9 @@ export function MarketingHeader({ tapHome = false, industry }: { tapHome?: boole
         <MobileMarketingNav tapHome={tapHome} industry={industry} />
         <Link href="/" aria-label="Replova home" className="lp-home-link"><BrandLogo placement="navbar" height={28} eager /></Link>
         <nav className="lp-menu" aria-label="Main navigation">
-          <NavDropdown
-            label="Products"
-            links={productLinks}
-          />
+          <DropdownInteraction label="Products">
+            <div className="nav-popover-links"><ProductNavGroups /></div>
+          </DropdownInteraction>
           <NavDropdown
             label="Industries"
             links={industryLinks}
