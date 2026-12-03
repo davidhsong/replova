@@ -5,7 +5,6 @@ import styles from './WorkspaceViews.module.css'
 
 type Point = {
   x:number; y:number; date:string; count:number; name:string; color:string;
-  location?:string; placement?:string; type?:string;
 }
 
 export function DeviceChartPoints({ rows, width, height }: { rows:Point[][]; width:number; height:number }) {
@@ -29,11 +28,11 @@ export function DeviceChartPoints({ rows, width, height }: { rows:Point[][]; wid
 
   return <div ref={root} className={styles.chartPoints}>
     <svg viewBox={`0 0 ${width} ${height}`} onPointerLeave={() => setActive(null)}
-      role="group" aria-label="Device response points. Use the arrow keys to explore.">
+      role="group" aria-label="Response counts. Use the arrow keys to explore.">
       {rows.map((row, series) => row.map((node, day) => {
         const key = series + '-' + day
-        return <circle key={key} cx={node.x} cy={node.y} r={Math.min(10,width / (row.length * 2))}
-          data-point={key} data-active={node === point} style={{ '--point-color':node.color } as CSSProperties}
+        return <circle key={key} cx={node.x} cy={node.y} r={Math.min(6,width / (row.length * 2))}
+          data-point={key} data-zero={node.count === 0 && rows.some(points => points[day]?.count > 0)}
           tabIndex={tab === key ? 0 : -1} role="button"
           aria-label={`${node.name}, ${node.date}, ${node.count} ${node.count === 1 ? 'response' : 'responses'}`}
           aria-pressed={pinned === node} aria-describedby={point === node ? id : undefined}
@@ -59,16 +58,12 @@ export function DeviceChartPoints({ rows, width, height }: { rows:Point[][]; wid
           }}
         />
       }))}
+      {point && <circle cx={point.x} cy={point.y} r="2.05" fill={point.color} stroke="white" strokeWidth=".65" aria-hidden="true" />}
     </svg>
-    {point && <div key={point.name + point.date + point.location + point.placement} id={id} role="tooltip" className={styles.pointTooltip}
+    {point && <div id={id} role="tooltip" className={styles.pointTooltip} data-below={point.y < height * .55}
       style={{ '--point-x':`${point.x / width * 100}%`, '--point-y':`${point.y / height * 100}%` } as CSSProperties}>
-      <header><strong>{point.name}</strong><span>{point.type}</span></header>
-      <dl>
-        <div><dt>Date</dt><dd>{point.date}</dd></div>
-        <div><dt>Responses</dt><dd>{point.count}</dd></div>
-        {point.location && <div><dt>Location</dt><dd>{point.location}</dd></div>}
-        {point.placement && <div><dt>Placement</dt><dd>{point.placement}</dd></div>}
-      </dl>
+      <strong>{point.name}</strong><span>{point.date}</span>
+      <span>{point.count} {point.count === 1 ? 'response' : 'responses'}</span>
     </div>}
   </div>
 }

@@ -32,8 +32,9 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
       {query.polarity && <input type="hidden" name="polarity" value={query.polarity} />}
       <ScopeBar scope={scope} comparison="prior" />
     </ViewFilters>
-    <ThemeTimeline scope={scope} theme={selected} />
-    <div className={styles.columns}>
+    <div className={styles.trendColumns}>
+      <div className={styles.trendRail}>
+      <ThemeTimeline scope={scope} topics={topics} />
       <Card title="Feedback by theme" description={total + ' responses in the selected period'}>
         {topics.length ? <>
           <p className={styles.note}>A response can mention more than one theme.</p>
@@ -49,6 +50,7 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
           </section>
         </> : <Empty>Analyzed themes will appear as customers leave written feedback.</Empty>}
       </Card>
+      </div>
       <Card title={selected?.name ?? 'Supporting feedback'} description={selected ? (selected.praise + selected.concern) + ' responses mentioned this theme' : undefined}>
         {selected ? <>
           <div className={styles.segments}>{(['concern', 'praise'] as const).map(value => <DashboardFilterLink key={value}

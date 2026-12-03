@@ -11,7 +11,6 @@ import { FormButton } from './FormButton'
 import { PlaybookAssignee } from './PlaybookAssignee'
 import { PlaybookStepNotes } from './PlaybookStepNotes'
 import { teamDirectory } from '@/lib/workspaceTeam'
-import { ThemeTimeline } from './ThemeTimeline'
 
 const path = '/dashboard/playbooks'
 const notePlaceholders: Record<string, string> = {
@@ -51,20 +50,15 @@ export async function WorkspacePlaybooks({ query }: { query: Query }) {
   const visible = entries.filter(e => query.status ? query.status === e.status : !demoPlans || e.status !== 'Suggested')
   const selected = visible.find(e => e.id === query.plan) ?? visible.find(e => e.theme === query.theme) ?? visible[0]
   const details = selected?.book
-  const trendTopics = summary.topics.filter(topic => topic.praise || topic.concern)
-  const trendTheme = trendTopics.find(topic => topic.key === (query.trendTheme ?? selected?.theme)) ?? trendTopics[0]
   const allowCreate = scope.locations.length > 0 && filtered.length > 0
   return <div className={styles.view} data-view="playbooks">
     <h1 className={styles.srOnly}>Playbooks</h1>
     <ViewFilters path={path} scope={scope}><ScopeBar scope={scope} comparison="Evidence period for suggested playbooks">
       {query.theme && <input type="hidden" name="theme" value={query.theme} />}
-      {trendTheme && <Select name="trendTheme" label="Chart theme" value={trendTheme.key}
-        options={trendTopics.map(topic => [topic.key, topic.name])} />}
       {query.plan && <input type="hidden" name="plan" value={query.plan} />}
       {query.polarity && <input type="hidden" name="polarity" value={query.polarity} />}
       {query.status && <input type="hidden" name="status" value={query.status} />}
     </ScopeBar></ViewFilters>
-    <ThemeTimeline scope={scope} theme={trendTheme} />
     {query.notice && <p role="status">{query.notice}</p>}
     <div className={styles.split}>
       <Card title="Playbook library" description={['Active','Suggested','Completed'].map(s => entries.filter(e => e.status === s).length + ' ' + s.toLowerCase()).join(' · ')}

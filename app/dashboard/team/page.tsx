@@ -51,14 +51,21 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
               options={[[ '', 'All employees'],['yes','With mentions'],['no','No mentions']]} />
           </div>
         </ViewFilters>
-        {filtered.length ? <ul className={styles.directory}>{filtered.map(member=><li key={member.id}>
-          <span className={styles.initial} aria-hidden="true">{member.display_name.slice(0,1)}</span>
-          <div><strong><Link className={styles.name} href={dashboardUrl('/dashboard/team',query,{member:member.id})}>{member.display_name}</Link></strong>
-            {member.is_workspace_owner && member.display_name!=='Workspace owner' && <span className={styles.ownerBadge}>Workspace owner</span>}<p>{member.job_title} · {member.department}</p>
-            {member.id===active?.id && member.responsibilities && <p className={styles.notes}>{member.responsibilities}</p>}
-            <Link href={employeeFeedbackUrl(member.id)}>View private feedback ({member.privateCount})</Link></div>
-          <TeamEditor member={member} options={options} />
-        </li>)}</ul> : <Empty>{members.length ? 'No team members match these filters.' : 'Use the name customers are likely to mention in their feedback.'}</Empty>}
+        {filtered.length ? <ol className={styles.directory}>{filtered.map(member=><li key={member.id}>
+          <article className={styles.memberCard} data-selected={member.id === active?.id}>
+            <header>
+              <span className={styles.initial} aria-hidden="true">{Array.from(member.display_name.trim())[0]?.toUpperCase()}</span>
+              <div>
+                <h3><Link className={styles.name} href={dashboardUrl('/dashboard/team',query,{member:member.id})}>{member.display_name}</Link></h3>
+                <p>{member.job_title} · {member.department}</p>
+              </div>
+              <TeamEditor member={member} options={options} />
+            </header>
+            {member.is_workspace_owner && member.display_name !== 'Workspace owner' && <span className={styles.ownerBadge}>Workspace owner</span>}
+            {member.id === active?.id && member.responsibilities && <p className={styles.notes}>{member.responsibilities}</p>}
+            <footer><Link href={employeeFeedbackUrl(member.id)}>View private feedback ({member.privateCount})</Link></footer>
+          </article>
+        </li>)}</ol> : <Empty>{members.length ? 'No team members match these filters.' : 'Use the name customers are likely to mention in their feedback.'}</Empty>}
       </Card>
       <div className={styles.sidebar}><Card title="Customer mentions" description="All time across active workspace locations">
         {ranking.length ? <><div className={styles.legend}><span>Private feedback</span><span>Public reviews</span></div>
@@ -71,7 +78,7 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
         </li>)}</ol></> : <Empty>No employees have been mentioned in available feedback or reviews.</Empty>}
         <p className={styles.note}>Counts match names in feedback and imported Google reviews. Each response counts once per employee. Shared first names require a full name.</p>
       </Card>
-      {active && <Card title={active.display_name} description={active.job_title+' · '+active.department}>
+      {active && <div id="employee-profile" className={styles.profileAnchor}><Card title={active.display_name} description={active.job_title+' · '+active.department}>
         {(active.contact_email || active.contact_phone || active.contact_notes) && <dl className={styles.contactDetails}>
           {active.contact_email && <div><dt>Email</dt><dd><a href={'mailto:'+encodeURIComponent(active.contact_email).replace('%40','@')}>{active.contact_email}</a></dd></div>}
           {active.contact_phone && <div><dt>Phone</dt><dd>{active.contact_phone}</dd></div>}
@@ -81,7 +88,7 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
         <h3 className={styles.note}>Recent matching Google reviews</h3>
         {publicReviews.length?<ul className={styles.reviews}>{publicReviews.map((review,index)=><li key={index}><strong>{review.rating} / 5</strong>
           <p>{review.comment || 'Rating only'}</p></li>)}</ul>:<Empty>No imported Google reviews mention this employee.</Empty>}
-      </Card>}</div>
+      </Card></div>}</div>
     </div>
   </div>
 }

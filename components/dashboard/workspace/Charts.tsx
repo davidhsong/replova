@@ -5,23 +5,25 @@ import styles from './WorkspaceViews.module.css'
 
 const ratingColors = ['#294b6c','#a9b8c5','#b98260']
 const lineColors = ['#23496e','#468277','#526fb3','#835988','#8f9ba6']
-type Column = { label: string; values: number[]; day?: string; through?: string }
-type Series = { name: string; values: number[]; location?: string; placement?: string; type?: string }
+export type Column = { label: string; values: number[]; day?: string; through?: string }
+export type Series = { id: string; name: string; values: number[]; color?: string }
 const pointDate = new Intl.DateTimeFormat('en-US',{ month:'short', day:'numeric', year:'numeric', timeZone:'UTC' })
 
-export function Chart({ columns, series, mode = 'ratings', label, large = false, destinations, selected, caption = 'Daily responses' }: {
+export function Chart({ columns, series, mode = 'ratings', label, large = false, destinations, selected, caption = 'Daily responses', seriesMax }: {
   columns: Column[]; series?: Series[]; mode?: 'ratings' | 'themes' | 'devices'; label: string; large?: boolean; destinations?: string[]; selected?: number; caption?: string;
+  seriesMax?: number
 }) {
   const w = 368, h = large ? 196 : 135, bottom = h - (mode === 'themes' ? 34 : 20), top = 15, left = 24, right = w - 10
   const palette = mode === 'themes' ? ['#527e73','#ad7758'] : ratingColors
   const totals = columns.map(column => column.values.reduce((a, b) => a + b, 0))
-  const max = Math.max(1, ...totals, ...(series ?? []).flatMap(s => s.values))
-  const step = max <= 4 ? 1 : Math.ceil(max / 4 / 5) * 5
+  const max = Math.max(1, seriesMax ?? Math.max(...totals))
+  const step = series ? Math.ceil(max / 4) : max <= 4 ? 1 : Math.ceil(max / 4 / 5) * 5
   const peak = step * 4
   const y = (n: number) => bottom - n / peak * (bottom - top)
   const slot = (right - left) / Math.max(columns.length, 1)
   const x = (i: number) => left + slot * (i + .5)
   const barWidth = Math.min(mode === 'themes' ? 32 : 23, slot * .62)
+  const pointColor = (s: Series, i: number) => s.color ?? lineColors[i % lineColors.length]
   return <figure className={styles.chart} aria-label={label}>
     {mode === 'ratings' && <figcaption>{caption}</figcaption>}
     {mode === 'themes' && <Legend mode="themes" labels={['Praise','Concerns']} />}
@@ -37,13 +39,13 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
         const wrapped = mode === 'themes' && label.length > 11 && words.length > 1
         const labelY = mode === 'themes' ? h - 20 : h - 5
         const shape = <g key={i}>
-          <title>{label + ': ' + totals[i] + (series?.map(s => ', ' + s.name + ': ' + (s.values[i] || 0)).join('') ?? '')}</title>
+          {!series && <title>{label + ': ' + totals[i]}</title>}
           {!series && values.map((value, j) => {
             stack += value
             return <rect key={j} x={x(i) - barWidth / 2} y={y(stack)} width={barWidth} height={y(0) - y(value)} fill={palette[j]} />
           })}
           {!series && totals[i] > 0 && columns.length < 15 && <text x={x(i)} y={y(totals[i]) - 4} textAnchor="middle">{totals[i]}</text>}
-          {(columns.length < 17 || i % Math.ceil(columns.length / 10) === 0) &&
+          {(series ? i % Math.ceil(columns.length / 8) === 0 : columns.length < 17 || i % Math.ceil(columns.length / 10) === 0) &&
             <text x={x(i)} y={labelY} textAnchor="middle" fontWeight={i === selected ? 700 : undefined}>
               {wrapped ? <><tspan x={x(i)}>{words[0]}</tspan><tspan x={x(i)} dy="11">{words.slice(1).join(' ')}</tspan></> : label}
             </text>}
@@ -52,16 +54,20 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
         </g>
         return destinations?.[i] ? <DashboardFilterLink key={i} href={destinations[i]} aria-label={'Show ' + label}>{shape}</DashboardFilterLink> : shape
       })}
-      {series?.map((s, i) => <g key={s.name}>
-        <polyline points={s.values.map((n, j) => `${x(j)},${y(n)}`).join(' ')} fill="none" stroke={lineColors[i]} strokeWidth="1.4" strokeDasharray={i === 4 ? '4 3' : undefined} />
-        {(columns.length < 17 || mode === 'devices') && s.values.map((n, j) =>
-          <circle key={j} cx={x(j)} cy={y(n)} r={columns.length < 17 ? 2 : 1} fill="white" stroke={lineColors[i]} />)}
+      {series?.map((s, i) => <g key={s.id}>
+        <path d={s.values.map((n, j) => {
+          if (j === 0) return `M ${x(j)} ${y(n)}`
+          const middle = (x(j - 1) + x(j)) / 2
+          return `C ${middle} ${y(s.values[j - 1])} ${middle} ${y(n)} ${x(j)} ${y(n)}`
+        }).join(' ')} fill="none" stroke={pointColor(s, i)} strokeWidth="1" />
+        {s.values.map((n, j) => (n > 0 || series.length === 1) &&
+          <circle key={j} cx={x(j)} cy={y(n)} r="1.25" fill={pointColor(s, i)} />)}
       </g>)}
     </svg>
     {mode === 'devices' && series && series.length > 0 && <DeviceChartPoints width={w} height={h}
       key={JSON.stringify(series) + columns[0]?.day}
-      rows={series.map(({values,...device},i) => values.map((count,j) => ({
-        ...device, x:x(j), y:y(count), count, color:lineColors[i],
+      rows={series.map((s,i) => s.values.map((count,j) => ({
+        name:s.name, x:x(j), y:y(count), count, color:pointColor(s, i),
         date:columns[j].day ? pointDate.format(new Date(columns[j].day + 'T00:00:00Z')) +
           (columns[j].through ? ' to ' + pointDate.format(new Date(columns[j].through + 'T00:00:00Z')) : '') : columns[j].label,
       })))} />}

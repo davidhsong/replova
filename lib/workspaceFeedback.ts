@@ -66,11 +66,11 @@ export function feedbackScope(query: Query) {
   return workspaceScope(range === 'all' ? { ...query, range, start: undefined, end: undefined } : { ...query, range }, undefined, true)
 }
 
-export async function workspaceThemeTimeline(scope: WorkspaceScope, theme: string) {
-  if (!scope.ids.length) return []
-  return (checked(await scope.admin.rpc('dashboard_theme_timeline', {
-    p_locations: scope.ids, p_start: scope.start, p_end: scope.end, p_theme: theme,
-  })) ?? []) as { day: string; n: number }[]
+export async function workspaceThemeTimelines(scope: WorkspaceScope, themes: string[]) {
+  if (!scope.ids.length || !themes.length) return []
+  return (checked(await scope.admin.rpc('dashboard_theme_timelines', {
+    p_locations: scope.ids, p_start: scope.start, p_end: scope.end, p_themes: themes,
+  })) ?? []) as { theme: string; day: string; n: number }[]
 }
 export async function workspaceSummary(scope: WorkspaceScope, devices = false) {
   const { admin, ids, start, end, q } = scope

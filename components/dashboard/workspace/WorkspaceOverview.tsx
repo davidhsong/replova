@@ -2,6 +2,7 @@ import { DashboardPanelLink } from '@/components/dashboard/shell/DashboardNaviga
 import { feedbackPage, share, shiftDay, signed, workspaceScope, workspaceSummary, type WorkspaceScope, type Summary, type FeedbackRow } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
 import { Chart, chartPeriods, dayColumns, Legend } from './Charts'
+import { CollapsibleChart, TrendChart } from './TrendChart'
 import { Card, Empty, EvidenceLink, ScopeBar, ViewFilters, styles } from './ViewParts'
 
 export async function WorkspaceOverview({ query }: { query: Query }) {
@@ -40,6 +41,8 @@ export function OverviewView({ scope, summary, example, preview }: {
       column.values[2] += day.low
     }
   }
+  const columns = longRange?.columns ?? dayColumns(scope.start, scope.days, current)
+  const ratingLabels = ['4–5 stars', '3 stars', '1–2 stars']
   return <div className={styles.view} data-view="overview">
     <h1 className={styles.srOnly}>Overview</h1>
     <ViewFilters path={preview ? '#overview' : '/dashboard'} scope={scope}><ScopeBar scope={scope} comparison="prior" allowAllDates={!preview} /></ViewFilters>
@@ -49,8 +52,11 @@ export function OverviewView({ scope, summary, example, preview }: {
           <div><strong>{total.toLocaleString()}</strong>{previous > 0 && <small>{signed(total - previous)}<br /><span>vs. prior {scope.days} days</span></small>}<p>Feedback submissions</p></div>
           <div><strong>{total ? average.toFixed(1) : '—'}</strong>{total > 0 && <span> / 5</span>}{previous > 0 && total > 0 && <small>{signed(average - previousAverage, 1)}<br /><span>vs. prior {scope.days} days</span></small>}<p>Average rating</p></div>
         </div>
-        <Chart columns={longRange?.columns ?? dayColumns(scope.start, scope.days, current)} caption={longRange ? `Responses per ${longRange.interval}-day interval` : undefined} label={longRange ? 'Rating distribution over time' : 'Daily rating distribution'} />
-        <Legend labels={['4–5 stars', '3 stars', '1–2 stars']} />
+        {preview ? <><Chart columns={columns} label="Daily rating distribution" /><Legend labels={ratingLabels} /></>
+          : <CollapsibleChart inline title="Ratings over time" description={longRange ? `Responses per ${longRange.interval}-day interval` : 'Daily responses'}>
+            <TrendChart columns={columns} series={ratingLabels.map((name, index) => ({ id: name, name, values: columns.map(column => column.values[index]) }))}
+              label="Rating distribution over time" />
+          </CollapsibleChart>}
         <div className={styles.section}>
           <h2>What changed in customer feedback</h2>
           {scope.q.range !== 'all' && <p>See which concerns made up more or less of your feedback than in the previous {scope.days} {scope.days === 1 ? 'day' : 'days'}.</p>}

@@ -11,8 +11,17 @@ export function FeedbackAccordion({ rows, initiallyOpen }: {
   return rows.map(({ id, summary, detail }) => {
     const expanded = open === id
     return <div className={styles.response} data-expanded={expanded} key={id}>
-      <button type="button" className={styles.responseToggle} aria-expanded={expanded}
-        aria-controls={'feedback-' + id} onClick={() => setOpen(expanded ? undefined : id)}>{summary}</button>
+      <div className={styles.responseToggle} onClick={event => {
+        if (event.target instanceof Element && !event.target.closest('a,button') && !window.getSelection()?.toString()) {
+          setOpen(expanded ? undefined : id)
+        }
+      }}>
+        {summary}
+        <button className={styles.responseDisclosure} type="button" aria-label={expanded ? 'Close response' : 'Open response'}
+          aria-expanded={expanded} aria-controls={'feedback-' + id} onClick={() => setOpen(expanded ? undefined : id)}>
+          <span className={styles.more} aria-hidden="true">›</span>
+        </button>
+      </div>
       <div id={'feedback-' + id} className={styles.responseCollapse} aria-hidden={!expanded} inert={!expanded}>
         <div>{detail}</div>
       </div>

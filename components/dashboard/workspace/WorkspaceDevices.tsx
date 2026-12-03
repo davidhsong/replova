@@ -1,125 +1,131 @@
 import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
-import { DeviceEdit } from './DeviceEdit'
-import { DeviceSetup } from './DeviceSetup'
-import { dashboardUrl, dateLabel, share, shiftDay, signed, workspaceScope, workspaceSummary, workspaceDevices } from '@/lib/workspaceFeedback'
+import { checked, pilotContext } from '@/lib/pilot/access'
 import type { Query } from '@/lib/pilot/feedback'
-import { Chart, chartPeriods, dayColumns, Legend } from './Charts'
+import { dashboardUrl, dateLabel, dayMs, shiftDay, workspaceScope, workspaceSummary } from '@/lib/workspaceFeedback'
+import { chartPeriods } from './Charts'
+import { DeviceEdit } from './DeviceEdit'
+import { DeviceEstimateDetails, type DeviceEstimate } from './DeviceEstimates'
+import { DeviceSetup } from './DeviceSetup'
+import { CollapsibleChart, TrendChart } from './TrendChart'
 import { Card, Empty, EvidenceLink, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
-import { DeviceDemoTrend, DeviceEstimateDetails, type DeviceEstimate } from './DeviceEstimates'
-import { checked } from '@/lib/pilot/access'
 
 const path = '/dashboard/devices'
+const perPage = 5
 
-export async function WorkspaceDevices({ query }: { query: Query }) {
-  const scope = await workspaceScope(query)
-  const [model, available, estimates] = await Promise.all([workspaceSummary(scope,true),
-    query.source || query.type || query.activity ? workspaceDevices(scope) : null,
-    scope.ids.length ? scope.admin.rpc('dashboard_device_estimates', { p_locations: scope.ids })
-      .then(result => (checked(result) ?? []) as DeviceEstimate[]) : []])
-  const options = available?.filter(d => !d.revoked_at).map(d => ({
-    id:d.id, name:d.device_name, placement:d.placement,
-  })) ?? model.devices
-  const { devices, series } = model
-  const total = devices.reduce((n, d) => n + d.n, 0)
-  const prior = devices.reduce((n, d) => n + d.prior, 0)
-  const active = devices.filter(d => d.n > 0)
-  const best = active.slice(0, 4)
-  const quiet = devices.filter(d => !d.n)
-  const sorted = [...devices]
-  if (query.sort === 'name') sorted.sort((a,b) => (a.name ?? '').localeCompare(b.name ?? ''))
-  if (query.sort === 'recent') sorted.sort((a,b) => (b.last_at ?? '').localeCompare(a.last_at ?? ''))
-  if (query.sort === 'quiet') sorted.sort((a,b) => a.n - b.n)
-  const page = Math.max(0, Math.min(Math.ceil(sorted.length / 5) - 1, Number.parseInt(query.page ?? '') || 0))
+export async function WorkspaceDevices({ query: filters }: { query: Query }) {
+  const ctx = await pilotContext()
+  const initial = await workspaceScope(filters, ctx, true)
+  const estimates = initial.ids.length ? (checked(await initial.admin.rpc('dashboard_device_estimates', {
+    p_locations: initial.ids,
+  })) ?? []) as DeviceEstimate[] : []
+  const query = estimates.length && !filters.range && !filters.start && !filters.end ? { ...filters, range: 'all' } : filters
+  const scope = query === filters ? initial : await workspaceScope(query, ctx, true)
+  const model = await workspaceSummary({ ...scope, q: { ...scope.q, source: undefined, type: undefined, activity: undefined } }, true)
+  const selected = estimates.filter(row => row.review_date >= scope.start && row.review_date <= scope.end)
+  const estimatesByDevice = Map.groupBy(selected, row => row.device_id)
+  const directory = model.devices.map(device => {
+    const demo = estimatesByDevice.get(device.id) ?? []
+    const liveDay = device.last_at ? new Intl.DateTimeFormat('sv-SE', { timeZone: device.zone }).format(new Date(device.last_at)) : ''
+    const demoDay = demo.reduce((latest, row) => row.review_date > latest ? row.review_date : latest, '')
+    return { device, demo, count: device.n + demo.length, liveDay, lastDay: demoDay > liveDay ? demoDay : liveDay }
+  })
+  const options = directory.filter(({ device }) => !query.type || device.type === query.type)
+  const matching = options.filter(({ device, count }) => (!query.source || query.source === device.id) &&
+    (query.activity === 'active' ? count > 0 : query.activity === 'quiet' ? count === 0 : true))
+  const label = (device: typeof model.devices[number]) => device.name || device.placement || 'Feedback device'
+  const byFeedback = [...matching].sort((a, b) => b.count - a.count || label(a.device).localeCompare(label(b.device)))
+  const sorted = [...byFeedback]
+  if (query.sort === 'name') sorted.sort((a, b) => label(a.device).localeCompare(label(b.device)))
+  if (query.sort === 'recent') sorted.sort((a, b) => b.lastDay.localeCompare(a.lastDay))
+  if (query.sort === 'quiet') sorted.sort((a, b) => a.count - b.count)
+  const page = Math.max(0, Math.min(Math.ceil(sorted.length / perPage) - 1, Number.parseInt(query.page ?? '') || 0))
+
+  const deviceIds = new Set(matching.map(row => row.device.id))
+  const points = [
+    ...model.series.filter(row => deviceIds.has(row.placard_id) && row.day >= scope.start && row.day <= scope.end),
+    ...selected.filter(row => deviceIds.has(row.device_id)).map(row => ({ placard_id: row.device_id, day: row.review_date, n: 1 })),
+  ]
+  const dataDates = points.map(point => point.day).sort()
+  const start = query.range === 'all' && dataDates.length ? dataDates[0] : scope.start
+  const end = query.range === 'all' && dataDates.length ? dataDates[dataDates.length - 1] : scope.end
+  const { columns, index, interval } = chartPeriods(start, (Date.parse(end) - Date.parse(start)) / dayMs + 1)
+  const pointsByDevice = Map.groupBy(points, point => point.placard_id)
+  const series = byFeedback.filter(row => row.count > 0).map(({ device }) => {
+    const values = columns.map(() => 0)
+    for (const point of pointsByDevice.get(device.id) ?? []) values[index(point.day)] += Number(point.n)
+    const repeated = byFeedback.some(row => row.device.id !== device.id && label(row.device) === label(device))
+    return { id: device.id, name: repeated ? `${label(device)} · ${device.placement || device.location}` : label(device), values }
+  })
+  const total = matching.reduce((n, row) => n + row.count, 0)
+  const quiet = byFeedback.filter(row => row.count === 0)
   const quietIndex = Math.max(0, Math.min(quiet.length - 1, Number.parseInt(query.quiet ?? '') || 0))
-  const spotlight = quiet[quietIndex]
-  const longRange = scope.days > 90 ? chartPeriods(scope.start, scope.days) : null
-  const columns = longRange?.columns ?? dayColumns(scope.start, scope.days, [])
-  const points = new Map<string, number>()
-  const ids = new Set(best.map(d => d.id))
-  const deviceIds = new Set(devices.map(d => d.id))
-  const estimatesByDevice = Map.groupBy(estimates, estimate => estimate.device_id)
-  const showsEstimates = devices.some(device => estimatesByDevice.has(device.id))
-  for (const { placard_id, day, n } of series) {
-    if (!deviceIds.has(placard_id)) continue
-    const bucket = longRange ? longRange.columns[longRange.index(day)]?.day : day
-    if (!bucket) continue
-    const key = (ids.has(placard_id) ? placard_id : '') + bucket
-    points.set(key, (points.get(key) ?? 0) + n)
-  }
-  const chart = [...best.map(d => ({
-    id:d.id, name:d.name || d.placement || 'Device', location:d.location,
-    placement:d.placement ?? undefined, type:d.type ? 'Replova ' + d.type : undefined,
-  })), ...(devices.length > best.length ? [{ id:'', name:`Other (${devices.length - best.length})`, type:'Combined devices' }] : [])]
-    .map(({ id, ...device }) => ({ ...device, values:columns.map(c => points.get(id + c.day) ?? 0) }))
-  const rows = ['Tap','Dot', ...devices.some(d => !d.type) ? ['Unspecified'] : []].map(type => ({
-    type, count:devices.filter(d => (d.type ?? 'Unspecified') === type).length,
-    feedback:devices.filter(d => (d.type ?? 'Unspecified') === type).reduce((n,d) => n + d.n,0),
-  }))
+  const spotlight = quiet[quietIndex]?.device
+  const types = [...Map.groupBy(matching, ({ device }) => device.type ?? 'Unspecified')]
+
   return <div className={styles.view} data-view="devices">
     <h1 className={styles.srOnly}>Live Devices</h1>
     <ViewFilters path={path} scope={scope}><ScopeBar scope={scope} action={<DeviceSetup launch={query.setup} />}>
       <Select name="type" label="Device type" value={query.type} options={[[ '', 'All types'], ['Tap','Replova Tap'], ['Dot','Replova Dot']]} />
       <Select name="source" label="Device" value={query.source} options={[
-        ['', 'All devices'], ...options
-          .map(d => [d.id, d.name || d.placement || 'Device'] as [string,string]),
+        ['', 'All devices'], ...options.map(({ device }) => [device.id, label(device)] as [string, string]),
       ]} />
       <Select name="activity" label="Activity" value={query.activity} options={[[ '', 'All activity'], ['active','With feedback'], ['quiet','No feedback']]} />
       {query.sort && <input type="hidden" name="sort" value={query.sort} />}
     </ScopeBar></ViewFilters>
-    <DeviceDemoTrend estimates={estimates.filter(row => deviceIds.has(row.device_id))}
-      start={query.range && query.range !== 'all' || query.start ? scope.start : undefined}
-      end={query.range && query.range !== 'all' || query.end ? scope.end : undefined} />
-    <div className={styles.columns}>
-      <Card title="Live device feedback trend" description={`${longRange ? `Submissions per ${longRange.interval}-day interval` : 'Daily submissions'} · Top 4 devices and all others combined`}>
-        <div className={styles.metrics}><div><strong>{total}</strong>{prior > 0 && <small>{signed(share(total - prior, prior))}%<br />vs. prior {scope.days} days</small>}<p>Submissions</p></div>
-          <div><strong>{active.length} of {devices.length}</strong><p>Devices with NFC feedback</p></div></div>
-        <Chart mode="devices" columns={columns} series={chart} label="Daily device feedback" />
-        <Legend mode="devices" labels={chart.map(s => s.name)} />
-        <section className={styles.section}><h2>Feedback by device type</h2><p>Share of submissions in this period</p>
-          <div className={styles.breakdown}>{rows.filter(row=>row.count).map(row => <span key={row.type}>{row.type} {Math.round(share(row.feedback, total))}%</span>)}</div>
-          {total > 0 && <div className={styles.shareBar} aria-hidden="true">{rows.map((row,i) => <span key={row.type} style={{ flexGrow:row.feedback, background:['#173752','#a9b8c5','#b98260'][i] }} />)}</div>}
+    <div className={styles.trendColumns}>
+      <div className={styles.trendRail}>
+        <CollapsibleChart title="Device feedback over time"
+          description={`${total} ${total === 1 ? 'response' : 'responses'} · ${interval === 1 ? 'Daily counts' : `Counts every ${interval} days`}${selected.length ? ' · Includes demo feedback' : ''}`}>
+          {series.length ? <TrendChart columns={columns} series={series} label="Feedback counts by device over time" />
+            : <Empty>No device feedback in this period.</Empty>}
+        </CollapsibleChart>
+        {!estimates.length && types.length > 0 && <Card title="Feedback by device type" description="Submissions in the selected period">
           <table className={styles.table}><thead><tr><th>Device type</th><th>Devices</th><th>Feedback</th><th>Per device</th></tr></thead>
-            <tbody>{rows.map(row => <tr key={row.type}><th>{row.type === 'Unspecified' ? row.type : 'Replova ' + row.type}</th>
-              <td>{row.count}</td><td>{row.feedback}</td><td>{row.count ? (row.feedback / row.count).toFixed(1) : '—'}</td></tr>)}</tbody>
-          </table><p className={styles.note}>Per device includes devices with zero submissions.</p>
-        </section>
-      </Card>
-      <div className={styles.stack}>
-        <Card title="Device directory" loading="device-directory" description={devices.length + ' devices across ' + (scope.location?.name ?? 'all locations')}
+            <tbody>{types.map(([type, rows]) => {
+              const count = rows.reduce((n, row) => n + row.count, 0)
+              return <tr key={type}><th>{type === 'Unspecified' ? type : 'Replova ' + type}</th>
+                <td>{rows.length}</td><td>{count}</td><td>{(count / rows.length).toFixed(1)}</td></tr>
+            })}</tbody>
+          </table>
+        </Card>}
+      </div>
+      <div className={styles.trendRail}>
+        <Card title="Device directory" loading="device-directory" description={`${matching.length} ${matching.length === 1 ? 'device' : 'devices'} · ${scope.location?.name ?? 'All locations'}`}
           controls={<ViewFilters path={path} scope={scope} card="device-directory">
-            {Object.entries(query).filter(([key,value]) => !['product','sort','page','setup'].includes(key) && value).map(([key,value]) =>
+            {Object.entries(query).filter(([key, value]) => value && !['product','sort','page','setup'].includes(key)).map(([key,value]) =>
               <input key={key} type="hidden" name={key} value={value} />)}
             <Select name="sort" label="Sort devices" value={query.sort} options={[[ '', 'Most feedback'], ['recent','Most recent'], ['name','Device name'], ['quiet','Least feedback']]} />
           </ViewFilters>}>
-          {devices.length ? <div className={styles.directory}>
-            {showsEstimates && <p className={styles.note}>Demo responses cover all dates. Live submissions follow the selected date range.</p>}
-            <table className={styles.table}><thead><tr><th>Device / placement</th><th>Feedback</th><th>Last NFC feedback</th><th scope="col"><span className={styles.srOnly}>Device actions</span></th></tr></thead>
-              <tbody>{sorted.slice(page * 5, page * 5 + 5).map(d => <tr key={d.id}>
-                <th className={styles.deviceName}><EvidenceLink scope={scope} query={{ location:d.location_id, source:d.id,
-                  ...(estimatesByDevice.has(d.id) && !query.range && !query.start && !query.end ? { range:'all' } : {}) }}>{d.name || d.placement || 'Feedback device'}</EvidenceLink>
-                  <small>{[d.placement,d.location].filter(Boolean).join(' · ')}</small></th>
-                <td><DeviceEstimateDetails estimates={estimatesByDevice.get(d.id) ?? []} /><span>{d.n} NFC</span></td><td>{d.last_at ? dateLabel(d.last_at,d.zone) : '—'}{d.last_at && <small>{new Intl.DateTimeFormat('en-US',{timeZone:d.zone,timeStyle:'short'}).format(new Date(d.last_at))}</small>}</td>
-                <td><DeviceEdit key={JSON.stringify(d)} device={d} locations={scope.locations.map(({ id,name }) => ({ id,name }))} /></td>
+          {matching.length ? <div className={styles.directory}>
+            <table className={styles.table}><thead><tr><th>Device / placement</th><th>Feedback</th><th>Last feedback</th><th scope="col"><span className={styles.srOnly}>Device actions</span></th></tr></thead>
+              <tbody>{sorted.slice(page * perPage, (page + 1) * perPage).map(({ device, demo, count, liveDay, lastDay }) => <tr key={device.id}>
+                <th className={styles.deviceName}><EvidenceLink scope={scope} query={{ location:device.location_id, source:device.id }}>{label(device)}</EvidenceLink>
+                  <small>{[device.placement,device.location].filter(Boolean).join(' · ')}</small></th>
+                <td>{demo.length > 0 && <DeviceEstimateDetails estimates={demo} />}{(device.n > 0 || count === 0) &&
+                  <span>{device.n} {device.n === 1 ? 'response' : 'responses'}</span>}</td>
+                <td>{lastDay ? dateLabel(lastDay + 'T00:00:00Z') : '—'}{device.last_at && lastDay === liveDay &&
+                  <small>{new Intl.DateTimeFormat('en-US',{timeZone:device.zone,timeStyle:'short'}).format(new Date(device.last_at))}</small>}</td>
+                <td><DeviceEdit key={JSON.stringify(device)} device={device} locations={scope.locations.map(({ id,name }) => ({ id,name }))} /></td>
               </tr>)}</tbody></table>
-            <footer className={styles.pager}><span>{page*5+1}–{Math.min((page+1)*5,devices.length)} of {devices.length} devices</span><div>
-              {page > 0 && <DashboardFilterLink card="device-directory" className={styles.button} aria-label="Previous device page" href={dashboardUrl(path,query,{ page:String(page-1) })}>‹</DashboardFilterLink>}
-              {(page+1)*5 < devices.length && <DashboardFilterLink card="device-directory" className={styles.button} aria-label="Next device page" href={dashboardUrl(path,query,{ page:String(page+1) })}>›</DashboardFilterLink>}
+            <footer className={styles.pager}><span>{page * perPage + 1}–{Math.min((page + 1) * perPage, matching.length)} of {matching.length} devices</span><div>
+              {page > 0 && <DashboardFilterLink card="device-directory" className={styles.button} aria-label="Previous device page" href={dashboardUrl(path, query, { page:String(page - 1) })}>‹</DashboardFilterLink>}
+              {(page + 1) * perPage < matching.length && <DashboardFilterLink card="device-directory" className={styles.button} aria-label="Next device page" href={dashboardUrl(path, query, { page:String(page + 1) })}>›</DashboardFilterLink>}
             </div></footer>
           </div> : <Empty>No active devices match these filters.</Empty>}
         </Card>
-        <Card title="Placements to check" loading="quiet-devices" description={`Devices with no feedback in the selected ${scope.days} days`}>
+        {!estimates.length && <Card title="Placements to check" loading="quiet-devices" description="Devices with no feedback in the selected period">
           {spotlight ? <div className={styles.inset}>
-            <div className={styles.pager}><strong>{spotlight.placement || spotlight.name || 'Feedback device'}</strong><div>
-              {quietIndex > 0 && <DashboardFilterLink card="quiet-devices" className={styles.button} aria-label="Previous quiet device" href={dashboardUrl(path,query,{ quiet:String(quietIndex-1) })}>‹</DashboardFilterLink>}
-              {quietIndex+1 < quiet.length && <DashboardFilterLink card="quiet-devices" className={styles.button} aria-label="Next quiet device" href={dashboardUrl(path,query,{ quiet:String(quietIndex+1) })}>›</DashboardFilterLink>}
+            <div className={styles.pager}><strong>{spotlight.placement || label(spotlight)}</strong><div>
+              {quietIndex > 0 && <DashboardFilterLink card="quiet-devices" className={styles.button} aria-label="Previous quiet device" href={dashboardUrl(path, query, { quiet:String(quietIndex - 1) })}>‹</DashboardFilterLink>}
+              {quietIndex + 1 < quiet.length && <DashboardFilterLink card="quiet-devices" className={styles.button} aria-label="Next quiet device" href={dashboardUrl(path, query, { quiet:String(quietIndex + 1) })}>›</DashboardFilterLink>}
             </div></div>
             <p>{[spotlight.name,spotlight.location].filter(Boolean).join(' · ')}</p>
             <div className={styles.section}><p>Last feedback {spotlight.last_at ? dateLabel(spotlight.last_at,spotlight.zone) : 'No feedback recorded'}</p>
               <p>Prior period {spotlight.prior} submissions</p></div>
             <p className={styles.note}>Check that the feedback form opens at this placement.</p>
-            <EvidenceLink scope={scope} query={{ location:spotlight.location_id, source:spotlight.id, start:shiftDay(scope.end,-29) }}>View 30-day history</EvidenceLink>
-          </div> : <Empty>{devices.length ? 'Every device received feedback in this period.' : 'Add a Tap or Dot to start tracking placement activity.'}</Empty>}
-        </Card>
+            <EvidenceLink scope={scope} query={{ location:spotlight.location_id, source:spotlight.id, range:'custom', start:shiftDay(scope.end,-29) }}>View 30-day history</EvidenceLink>
+          </div> : <Empty>{matching.length ? 'Every device received feedback in this period.' : 'Add a Tap or Dot to start tracking placement activity.'}</Empty>}
+        </Card>}
       </div>
     </div>
   </div>

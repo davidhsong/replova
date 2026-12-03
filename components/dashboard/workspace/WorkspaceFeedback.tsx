@@ -8,17 +8,28 @@ import { FormButton } from './FormButton'
 import { CardLoading } from './CardLoading'
 import { FeedbackAccordion } from './FeedbackAccordion'
 import { teamDirectory } from '@/lib/workspaceTeam'
+import { employeeMentionFinder } from '@/lib/employeeMentions'
 
 const path = '/dashboard/feedback'
+const maxPageSize = 500
 
 export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
   const scope = await feedbackScope(filters)
   const query = scope.q
+  const size = /^\d+$/.test(query.pageSize ?? '') ? Math.max(1, Math.min(maxPageSize, Number(query.pageSize))) : pageSize
   const page = Math.max(0, Math.min(100000, Number.parseInt(query.page ?? '') || 0))
-  const [result, summary, devices, employees] = await Promise.all([feedbackPage(scope, page * pageSize), workspaceSummary(scope), workspaceDevices(scope),teamDirectory(scope)])
+  const [result, summary, devices, employees] = await Promise.all([feedbackPage(scope, page * size, size), workspaceSummary(scope), workspaceDevices(scope),teamDirectory(scope)])
   const { total, written, rows } = result
   const mentioned=employees.find(person=>person.id===query.employee)
   const responseLabel=total===1 ? 'response' : 'responses'
+  const findMentions = employeeMentionFinder(employees)
+  const linkedComment = (comment: string) => {
+    const mentions = findMentions(comment)
+    return mentions.length ? <>{mentions.map(({ id, start, end }, index) => <span key={start}>
+      {comment.slice(mentions[index - 1]?.end ?? 0, start)}<Link prefetch={false} className={styles.employeeMention}
+        href={dashboardUrl('/dashboard/team', { member: id }) + '#employee-profile'}>{comment.slice(start, end)}</Link>
+    </span>)}{comment.slice(mentions[mentions.length - 1].end)}</> : comment
+  }
   return <div className={styles.view} data-view="feedback" data-employee-filter={mentioned ? true : undefined}>
     <h1 className={styles.srOnly}>All Feedback</h1>
     <ViewFilters path={path} scope={scope} card="feedback-results">
@@ -64,6 +75,10 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
             <Select name="sort" label="Sort feedback" value={query.sort} options={[
               ['newest','Newest first'], ['oldest','Oldest first'], ['highest','Highest rating'], ['lowest','Lowest rating'],
             ]} />
+            <div className={styles.pageSize}>
+              <label>Per page <input name="pageSize" type="number" min={1} max={maxPageSize} required defaultValue={size} /></label>
+              <button className={styles.button} type="submit">Apply</button>
+            </div>
           </div>
         </div>
       </div>
@@ -71,14 +86,13 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
     <section className={styles.feedbackList} aria-label="Customer responses">
       {!!query.entry && <Link className={styles.textLink} href={dashboardUrl(path, query, { entry: undefined })}>← All matching feedback</Link>}
       <div className={styles.feedbackHead} aria-hidden="true"><span>Rating</span><span>Customer feedback</span><span>Source</span><span>Received</span></div>
-      <FeedbackAccordion key={query.entry ?? page} initiallyOpen={query.entry} rows={rows.map(row => ({ id:row.id, summary:<>
+      <FeedbackAccordion key={`${query.entry ?? page}:${size}`} initiallyOpen={query.entry} rows={rows.map(row => ({ id:row.id, summary:<>
           <strong className={styles.rating}>★ {row.rating} / 5</strong>
-          <span className={styles.comment}><span>{row.comment || 'Rating only'}</span>
+          <span className={styles.comment}><span>{row.comment ? linkedComment(row.comment) : 'Rating only'}</span>
             <span className={styles.tags}>{row.themes.map((t, i) => <small key={i}>{t.name}</small>)}
               {row.general_theme && <small>{row.general_theme}</small>}</span></span>
           <span><strong>{row.source === 'yelp' ? row.demo_device_name || 'Historical demo feedback' : row.placement || 'Unknown past placement'}</strong><small>{[row.source === 'yelp' && row.demo_device_name ? 'Demo placement' : row.device_name, row.location, row.partial_transcription && 'Partial transcription'].filter(Boolean).join(' · ')}</small></span>
           <span><strong>{row.original_review_date ?? dateLabel(row.created_at, row.zone)}</strong><small>{row.source === 'yelp' ? 'Time unknown' : new Intl.DateTimeFormat('en-US', { timeStyle:'short',timeZone:row.zone }).format(new Date(row.created_at))}</small></span>
-          <span className={styles.more} aria-hidden="true">›</span>
         </>, detail:<div className={styles.responseDetail}>
           <p>Analysis {row.analysis_status} · {row.reviewed_at ? 'Reviewed' : 'To review'}</p>
           <form action={markFeedbackReviewed.bind(null, row.id, query)}>
@@ -88,9 +102,9 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
         </div> }))} />
       {!rows.length && <Empty>{total ? 'No responses on this page.' : mentioned ? 'No private feedback mentions '+mentioned.display_name+' in this view.' : 'No customer responses match these filters.'}</Empty>}
       <footer className={styles.pager}>
-        <span>{rows.length && total>1 ? `${page * pageSize + 1}–${page * pageSize + rows.length} of ${total} responses` : `${total} ${responseLabel}`}</span>
+        <span>{rows.length && total>1 ? `${page * size + 1}–${page * size + rows.length} of ${total} responses` : `${total} ${responseLabel}`}</span>
         <div>{page > 0 && <DashboardFilterLink card="feedback-results" className={styles.button} aria-label="Previous page" href={dashboardUrl(path, query, { page: String(page - 1) })}>‹</DashboardFilterLink>}
-          {(page + 1) * pageSize < total && <DashboardFilterLink card="feedback-results" className={styles.button} aria-label="Next page" href={dashboardUrl(path, query, { page: String(page + 1) })}>›</DashboardFilterLink>}</div>
+          {(page + 1) * size < total && <DashboardFilterLink card="feedback-results" className={styles.button} aria-label="Next page" href={dashboardUrl(path, query, { page: String(page + 1) })}>›</DashboardFilterLink>}</div>
       </footer>
       <CardLoading id="feedback-results" label="feedback results" />
     </section>
