@@ -11,6 +11,8 @@ import RunRefresh from '../RunRefresh'
 type Evidence = {
   id: string
   at: string
+  source?: 'yelp'
+  originalReviewDate?: string
   placement: string
   urgent: boolean
   rating: number
@@ -101,7 +103,7 @@ export default async function EvidencePlan({
           : 'Owner review task open.'
   function visits(rows: Evidence[]) {
     return rows.map((e) => {
-      const day = localDay(l.pilot_timezone, new Date(e.at))
+      const day = e.originalReviewDate ?? localDay(l.pilot_timezone, new Date(e.at))
       const places = [
         ...new Set(
           e.details.flatMap((d) =>
@@ -136,9 +138,9 @@ export default async function EvidencePlan({
           <p>
             {snap.location}
             <br />
-            Submitted at {format(e.at)} · {snap.timezone}
+            {e.source === 'yelp' ? <>Yelp review published {day} · Time unknown</> : <>Submitted at {format(e.at)} · {snap.timezone}</>}
             <br />
-            Tap placard · {e.placement || 'Location placard'}
+            {e.source === 'yelp' ? 'Historical external feedback' : <>Tap placard · {e.placement || 'Location placard'}</>}
           </p>
           <p>
             Customer-reported incident location · {places.join(' / ') || 'Unknown'}

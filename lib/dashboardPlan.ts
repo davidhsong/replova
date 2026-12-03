@@ -9,6 +9,8 @@ export type DashboardPlan = {
   target?: number
   total?: number
   concerns?: number
+  followUpStart?: string
+  followUpDays?: number
   recommendation?: string
   measure?: { label: string; baseline: string; followUp: string }
   steps?: Record<string, { owner: string; ownerId?: string; done: boolean; note?: string }>

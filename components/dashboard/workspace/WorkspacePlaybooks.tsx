@@ -101,11 +101,13 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
   const baselineStart = book.snapshot.start
   const baselineEnd = shiftDay(book.snapshot.endExclusive,-1)
   const days = Math.round((Date.parse(book.snapshot.endExclusive)-Date.parse(baselineStart))/86400000)
-  const followStart = book.snapshot.endExclusive, followEnd = shiftDay(followStart, Math.max(0,days-1))
   const saved = book.dashboard_plan
+  const followStart = saved.followUpStart ?? book.snapshot.endExclusive
+  const followEnd = shiftDay(followStart, Math.max(0, (saved.followUpDays ?? days) - 1))
   const theme = book.category_id ?? undefined
   const baselineTotal = saved.total ?? book.snapshot.total
   const baselineConcern = saved.concerns ?? book.snapshot.evidence.length
+  const historicalBaseline = book.snapshot.evidence.some(item => item.source === 'yelp')
   const complete = days > 0 && followEnd < localDay(book.snapshot.timezone)
   const targetScope = { ...scope, ids:[book.location_id], start:followStart, end:followEnd, q:{} }
   const [people, follow, concerns] = await Promise.all([
@@ -174,7 +176,7 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
                 {(book.snapshot.evidence ?? []).length>0 && <ul className={styles.stepEvidence} aria-label="Supporting feedback examples">
                   {book.snapshot.evidence.slice(0,3).map(item=>
                     <li key={item.id}><EvidenceLink scope={scope} query={{...baseline,theme:undefined,polarity:undefined,entry:item.id}}>
-                      Open response from {dateLabel(item.at,book.snapshot.timezone)}
+                      {item.source === 'yelp' ? 'Open Yelp review published ' : 'Open response from '}{item.originalReviewDate ?? dateLabel(item.at,book.snapshot.timezone)}
                     </EvidenceLink>{item.excerpt && <p>{item.excerpt}</p>}</li>)}
                 </ul>}
                 <GuidanceGroup heading="Find what repeats">
@@ -235,6 +237,7 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
     </section>
     <section id="playbook-outcome" className={styles.section}><h2>Measure the outcome</h2>
       <p>Compare {dateLabel(followStart)}–{dateLabel(followEnd)} with the starting period, {dateLabel(baselineStart)}–{dateLabel(baselineEnd)}.</p>
+      {historicalBaseline && <p>The baseline is a historical Yelp sample. Treat changes in concern share as directional when the follow-up uses a different feedback source or has fewer responses.</p>}
       <dl className={styles.outcome}>
         <div><dt>Starting period</dt><dd>{baselineConcern} of {baselineTotal} responses{baselineTotal>0 && ` (${percent(share(baselineConcern,baselineTotal))})`}</dd></div>
         <div><dt>Follow-up period</dt><dd>{follow ? follow.total ? `${concerns?.total ?? 0} of ${follow.total} responses (${percent(share(concerns?.total ?? 0,follow.total))})` : 'No feedback received' : 'Pending until the period ends'}</dd></div>

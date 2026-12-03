@@ -37,7 +37,7 @@ export function shiftDay(day: string, offset: number) {
   return new Date(Date.parse(day) + offset * dayMs).toISOString().slice(0, 10)
 }
 
-export async function workspaceScope(q: Query, verified?: Awaited<ReturnType<typeof pilotContext>>) {
+export async function workspaceScope(q: Query, verified?: Awaited<ReturnType<typeof pilotContext>>, allowLongRange = false) {
   const ctx = verified ?? await pilotContext()
   const locations = ctx.locations.filter(location => location.workspace_id === ctx.workspace.id)
   const location = q.location === 'all' ? null : q.location ? locations.find(l => l.id === q.location) : ctx.location
@@ -45,7 +45,7 @@ export async function workspaceScope(q: Query, verified?: Awaited<ReturnType<typ
   const ids = location ? [location.id] : locations.map(l => l.id)
   const end = isoDay(q.end) ? q.end : localDay(location?.pilot_timezone ?? ctx.location?.pilot_timezone ?? 'UTC')
   const range = q.range === '30' ? 30 : q.range === '90' ? 90 : 7
-  const start = isoDay(q.start) && q.start <= end && Date.parse(end) - Date.parse(q.start) < 366 * dayMs
+  const start = isoDay(q.start) && q.start <= end && (allowLongRange || Date.parse(end) - Date.parse(q.start) < 366 * dayMs)
     ? q.start : shiftDay(end, 1 - range)
   const days = Math.round((Date.parse(end) - Date.parse(start)) / dayMs) + 1
   const query = { location: location?.id ?? 'all', range: q.range, start: q.start, end: q.end }
@@ -56,7 +56,7 @@ export type WorkspaceScope = Awaited<ReturnType<typeof workspaceScope>>
 
 export function feedbackScope(query: Query) {
   const range = query.range ?? (query.start || query.end ? 'custom' : 'all')
-  return workspaceScope(range === 'all' ? { ...query, range, start: undefined, end: undefined } : { ...query, range })
+  return workspaceScope(range === 'all' ? { ...query, range, start: undefined, end: undefined } : { ...query, range }, undefined, true)
 }
 
 export async function feedbackSummary(scope: WorkspaceScope) {

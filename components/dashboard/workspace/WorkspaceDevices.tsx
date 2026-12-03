@@ -5,13 +5,17 @@ import { dashboardUrl, dateLabel, share, shiftDay, signed, workspaceScope, works
 import type { Query } from '@/lib/pilot/feedback'
 import { Chart, dayColumns, Legend } from './Charts'
 import { Card, Empty, EvidenceLink, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
+import { DeviceEstimates, type DeviceEstimate } from './DeviceEstimates'
+import { checked } from '@/lib/pilot/access'
 
 const path = '/dashboard/devices'
 
 export async function WorkspaceDevices({ query }: { query: Query }) {
   const scope = await workspaceScope(query)
-  const [model, available] = await Promise.all([workspaceSummary(scope,true),
-    query.source || query.type || query.activity ? workspaceDevices(scope) : null])
+  const [model, available, estimates] = await Promise.all([workspaceSummary(scope,true),
+    query.source || query.type || query.activity ? workspaceDevices(scope) : null,
+    scope.ids.length ? scope.admin.rpc('dashboard_device_estimates', { p_locations: scope.ids })
+      .then(result => (checked(result) ?? []) as DeviceEstimate[]) : []])
   const options = available?.filter(d => !d.revoked_at).map(d => ({
     id:d.id, name:d.device_name, placement:d.placement,
   })) ?? model.devices
@@ -93,6 +97,7 @@ export async function WorkspaceDevices({ query }: { query: Query }) {
             </div></footer>
           </div> : <Empty>No active devices match these filters.</Empty>}
         </Card>
+        <DeviceEstimates estimates={estimates.filter(estimate => deviceIds.has(estimate.device_id))} />
         <Card title="Placements to check" loading="quiet-devices" description={`Devices with no feedback in the selected ${scope.days} days`}>
           {spotlight ? <div className={styles.inset}>
             <div className={styles.pager}><strong>{spotlight.placement || spotlight.name || 'Feedback device'}</strong><div>

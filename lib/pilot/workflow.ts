@@ -78,7 +78,7 @@ export type Book = {
     endExclusive: string
     captured: string
     total: number
-    evidence: { id: string; excerpt: string; at: string }[]
+    evidence: { id: string; excerpt: string; at: string; source?: 'yelp'; originalReviewDate?: string }[]
   }
   state: RunState
 }
