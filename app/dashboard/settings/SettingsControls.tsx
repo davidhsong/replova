@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation'
 import { IconSignOut } from '@/components/icons'
 import GoogleBusinessWorkspaceSettings from '@/components/settings/GoogleBusinessWorkspaceSettings'
 import { getSupabaseBrowser } from '@/utils/supabase/client'
+import { ChangeOwnerEmail } from './ChangeOwnerEmail'
 
 function Toggle({ on, onChange, disabled = false, label }: {
   label: string
@@ -36,9 +37,9 @@ function Toggle({ on, onChange, disabled = false, label }: {
 }
 
 type ReplySettings = {auto_reply_enabled: boolean; auto_reply_delay_hours: number}
-type SettingsProps = {email:string; workspaceName:string; locations:{id:string;name:string}[]; integrations:boolean; provider:boolean; initial:ReplySettings | null; feedback: { id: string; name: string; enabled: boolean; exhausted: boolean } | null}
+type SettingsProps = {email:string; emailChange?:string; workspaceName:string; locations:{id:string;name:string}[]; integrations:boolean; provider:boolean; initial:ReplySettings | null; feedback: { id: string; name: string; enabled: boolean; exhausted: boolean } | null}
 
-export default function SettingsControls({ email, workspaceName, locations, integrations, provider, initial, feedback }: SettingsProps) {
+export default function SettingsControls({ email, emailChange, workspaceName, locations, integrations, provider, initial, feedback }: SettingsProps) {
   const router = useRouter()
   const [panel, setPanel] = useState('account')
   const categories = [['account','Account'], ['workspace','Workspace & locations'], ['feedback','Feedback'],
@@ -87,8 +88,11 @@ export default function SettingsControls({ email, workspaceName, locations, inte
           <div className={styles.panels}>
             {panel === 'account' && <section className={styles.panel}>
               <h2>Account</h2>
+              {emailChange === 'remaining' && <p role="status" className={styles.securityHint}>One address confirmed. Open the link sent to the other address to finish the change.</p>}
+              {emailChange === 'confirmed' && <p role="status" className={styles.securityHint}>Your current sign-in address is shown below.</p>}
               <div className={styles.row}><div><strong>Email address</strong><p>{email}</p></div>
                 <button type="button" className="btn btn-quiet btn-sm" onClick={signOut}><IconSignOut s={13} /> Sign out</button></div>
+              <ChangeOwnerEmail />
               <details className={styles.security}><summary>Change password</summary><AccountForm mode="change" embedded next="/dashboard/settings" /></details>
               <div className={styles.row}><strong>Delete account</strong><DeleteAccountControl /></div>
             </section>}

@@ -7,10 +7,16 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get('code')
   const tokenHash = searchParams.get('token_hash')
   const rawType = searchParams.get('type')
-  const type = rawType === 'magiclink' || rawType === 'signup' || rawType === 'email' || rawType === 'recovery'
+  const nextCookie = req.cookies.get('replova-auth-next')?.value
+  const emailChangeDestination = '/dashboard/settings?emailChange=confirmed'
+  const oneAddressConfirmed = !code && !tokenHash && nextCookie === emailChangeDestination &&
+    searchParams.get('message') === 'Confirmation link accepted. Please proceed to confirm link sent to the other email'
+  const type = rawType === 'magiclink' || rawType === 'signup' || rawType === 'email' || rawType === 'recovery' || rawType === 'email_change'
     ? rawType
     : null
-  const redirects = getAuthCallbackRedirects(req.url, type === 'recovery' ? '/update-password' : searchParams.get('next') ?? req.cookies.get('replova-auth-next')?.value ?? null)
+  const redirects = getAuthCallbackRedirects(req.url, type === 'recovery' ? '/update-password' : oneAddressConfirmed
+    ? '/dashboard/settings?emailChange=remaining'
+    : type === 'email_change' ? emailChangeDestination : searchParams.get('next') ?? nextCookie ?? null)
 
   if (!redirects) {
     return NextResponse.json({ error: 'Invalid authentication callback origin.' }, { status: 400 })
@@ -34,6 +40,8 @@ export async function GET(req: NextRequest) {
     response.headers.set('Cache-Control', 'no-store')
     response.headers.set('Referrer-Policy', 'no-referrer')
   }
+
+  if (oneAddressConfirmed) return successResponse
 
   if (code || (tokenHash && type)) {
     const supabase = createServerClient(
@@ -62,8 +70,12 @@ export async function GET(req: NextRequest) {
         }
         authError = error
       } else if (tokenHash && type) {
-        const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
+        const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
         authError = error
+        if (!error && type === 'email_change' && !data.session)
+          return NextResponse.redirect(new URL('/dashboard/settings?emailChange=remaining', redirects.success), {
+            headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
+          })
       }
 
       if (authError) return errorResponse

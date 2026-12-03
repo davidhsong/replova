@@ -155,7 +155,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 4. **Report branding** — Agency only; input for logo URL; saved via `PATCH /api/settings`
 
-5. **Account** — displays email address (read-only, cannot be changed)
+5. **Account** — displays the owner email address. A change requires the current password and Supabase confirmation at both addresses. Verified changes update legacy email-based ownership references while preserving the account and workspace IDs.
 
 6. **Danger zone** — "Delete account" button with 2-step confirmation; calls `POST /api/account/delete`, signs out, redirects to `/`
 
