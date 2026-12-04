@@ -217,6 +217,51 @@ export async function checkConversationWorkspace({
   ).rows[0].evidence.sources.filter((s) => s.kind === 'Investigation')
   assert.ok(historical.some((s) => new URL(s.href, origin).searchParams.get('conversation') === id))
   assert.ok(historical.every((s) => new URL(s.href, origin).searchParams.get('conversation') !== emptyId))
+  await page.goto(origin + '/dashboard/agents')
+  const directory = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Operational agents', exact: true }) })
+    .last()
+  await directory.getByRole('button', { name: 'Star Workspace investigation', exact: true }).click()
+  await directory.getByRole('button', { name: 'Starred', exact: true }).click()
+  assert.equal(await directory.locator('article').count(), 1)
+  await directory.getByRole('button', { name: 'Starred', exact: true }).click()
+  await directory.getByRole('searchbox').fill('nonexistent capability')
+  await directory.getByText('No matching agents.').waitFor()
+  await directory.getByRole('searchbox').fill('')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await checkAccessibility(page, 'operational agents directory')
+  await shot('agents-directory')
+  await directory.getByRole('link', { name: 'Provider coordination', exact: true }).click()
+  await page.getByRole('heading', { name: 'Recent execution history' }).waitFor()
+  await page.goto(origin + '/dashboard/agents/feedback')
+  await page.getByRole('link', { name: 'Manage feedback settings' }).waitFor()
+  const {
+    rows: [sample],
+  } = await client.query('select id from tap_feedback where location_id=$1 and not is_test limit 1', [
+    location.id,
+  ])
+  await client.query(
+    "update tap_feedback set attempts=1,lease=gen_random_uuid(),analysis_status='working' where id=$1",
+    [sample.id],
+  )
+  await client.query("update tap_feedback set analysis_status='failed',lease=null where id=$1", [sample.id])
+  await page.reload()
+  const failure = page
+    .locator('details')
+    .filter({ has: page.locator('summary small').filter({ hasText: 'failed' }) })
+    .first()
+  await failure.locator('summary').click()
+  await failure.getByText(/^Finished /).waitFor()
+  await page.goto(origin + '/dashboard/agents/investigation')
+  await page.locator('summary').filter({ hasText: question }).first().click()
+  await page.getByRole('link', { name: 'Inspect evidence and outcome' }).first().waitFor()
+  await page.getByText('Owner approved · internal plan saved', { exact: true }).waitFor()
+  await checkAccessibility(page, 'operational agent details')
+  await shot('agent-investigation')
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  await shot('agent-investigation-phone')
   const other = await browser.newContext()
   try {
     await other.addCookies([
@@ -231,6 +276,9 @@ export async function checkConversationWorkspace({
       data: { id: turn.id, threadId: id, question },
     })
     assert.equal(response.status(), 403)
+    const separate = await other.newPage()
+    await separate.goto(origin + '/dashboard/agents/investigation')
+    assert.equal(await separate.locator('a[href*="' + id + '"]').count(), 0)
   } finally {
     await other.close()
   }

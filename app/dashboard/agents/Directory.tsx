@@ -1,30 +1,50 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
+import { useHydrated } from '@/components/dashboard/useHydrated'
 import Link from 'next/link'
 import type { Run } from '@/lib/operationalAgents'
 import styles from './Agents.module.css'
 type Row = { id: string; name: string; kind: string; status: string; approval: string; last?: Run }
+const memory = new Map<string, string>()
+function subscribe(notify: () => void) {
+  window.addEventListener('storage', notify)
+  window.addEventListener('replova-agent-stars', notify)
+  return () => {
+    window.removeEventListener('storage', notify)
+    window.removeEventListener('replova-agent-stars', notify)
+  }
+}
 export default function Directory({ rows, storageKey }: { rows: Row[]; storageKey: string }) {
   const [query, search] = useState(''),
     [kind, filter] = useState('All types'),
     [only, showStarred] = useState(false)
-  const [stars, setStars] = useState<string[]>([]),
-    [ready, setReady] = useState(false)
-  useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
-      setStars(Array.isArray(stored) ? stored : [])
-    } catch {
-      setStars([])
-    }
-    setReady(true)
-  }, [storageKey])
+  const ready = useHydrated()
+  const saved = useSyncExternalStore(
+    subscribe,
+    () => {
+      if (memory.has(storageKey)) return memory.get(storageKey)!
+      try {
+        return localStorage.getItem(storageKey) ?? '[]'
+      } catch {
+        return '[]'
+      }
+    },
+    () => '[]',
+  )
+  let stars: string[] = []
+  try {
+    const parsed = JSON.parse(saved)
+    if (Array.isArray(parsed)) stars = parsed.filter((s) => typeof s === 'string')
+  } catch {}
   function toggle(id: string) {
     const next = stars.includes(id) ? stars.filter((k) => k !== id) : [...stars, id]
-    setStars(next)
     try {
       localStorage.setItem(storageKey, JSON.stringify(next))
-    } catch {}
+      memory.delete(storageKey)
+    } catch {
+      memory.set(storageKey, JSON.stringify(next))
+    }
+    window.dispatchEvent(new Event('replova-agent-stars'))
   }
   const visible = rows.filter(
     (r) =>
