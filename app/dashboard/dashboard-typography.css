@@ -1,12 +1,11 @@
-﻿.dashboard-typography {
-  --dashboard-font: "Canva Sans", "Replova Inter", system-ui, sans-serif;
+.dashboard-typography {
+  --dashboard-font: var(--interface-face);
   --font-ui: var(--dashboard-font);
   --font-sans: var(--dashboard-font);
-  --font-serif: var(--dashboard-font);
+  --font-serif: var(--editorial-face);
   --font-mono: var(--dashboard-font);
 }
 
-.dashboard-typography,
-.dashboard-typography :where(*) {
-  font-family: var(--dashboard-font) !important;
+.dashboard-typography {
+  font-family: var(--dashboard-font);
 }

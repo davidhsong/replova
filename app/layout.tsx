@@ -14,6 +14,7 @@ import "./pilot.css";
 import "./tap-home.css";
 import "./site-roles.css";
 import "./dropdown-motion.css";
+import "./design-system.css";
 
 export const metadata: Metadata = {
   title: {

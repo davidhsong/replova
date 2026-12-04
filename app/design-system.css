@@ -1,0 +1,54 @@
+@font-face {
+  font-family: 'Replova Editorial';
+  src: url('/fonts/newsreader-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Replova UI';
+  src: url('/fonts/inter-variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --brand-gradient: linear-gradient(90deg, #000000 0%, #061737 100%);
+  --editorial-face: 'Replova Editorial', Georgia, serif;
+  --interface-face: 'Replova UI', Arial, sans-serif;
+  --marketing-paper: #f5f4f1;
+  --marketing-ink: #181817;
+  --marketing-muted: #64645f;
+  --marketing-rule: #d9d8d2;
+  --marketing-gutter: clamp(1.25rem, 4.3vw, 4rem);
+  --marketing-width: 1320px;
+  --section-space: clamp(4rem, 7.4vw, 7.5rem);
+  --workspace-canvas: #f5f4f1;
+  --workspace-surface: #fff;
+  --workspace-ink: #181817;
+  --workspace-muted: #64645f;
+  --workspace-rule: #e2e1dc;
+  --rail-background: #151614;
+  --rail-hover: #252623;
+  --rail-active: #363732;
+  --rail-text: #efefea;
+  --rail-muted: #b4b5ad;
+  --chart-primary: #344258;
+  --chart-secondary: #9ba7b7;
+  --chart-light: #d2d7df;
+  --status-positive: #21684b;
+  --status-attention: #875515;
+  --status-critical: #9a3936;
+  --panel-radius: 12px;
+  --control-radius: 6px;
+  --control-focus: #4775a3;
+}
+
+.editorial-title .title-accent { color: var(--title-accent, #626963); }
+.editorial-title { font-family: var(--editorial-face); font-optical-sizing: auto; text-wrap: balance; }
+:where(.workspace-design, .editorial-home) :is(a, button, select, input, summary, textarea):focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 3px;
+}
