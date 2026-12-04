@@ -20,6 +20,7 @@ export function HistoryDialog({
   const [revision, refresh] = useState(0)
   const [more, setMore] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [editingList, setEditingList] = useState(false)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState('')
   const [name, setName] = useState('')
@@ -52,6 +53,7 @@ export function HistoryDialog({
   }, [search, revision])
   async function change(item: Conversation, action: 'pin' | 'unpin' | 'archive' | 'rename') {
     setBusy(true)
+    setEditingList(true)
     setError('')
     try {
       await editConversation(item.id, action, name)
@@ -64,10 +66,13 @@ export function HistoryDialog({
             : { pinned: action === 'pin' },
       )
       setEditing('')
-      refresh((n) => n + 1)
+      const rows = await listConversations(search)
+      setItems(rows)
+      setMore(rows.length === 30)
     } catch {
       setError('Could not update the conversation.')
     } finally {
+      setEditingList(false)
       setBusy(false)
     }
   }
@@ -84,7 +89,11 @@ export function HistoryDialog({
         aria-label="Search conversation titles"
         placeholder="Search titles…"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        disabled={editingList}
+        onChange={(e) => {
+          setBusy(true)
+          setSearch(e.target.value)
+        }}
       />
       <div className={styles.historyList} aria-busy={busy}>
         {items.map((t) => (
@@ -159,6 +168,7 @@ export function HistoryDialog({
             disabled={busy}
             onClick={async () => {
               setBusy(true)
+              setEditingList(true)
               try {
                 const rows = await listConversations(search, items.length)
                 setItems([...items, ...rows])
@@ -166,6 +176,7 @@ export function HistoryDialog({
               } catch {
                 setError('Could not load more conversations.')
               } finally {
+                setEditingList(false)
                 setBusy(false)
               }
             }}
