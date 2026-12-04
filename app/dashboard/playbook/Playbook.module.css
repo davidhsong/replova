@@ -1,7 +1,7 @@
 .page {
   --ink: #191918;
   --muted: #6f6f6a;
-  --faint: #90908a;
+  --faint: var(--workspace-muted);
   --line: #e2e2de;
   --line-strong: #cdcdc7;
   --paper: #fff;
@@ -368,7 +368,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #858580;
+  color: var(--faint);
   font-size: 10.5px;
   font-weight: 560;
 }
@@ -507,7 +507,7 @@
   border-bottom: 1px solid var(--line);
 }
 .objective span {
-  color: #8b8b85;
+  color: var(--faint);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -529,7 +529,7 @@
   justify-content: space-between;
 }
 .sectionTitle small {
-  color: #92928c;
+  color: var(--faint);
   font-size: 10.5px;
 }
 .stepsSection ol {

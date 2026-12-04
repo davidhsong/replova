@@ -56,7 +56,7 @@
 .breadcrumbItem:last-child { color:#101828; }
 .workspaceName,.breadcrumbItem span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .breadcrumbItem svg { width:12px; height:12px; flex:none; fill:none; stroke:currentColor; stroke-width:1.5; }
-.planLabel { color:#6a7282; font-size:12px; }
+.planLabel { color:var(--workspace-muted); font-size:12px; }
 .menuButton,.collapseButton,.assistantToggle { padding:4px; border:0; border-radius:6px; background:transparent; color:inherit; cursor:pointer; }
 .collapseButton,.menuButton { display:grid; place-items:center; width:26px; height:32px; }
 .menuButton { display:none; }

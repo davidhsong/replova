@@ -99,7 +99,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   function toggleChat() {
     if (chatOpen) { closeChat(); return }
     window.dispatchEvent(new Event('replova:close-feedback-recovery'))
-    if (compact) setSheet('chat')
+    if ((workspace || primary) && matchMedia(compactQuery).matches) setSheet('chat')
     else setDesktopChat(true)
     requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }))
   }
