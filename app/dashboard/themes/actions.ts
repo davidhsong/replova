@@ -70,9 +70,12 @@ export async function changeIssue(q: Query, previous: number, stage: string, for
   )
   // The database linked the saved evidence and plan in the same transaction.
   // Drafting can fail independently without discarding the approved action.
-  if(saved && stage==='Action in progress'){
-    const draft=await saveCorrectivePlan({location:issue.location,start:scope.start,end:scope.end},issue.category).catch(()=>null)
-    if(!draft?.id)redirect(path+'&notice=draft')
+  if (saved && stage === 'Action in progress') {
+    const draft = await saveCorrectivePlan(
+      { location: issue.location, start: scope.start, end: scope.end },
+      issue.category,
+    ).catch(() => null)
+    if (!draft?.id) redirect(path + '&notice=draft')
   }
   revalidatePath('/dashboard/themes')
   redirect(path + (saved ? '' : '&notice=criteria'))

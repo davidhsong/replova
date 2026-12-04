@@ -45,12 +45,13 @@ language sql stable set search_path='' as $$
 $$;
 
 create function public.recurring_issue_days(p_locations uuid[],p_start date,p_end date)
-returns table(location_id uuid,day date,pattern text,title text,category text,n bigint,urgent bigint)
+returns table(location_id uuid,day date,pattern text,title text,category text,n bigint,urgent bigint,pending bigint)
 language sql stable set search_path='' as $$
- select o.location_id,o.day,o.pattern,min(o.title),o.category,count(*),count(*) filter(where o.urgent)
+ select o.location_id,o.day,o.pattern,min(o.title),o.category,count(*),count(*) filter(where o.urgent),0::bigint
  from public.recurring_observations(p_locations,p_start,p_end) o group by o.location_id,o.day,o.pattern,o.category
  union all
- select l.id,(f.created_at at time zone l.pilot_timezone)::date,'','','',count(*),0::bigint
+ select l.id,(f.created_at at time zone l.pilot_timezone)::date,'','','',count(*),0::bigint,
+ count(*) filter(where f.comment<>'' and f.analysis_status<>'ready')
  from public.restaurants l join public.tap_feedback f on f.location_id=l.id
  where l.active and l.id=any(p_locations) and not f.is_test and f.source='nfc'
  and f.created_at>=p_start::timestamp at time zone l.pilot_timezone
@@ -125,13 +126,10 @@ create or replace function public.feedback_inbox_page(
  p_processing text default null, p_sentiment text default null, p_topic text default null, p_issue text default null,
  p_include_mixed_mentions boolean default false
 ) returns jsonb language sql stable set search_path='' as $$
- with recurring_locations as materialized (
-   select facet.location_id from public.feedback_inbox_topics(p_locations,p_start,p_end) facet
-   where p_issue is not null and facet.category=p_issue and facet.concerns>1
- ), pattern_visits as materialized (
-   select o.id,count(*) over(partition by o.location_id) reports
+ with pattern_visits as materialized (
+   select o.id,count(*) over(partition by o.location_id,o.pattern) reports
    from public.recurring_observations(p_locations,p_start,p_end) o
-   where starts_with(p_issue,'pattern/') and o.pattern=substr(p_issue,9)
+   where p_issue is not null and (o.category=p_issue or p_issue='pattern/'||o.pattern)
  ), people as materialized (
   select p.id,p.workspace_id,p.display_name,
     count(*) over(partition by p.workspace_id,split_part(trim(regexp_replace(lower(p.display_name),'[^[:alnum:]]+',' ','g')),' ',1))=1 as short
@@ -153,9 +151,7 @@ create or replace function public.feedback_inbox_page(
    and (p_processing is null or f.analysis_status=p_processing)
    and (p_sentiment is null or (f.analysis_status='ready' and f.sentiment=p_sentiment))
    and (p_topic is null or exists(select from jsonb_array_elements(f.themes || f.praise_themes) t where t->>'name'=p_topic))
-   and (p_issue is null or (starts_with(p_issue,'pattern/') and f.id in (select id from pattern_visits where reports>=2)) or exists(select from jsonb_array_elements(f.themes) t
-     where public.tap_category_key(t)=p_issue and public.dashboard_mention(t)='concern')
-     and l.id in (select location_id from recurring_locations))
+   and (p_issue is null or f.id in (select id from pattern_visits where reports>=2))
    and (p_entry is null or f.id=p_entry)
    and (p_employee is null or exists(select 1 from people p where p.id=p_employee and p.workspace_id=l.workspace_id
      and public.dashboard_employee_match(f.comment,p.display_name,p.short)))

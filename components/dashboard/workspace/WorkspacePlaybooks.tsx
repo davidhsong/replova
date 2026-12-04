@@ -12,6 +12,7 @@ import { FormButton } from './FormButton'
 import { PlaybookAssignee } from './PlaybookAssignee'
 import { PlaybookStepNotes } from './PlaybookStepNotes'
 import { teamDirectory } from '@/lib/workspaceTeam'
+import { isUuid } from '@/lib/playbook'
 
 const path = '/dashboard/playbooks'
 const notePlaceholders: Record<string, string> = {
@@ -31,11 +32,14 @@ function GuidanceGroup({ heading, children, link }: { heading: string; children:
 
 export async function WorkspacePlaybooks({ query }: { query: Query }) {
   const scope = await feedbackScope(query)
-  const [summary, books] = await Promise.all([
+  const [summary, recent, requested] = await Promise.all([
     workspaceSummary(scope),
     scope.ids.length ? scope.admin.from('issue_playbooks').select('*').in('location_id',scope.ids)
       .eq('is_test',false).is('archived_at',null).order('created_at',{ascending:false}).limit(100).returns<WorkspaceBook[]>().then(checked) : [],
+    scope.ids.length && isUuid(query.plan) ? scope.admin.from('issue_playbooks').select('*').eq('id',query.plan)
+      .in('location_id',scope.ids).eq('is_test',false).is('archived_at',null).maybeSingle<WorkspaceBook>().then(checked):null,
   ])
+  const books=requested&&!recent?.some(b=>b.id===requested.id)?[requested,...(recent??[])]:recent
   const filtered = summary.topics.filter(t => t.concern).sort((a,b) => b.concern - a.concern)
   const existing = new Set((books ?? []).map(b => b.category_id))
   const plans = (books ?? []).map(b => ({

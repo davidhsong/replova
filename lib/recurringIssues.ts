@@ -24,6 +24,7 @@ export type IssueDay = {
   category: string
   n: number
   urgent: number
+  pending: number
 }
 type Event = {
   id: number
@@ -55,6 +56,7 @@ export type Issue = {
   prior: number
   total: number
   priorTotal: number
+  incomplete: boolean
   urgent: number
   first: string
   last: string
@@ -73,6 +75,7 @@ export function categoryLabel(key: string) {
 export function frequency(issue: Issue, compare: boolean) {
   if (!compare) return 'All-time view'
   if (Math.min(issue.total, issue.priorTotal) < 20) return 'Limited sample'
+  if (issue.incomplete) return 'Analysis incomplete'
   function bounds(k: number, n: number) {
     const p = k / n,
       z = 1.96,
@@ -113,24 +116,44 @@ export async function issueDirectory(scope: WorkspaceScope) {
         .order('id', { ascending: false })
         .range(offset, offset + 499),
     ),
-    getPlanLimits(scope.account.plan).sentiment ? batches<Investigation>((offset) =>
-      scope.admin
-        .from('assistant_conversations')
-        .select('id,location_id,issue_pattern,issue_title,issue_category,title,updated_at')
-        .eq('workspace_id', scope.workspace.id)
-        .eq('user_id', scope.account.auth_user_id)
-        .eq('archived', false)
-        .in('location_id', scope.ids)
-        .not('issue_pattern', 'is', null)
-        .order('updated_at', { ascending: false })
-        .order('id')
-        .range(offset, offset + 499),
-    ) : [],
+    getPlanLimits(scope.account.plan).sentiment
+      ? batches<Investigation>((offset) =>
+          scope.admin
+            .from('assistant_conversations')
+            .select('id,location_id,issue_pattern,issue_title,issue_category,title,updated_at')
+            .eq('workspace_id', scope.workspace.id)
+            .eq('user_id', scope.account.auth_user_id)
+            .eq('archived', false)
+            .in('location_id', scope.ids)
+            .not('issue_pattern', 'is', null)
+            .order('updated_at', { ascending: false })
+            .order('id')
+            .range(offset, offset + 499),
+        )
+      : [],
   ])
   const cases = new Map<string, Issue>()
   const volume = Map.groupBy(
     days.filter((d) => !d.pattern),
     (d) => d.location_id,
+  )
+  const totals = new Map(
+    [...volume].map(([id, days]) => {
+      let total = 0,
+        priorTotal = 0,
+        pending = 0,
+        priorPending = 0
+      for (const day of days) {
+        if (day.day >= scope.start) {
+          total += day.n
+          pending += day.pending
+        } else {
+          priorTotal += day.n
+          priorPending += day.pending
+        }
+      }
+      return [id, { total, priorTotal, incomplete: pending > total * 0.1 || priorPending > priorTotal * 0.1 }]
+    }),
   )
   function get(location: string, pattern: string, title: string, category: string) {
     const key = location + '/' + pattern
@@ -151,8 +174,7 @@ export async function issueDirectory(scope: WorkspaceScope) {
       urgent: 0,
       first: '',
       last: '',
-      total: base.filter((d) => d.day >= scope.start).reduce((n, d) => n + d.n, 0),
-      priorTotal: base.filter((d) => d.day < scope.start).reduce((n, d) => n + d.n, 0),
+      ...(totals.get(location) ?? { total: 0, priorTotal: 0, incomplete: false }),
     }
     cases.set(key, issue)
     return issue

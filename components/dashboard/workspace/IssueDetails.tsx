@@ -16,7 +16,13 @@ import { OperationalAnswer } from '@/app/dashboard/assistant/OperationalAnswer'
 export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; issue: Issue }) {
   const path = '/dashboard/themes',
     status = issueStatus(issue),
-    query = { ...scope.q, ...scope.query, location: issue.location, pattern: issue.pattern, notice:undefined }
+    query = {
+      ...scope.q,
+      ...scope.query,
+      location: issue.location,
+      pattern: issue.pattern,
+      notice: undefined,
+    }
   const page = Math.min(
     Math.max(1, Math.ceil(issue.count / 10)),
     Math.max(1, parseInt(scope.q.evidencePage ?? '1') || 1),
@@ -78,7 +84,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
     if (points[i]) points[i].total += d.n
   }
   const rate = (k: number, n: number) => (n ? percent(share(k, n)) : '—')
-  const max = Math.max(1, ...points.map((b) => (b.total ? b.matches / b.total : 0)).map((n) => n * 100))
+  const max = Math.ceil(Math.max(1, ...points.map((b) => (b.total ? (100 * b.matches) / b.total : 0))))
   const back = dashboardUrl(path, scope.q, {
     pattern: undefined,
     location: scope.q.from || issue.location,
@@ -125,7 +131,10 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
               : 'This issue changed. Review its latest status.'}
         </p>
       )}
-      <nav className={css.mobileNav} aria-label="Issue sections"><a href="#supporting-feedback">Supporting feedback</a><a href="#issue-context">Resolution and context</a></nav>
+      <nav className={css.mobileNav} aria-label="Issue sections">
+        <a href="#supporting-feedback">Supporting feedback</a>
+        <a href="#issue-context">Resolution and context</a>
+      </nav>
       <div className={css.layout}>
         <div className={css.column}>
           <section className={css.paper}>
@@ -172,7 +181,8 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
                 <summary>Counts and comparison</summary>
                 <p>
                   Each submission counts once. Direction requires at least 20 responses in each period and
-                  non-overlapping 95% Wilson intervals.
+                  non-overlapping 95% Wilson intervals. Comparisons pause when more than 10% of responses in
+                  either period still need analysis.
                 </p>
                 {scope.q.range !== 'all' && (
                   <p>
@@ -239,7 +249,8 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
             </div>
             <div className={css.body}>
               <strong>{status}</strong>
-              {plan && (
+              {plan?.archived_at && <p>Archived playbook · {plan.dashboard_plan?.title || plan.theme}</p>}
+              {plan && !plan.archived_at && (
                 <Link
                   href={dashboardUrl('/dashboard/playbooks', { location: issue.location, plan: plan.id })}
                 >

@@ -13,19 +13,28 @@ export async function issueInvestigation(scope: WorkspaceScope, thread: Conversa
     throw new Error('The original issue no longer has two supporting responses in this period.')
   const rows = await observations(scope, issue.pattern, 0, 8)
   const terms = [issue.title, ...rows.slice(0, 3).map((r) => r.passage)].join(' ')
-  const words=[...new Set(terms.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)??[])]
-    .filter(w=>!['there','this','that','were','with','very','took','again','while','someone'].includes(w)).slice(0,8)
+  const words = [...new Set(terms.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])]
+    .filter(
+      (w) =>
+        !['there', 'this', 'that', 'were', 'with', 'very', 'took', 'again', 'while', 'someone'].includes(w),
+    )
+    .slice(0, 8)
   const linkedPlan = issue.events.find((e) => e.plan_id)?.plan_id
   const [knowledge, roles, plans] = await Promise.all([
     knowledgeMatches(scope, issue.location, terms),
-    words.length ? scope.admin
-      .from('playbook_roles')
-      .select('id,name,responsibilities')
-      .eq('workspace_id', scope.workspace.id)
-      .eq('active',true)
-      .or(words.flatMap(w=>['name','responsibilities'].map(f=>f+'.ilike.%'+w+'%')).join(','))
-      .order('name')
-      .limit(5).then(checked):[],
+    words.length
+      ? scope.admin
+          .from('playbook_roles')
+          .select('id,name,responsibilities')
+          .eq('workspace_id', scope.workspace.id)
+          .eq('active', true)
+          .or(
+            words.flatMap((w) => ['name', 'responsibilities'].map((f) => f + '.ilike.%' + w + '%')).join(','),
+          )
+          .order('name')
+          .limit(5)
+          .then(checked)
+      : [],
     scope.admin
       .from('issue_playbooks')
       .select('id,theme,dashboard_plan,state')
@@ -46,13 +55,31 @@ export async function issueInvestigation(scope: WorkspaceScope, thread: Conversa
     passage: r.passage,
   }))
   sources.push(...knowledge)
-  for(const role of roles??[])
+  for (const event of issue.events.slice(0, 4))
+    sources.push({
+      kind: 'Investigation',
+      label: issue.title + ' · ' + event.stage,
+      detail: [
+        event.at.slice(0, 10),
+        event.stage,
+        event.total + ' submissions in the saved period',
+        event.note,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      href: dashboardUrl('/dashboard/themes', {
+        location: issue.location,
+        pattern: issue.pattern,
+        snapshot: String(event.id),
+      }),
+    })
+  for (const role of roles ?? [])
     sources.push({
       kind: 'Team',
       label: role.name,
-      detail: role.responsibilities.slice(0,380)||'Workspace role',
+      detail: role.responsibilities.slice(0, 380) || 'Workspace role',
       href: '/dashboard/playbook',
-      sourceId:role.id,
+      sourceId: role.id,
     })
   for (const plan of plans ?? [])
     sources.push({

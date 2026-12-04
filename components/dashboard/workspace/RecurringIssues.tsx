@@ -9,13 +9,24 @@ import { IssueDetails } from './IssueDetails'
 import css from './RecurringIssues.module.css'
 
 const path = '/dashboard/themes'
-function FrequencyBars({issue,scope}:{issue:Issue;scope:WorkspaceScope}){
-  const buckets=Array.from({length:10},()=>({count:0,total:0}))
-  const slot=(day:string)=>Math.floor((Date.parse(day)-Date.parse(scope.start))/86400000*10/scope.days)
-  for(const d of issue.volume){const bucket=buckets[slot(d.day)];if(bucket)bucket.total+=d.n}
-  for(const d of issue.days)buckets[slot(d.day)].count+=d.n
-  const rates=buckets.map(b=>b.total?b.count/b.total:0),peak=Math.max(...rates,0.001)
-  return <span className={css.spark} aria-hidden="true">{rates.map((r,index)=><i key={index} style={{height:r/peak*100+'%'}}/>)}</span>
+function FrequencyBars({ issue, scope }: { issue: Issue; scope: WorkspaceScope }) {
+  const buckets = Array.from({ length: 10 }, () => ({ count: 0, total: 0 }))
+  const slot = (day: string) =>
+    Math.floor((((Date.parse(day) - Date.parse(scope.start)) / 86400000) * 10) / scope.days)
+  for (const d of issue.volume) {
+    const bucket = buckets[slot(d.day)]
+    if (bucket) bucket.total += d.n
+  }
+  for (const d of issue.days) buckets[slot(d.day)].count += d.n
+  const rates = buckets.map((b) => (b.total ? b.count / b.total : 0)),
+    peak = Math.max(...rates, 0.001)
+  return (
+    <span className={css.spark} aria-hidden="true">
+      {rates.map((r, index) => (
+        <i key={index} style={{ height: (r / peak) * 100 + '%' }} />
+      ))}
+    </span>
+  )
 }
 export function priority(issue: Issue, scope: WorkspaceScope) {
   if (issue.urgent) return 'Urgent feedback'
@@ -64,7 +75,8 @@ export async function RecurringIssues({ query }: { query: Query }) {
         <div>
           <EditorialTitle level={1} lead="Recurring" accent="issues" />
           <p>
-            {issues.length} {issues.length === 1 ? 'issue' : 'issues'} · A pattern requires two or more submissions reporting the same experience at one location.
+            {issues.length} {issues.length === 1 ? 'issue' : 'issues'} · A pattern requires two or more
+            submissions reporting the same experience at one location.
           </p>
         </div>
         <Link className={styles.button} href={dashboardUrl(path, scope.query, { view: 'themes' })}>
@@ -178,7 +190,10 @@ export async function RecurringIssues({ query }: { query: Query }) {
                     <strong>{i.count}</strong>
                     <small>of {i.total} responses</small>
                   </td>
-                  <td><FrequencyBars issue={i} scope={scope}/>{frequency(i, scope.q.range !== 'all')}</td>
+                  <td>
+                    <FrequencyBars issue={i} scope={scope} />
+                    {frequency(i, scope.q.range !== 'all')}
+                  </td>
                   <td>
                     {i.first ? dateLabel(i.first) : '—'}
                     <small>{i.last ? dateLabel(i.last) : '—'}</small>
@@ -186,7 +201,7 @@ export async function RecurringIssues({ query }: { query: Query }) {
                   <td>
                     {issueStatus(i)}
                     <small className={i.urgent ? css.urgent : undefined}>{priority(i, scope)}</small>
-                    {i.events[0]?.plan_id&&<small>Playbook linked</small>}
+                    {i.events[0]?.plan_id && <small>Playbook linked</small>}
                   </td>
                 </tr>
               ))}
