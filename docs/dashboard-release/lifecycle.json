@@ -1,0 +1,24 @@
+{
+  "fixture": "Synthetic Market Street",
+  "submissions": 3,
+  "issue": "afedf7f8ff5b5c0a853773d0ebdaf2b4",
+  "retrievedPlaybookVersion": 1,
+  "action": "09573374-dd41-423a-a00d-07b640aba3d4",
+  "task": "6629e6c2-f643-4632-a496-25409e01833e",
+  "baseline": {
+    "end": "2026-11-17",
+    "start": "2026-11-04",
+    "total": 171,
+    "matches": 3,
+    "pending": 0
+  },
+  "outcome": {
+    "end": "2026-12-03",
+    "start": "2026-11-20",
+    "total": 1,
+    "matches": 0,
+    "pending": 0
+  },
+  "stage": "Completed",
+  "clock": "Synthetic monitoring dates advanced in disposable database"
+}

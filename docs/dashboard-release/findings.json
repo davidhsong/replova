@@ -1,0 +1,10 @@
+{
+  "initial": [
+    "overview-legacy-1 1440 accessibility findings: [{\"rule\":\"color-contrast\",\"elements\":[[\"._02BdnG_tabs > a[href$=\\\"feedback\\\"]\"],[\"._02BdnG_tabs > a[href$=\\\"playbooks\\\"]\"]]}]",
+    "overview-legacy-1 390 accessibility findings: [{\"rule\":\"color-contrast\",\"elements\":[[\"._02BdnG_tabs > a[href$=\\\"feedback\\\"]\"],[\"._02BdnG_tabs > a[href$=\\\"playbooks\\\"]\"]]}]"
+  ],
+  "recheckedRoutes": [
+    "?legacy=1"
+  ],
+  "remaining": []
+}
