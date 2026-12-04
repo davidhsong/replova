@@ -24,7 +24,7 @@ export type FeedbackRow = {
   placement: string | null; device_name: string | null; created_at: string; zone: string;
   general_theme?: string | null;
   analysis_status: 'ready' | 'working' | 'failed' | 'pending'; reviewed_at: string | null;
-  urgent: boolean; sentiment: string | null; analysis_summary: string | null; attempts: number;
+  topics_corrected_at: string | null; urgent: boolean; sentiment: string | null; analysis_summary: string | null; attempts: number;
   analysis_started_at: string | null; analysis_finished_at: string | null;
   themes: { name: string; key: string; excerpt?: string; polarity?: 'praise' | 'concern' }[];
 }

@@ -5,7 +5,7 @@ import { isUuid } from '@/lib/playbook'
 import { getPlanLimits } from '@/lib/planLimits'
 import type { AssistantTurn, Conversation } from './assistantTypes'
 
-export const threadFields = 'id,title,location_ids,location_id,start_day,end_day,focus,pinned,updated_at'
+export const threadFields = 'id,title,feedback_id,location_ids,location_id,start_day,end_day,focus,pinned,updated_at'
 export const turnFields = 'id,question,status,answer,evidence,follow_ups,message,created_at'
 export async function assistantOwner() {
   const ctx = await pilotContext()

@@ -1,3 +1,4 @@
+import { isUuid } from '@/lib/playbook'
 import type { Metadata } from 'next'
 import { workspaceScope } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
@@ -25,6 +26,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
     <ConversationWorkspace
       key={scope.workspace.id}
       initial={initial}
+      feedbackId={!initial && isUuid(query.feedback) ? query.feedback : undefined}
       unavailable={Boolean(query.conversation && !initial)}
       sites={scope.locations.map(({ id, name }) => ({ id, name }))}
       location={scope.location?.id ?? 'all'}

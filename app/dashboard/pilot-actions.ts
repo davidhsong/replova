@@ -1,6 +1,7 @@
 'use server'
 import { after } from 'next/server'
 import { advanceSimulation } from '@/lib/pilot/evidenceRun'
+import { workspaceScope } from '@/lib/workspaceFeedback'
 import { isUuid } from '@/lib/playbook'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
@@ -122,38 +123,29 @@ export async function placardAction(locationId: string, f: FormData) {
   for (const path of ['/dashboard/tap','/dashboard/dot','/dashboard/feedback','/dashboard']) revalidatePath(path)
 }
 export async function editFeedback(locationId: string, id: string, f: FormData) {
-  const { admin } = await pilotContext(locationId)
-  const row = checked(
-    await admin
-      .from('tap_feedback')
-      .select('comment,analysis_status,themes')
-      .eq('id', id)
-      .eq('location_id', locationId)
-      .maybeSingle(),
-  )
+  if (!isUuid(locationId) || !isUuid(id)) return
+  const { admin } = await workspaceScope({ location: locationId })
+  const row = checked(await admin.from('tap_feedback').select('comment,analysis_status,themes,praise_themes')
+    .eq('id', id).eq('location_id', locationId).maybeSingle())
   if (!row) fail('/dashboard/feedback', 'Submission unavailable.')
-  if (f.get('action') === 'retry' && row.analysis_status !== 'ready') {
-    checked(await admin.rpc('tap_retry_analysis', { p_location: locationId, p_id: id }))
-  } else if (row.analysis_status === 'ready') {
-    const names = [
-      ...new Set(
-        field(f, 'themes', 500)
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-      ),
-    ].slice(0, 8)
-    const themes = names.flatMap((name) => {
-      const original = row.themes.filter((t: { name: string }) => t.name === name)
-      return original.length ? original : [{ name: name.slice(0, 80), excerpt: row.comment }]
-    })
-    checked(
-      await admin
-        .from('tap_feedback')
-        .update({ themes })
-        .eq('location_id', locationId)
-        .eq('id', id),
-    )
+  if (f.get('action') === 'retry') {
+    if (row.analysis_status === 'failed')
+      checked(await admin.rpc('tap_retry_analysis', { p_location: locationId, p_id: id }))
+  } else if (row.analysis_status === 'ready' && row.comment && f.has('themes')) {
+    type Mention = { name: string; polarity?: string; excerpt?: string }
+    const revise = (input: string, originals: Mention[], polarity: string) =>
+      [...new Set(field(f,input,650).split(',').map(s=>s.trim().slice(0,80)).filter(Boolean))].slice(0,8)
+        .flatMap(name => {
+          const existing = originals.filter(t=>t.name===name)
+          return existing.length ? existing : [{name,polarity}]
+        })
+    const both: Mention[] = [...row.themes,...row.praise_themes]
+    const updated = f.has('praise') ? {
+      themes: revise('themes',both.filter(t=>t.polarity!=='praise'),'concern'),
+      praise_themes: revise('praise',both.filter(t=>t.polarity==='praise'),'praise'),
+    } : {themes: revise('themes',row.themes,'concern')}
+    checked(await admin.from('tap_feedback').update({...updated,topics_corrected_at:new Date().toISOString()})
+      .eq('id',id).eq('location_id',locationId).eq('analysis_status','ready'))
   }
   revalidatePath('/dashboard/feedback')
 }

@@ -1,5 +1,6 @@
 begin;
-alter table public.tap_feedback add column analysis_summary text;
+alter table public.tap_feedback add column analysis_summary text, add column topics_corrected_at timestamptz;
+alter table public.assistant_conversations add column feedback_id uuid references public.tap_feedback(id) on delete set null;
 
 -- Count each response once per operational category, even when several passages mention it.
 create function public.feedback_inbox_topics(p_locations uuid[], p_start date, p_end date)
@@ -32,7 +33,7 @@ create function public.feedback_inbox_page(
     and p.workspace_id in (select workspace_id from public.restaurants where id=any(p_locations))
  ), visits as materialized (
   select f.id,f.location_id,f.placard_id,f.rating,f.comment,f.created_at,f.analysis_status,
-   f.analysis_started_at,f.analysis_finished_at,f.analysis_summary,f.attempts,
+   f.topics_corrected_at,f.analysis_started_at,f.analysis_finished_at,f.analysis_summary,f.attempts,
    f.urgent,f.sentiment,f.reviewed_at,f.general_theme,(f.themes || f.praise_themes) themes,s.name placement,p.device_name,p.product_type,f.source,f.original_review_date,f.partial_transcription,demo.device_name demo_device_name,l.name location,l.pilot_timezone zone
   from public.restaurants l join public.tap_feedback f on f.location_id=l.id
   left join public.tap_placards p on p.id=f.placard_id

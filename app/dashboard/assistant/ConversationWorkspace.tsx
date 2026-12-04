@@ -24,6 +24,7 @@ type Props = {
   start: string
   end: string
   initial: { thread: Conversation; turns: AssistantTurn[] } | null
+  feedbackId?: string
   unavailable: boolean
 }
 const running = (t?: AssistantTurn) =>
@@ -33,6 +34,7 @@ export function ConversationWorkspace(props: Props) {
   const router = useRouter()
   function address(id?: string) {
     const url = new URL(window.location.href)
+    url.searchParams.delete('feedback')
     if (id) url.searchParams.set('conversation', id)
     else url.searchParams.delete('conversation')
     router.replace(url.pathname + url.search, { scroll: false })
@@ -41,7 +43,8 @@ export function ConversationWorkspace(props: Props) {
   const [showScope, setShowScope] = useState(false)
   const [thread, setThread] = useState(props.initial?.thread ?? null)
   const [turns, setTurns] = useState<AssistantTurn[]>(props.initial?.turns ?? [])
-  const [text, setText] = useState('')
+  const [feedbackId,setFeedbackId] = useState(props.feedbackId)
+  const [text, setText] = useState(props.feedbackId ? 'Investigate this submission and compare it with other feedback at this location.' : '')
   const [location, setLocation] = useState(props.location)
   const [range, setRange] = useState(props.range)
   const [start, setStart] = useState(props.start)
@@ -88,6 +91,7 @@ export function ConversationWorkspace(props: Props) {
     }
   }, [working, thread, last])
   function fresh() {
+    setFeedbackId(undefined)
     setThread(null)
     setTurns([])
     setText('')
@@ -98,6 +102,7 @@ export function ConversationWorkspace(props: Props) {
   }
   async function reopen(id: string) {
     const r = await openConversation(id)
+    setFeedbackId(undefined)
     setThread(r.thread)
     setTurns(r.turns)
     setPanel('')
@@ -121,7 +126,7 @@ export function ConversationWorkspace(props: Props) {
     const id = retry?.id ?? crypto.randomUUID()
     try {
       if (!active) {
-        active = await startConversation(question, location, range, focus, start, end)
+        active = await startConversation(question, location, range, focus, start, end, feedbackId)
         if (request.signal.aborted) return
         setThread(active)
         address(active.id)
@@ -246,6 +251,7 @@ export function ConversationWorkspace(props: Props) {
           }
         }}
       />
+      {(thread?.feedback_id || feedbackId) && <a href={'/dashboard/feedback?location='+encodeURIComponent(thread?.location_id ?? location)+'&entry='+encodeURIComponent(thread?.feedback_id || feedbackId!)}>View linked feedback</a>}
       <div className={styles.tools}>
         {!thread && (
           <button
