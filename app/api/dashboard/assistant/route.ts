@@ -45,7 +45,7 @@ function answerInput(
               {
                 kind,
                 label: label.slice(0, 160),
-                detail: detail.slice(0, 600),
+                detail: detail.slice(0, kind === 'Procedure' ? 3600 : 600),
                 ...(issueReport ? { ref: index + 1 } : {}),
               },
             ]

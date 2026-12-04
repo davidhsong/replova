@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { analyzePlaybookImprovements } from '@/lib/playbookAI'
+import { knowledgeMatches } from '@/lib/businessKnowledge'
 import { authorizePlaybookRequest } from '@/lib/playbookAccess'
 import {
   beginLocalPlaybookRun,
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
     const [rolesResult, peopleResult, proceduresResult, locationsResult] = await Promise.all([
       admin.from('playbook_roles').select('id, workspace_id, name, department, responsibilities, active, created_at, updated_at').eq('workspace_id', workspace.id),
       admin.from('playbook_people').select('id, workspace_id, display_name, job_title, department, responsibilities, role_id, active, created_at, updated_at').eq('workspace_id', workspace.id),
-      admin.from('playbook_procedures').select('id, workspace_id, title, category, description, objective, steps, responsible_role_id, assigned_person_id, status, current_version, lock_version, created_at, updated_at').eq('workspace_id', workspace.id),
+      admin.from('playbook_library').select('id, workspace_id, title, category, description, objective, steps, responsible_role_id, assigned_person_id, status, current_version, lock_version, created_at, updated_at').eq('workspace_id', workspace.id).is('site',null).eq('status','active').not('approved_by','is',null),
       admin.from('restaurants').select('id').eq('workspace_id', workspace.id),
     ])
     const lookupError = rolesResult.error ?? peopleResult.error ?? proceduresResult.error ?? locationsResult.error
@@ -71,7 +72,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'At least three written feedback records are needed for a supported suggestion.' }, { status: 422 })
     }
 
+    const terms=[...new Set(feedback.flatMap(r=>r.text.toLowerCase().match(/[\p{L}]{4,}/gu) || []))]
+      .filter(w=>!['that','this','they','with','were','very','have','would','there','their','from'].includes(w)).slice(0,16)
+    const [guidance,previous] = await Promise.all([
+      knowledgeMatches({admin,workspace},null,terms.join(' ')),
+      terms.length ? admin.from('corrective_actions').select('origin,proposal,stage').in('location_id',locationIds)
+        .or(terms.map(w=>'proposal->>problem.ilike.%'+w+'%').join(',')).order('updated_at',{ascending:false}).limit(4) : {data:[],error:null}
+    ])
+    if(previous.error) throw previous.error
     const analysis = await analyzePlaybookImprovements({
+      operationalContext:[...guidance.map(s=>({label:s.label,detail:s.detail})),...(previous.data || []).map(a=>({
+        label:'Historical action · '+a.proposal.title,detail:[a.origin.kind,a.origin.label,a.stage,a.proposal.steps].join(' · ').slice(0,700)
+      }))],
       scope: runKey,
       feedback,
       procedures: proceduresResult.data ?? [],

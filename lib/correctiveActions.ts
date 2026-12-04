@@ -1,4 +1,5 @@
 import 'server-only'
+import { procedureSource } from './playbookOperating'
 import { createHash } from 'node:crypto'
 import { notFound } from 'next/navigation'
 import { checked } from './pilot/access'
@@ -227,11 +228,11 @@ export async function actionSeed(q: Query, manualProblem = '') {
     if (!isUuid(q.procedure)) notFound()
     const p = checked(
       await scope.admin
-        .from('playbook_procedures')
-        .select('id,title,steps,description,current_version')
+        .from('playbook_library')
+        .select('id,title,steps,description,objective,current_version,operating')
         .eq('workspace_id', scope.workspace.id)
         .eq('id', q.procedure)
-        .eq('status', 'active')
+        .eq('status', 'active').not('approved_by','is',null).or('site.is.null,site.eq.'+location.id)
         .maybeSingle(),
     )
     if (!p) notFound()
@@ -241,14 +242,7 @@ export async function actionSeed(q: Query, manualProblem = '') {
     })
     topic = p.title
     origin = { kind: 'Procedure', label: p.title, procedure: p.id, href }
-    sources.push({
-      kind: 'Procedure',
-      label: p.title + ' · v' + p.current_version,
-      detail: p.steps?.[0] || p.description || p.title,
-      sourceId: p.id,
-      version: p.current_version,
-      href,
-    })
+    sources.push(procedureSource(p,[]))
   }
   origin.start = scope.start
   origin.end = scope.end
@@ -278,6 +272,7 @@ export async function actionSeed(q: Query, manualProblem = '') {
     )
     sources.push(...guidance.filter((s) => !sources.some((v) => v.href === s.href)))
   }
+  const limits = new Set(sources.filter(s=>s.kind==='Procedure' && s.permittedMethod && s.permittedMethod!=='Any supported method').map(s=>s.permittedMethod!))
   const procedure = sources.find((s) => s.kind === 'Procedure' && !s.conflict)
   const investigationSteps: Record<string, string> = {
     'wait-times':
@@ -296,7 +291,7 @@ export async function actionSeed(q: Query, manualProblem = '') {
         ? 'Review ' +
           procedure.label +
           ' with the responsible team. Check the documented step “' +
-          procedure.detail +
+          (procedure.passage || procedure.detail) +
           '” and record the discrepancy and agreed change.'
         : investigationSteps[category] ||
           (topic
@@ -321,7 +316,7 @@ export async function actionSeed(q: Query, manualProblem = '') {
     due: '',
     person: '',
     assignee: 'Workspace owner',
-    method: 'Human task',
+    method: limits.size===1 ? [...limits][0] : 'Human task',
     priority: 'Normal',
   }
   const guidanceVersion = createHash('sha256')

@@ -1,5 +1,6 @@
 import 'server-only'
 import { checked, pilotContext } from './pilot/access'
+import { procedureSource } from './playbookOperating'
 import type { Source } from './assistantTypes'
 export type Owner = Awaited<ReturnType<typeof pilotContext>>
 export const categories = [
@@ -17,7 +18,7 @@ export function scoped(owner: Owner) {
   return ids.length ? 'location_id.is.null,location_id.in.(' + ids.join(',') + ')' : 'location_id.is.null'
 }
 export async function knowledgeMatches(
-  owner: Pick<Owner, 'admin' | 'workspace'>,
+  owner: Pick<Owner, 'admin'> & {workspace:{id:string}},
   location: string | null,
   query: string,
 ): Promise<Source[]> {
@@ -64,38 +65,23 @@ export async function knowledgeMatches(
   )
   const filter = words
     .slice(0, 8)
-    .flatMap((w) => ['title', 'category', 'description'].map((f) => f + '.ilike.%' + w + '%'))
+    .flatMap((w) => ['title', 'category', 'description','trigger_text'].map((f) => f + '.ilike.%' + w + '%'))
     .join(',')
   const procedures =
     checked(
       await owner.admin
-        .from('playbook_procedures')
-        .select('id,title,description,objective,steps,current_version')
+        .from('playbook_library')
+        .select('id,title,description,objective,steps,current_version,operating')
         .eq('workspace_id', owner.workspace.id)
-        .eq('status', 'active')
+        .eq('status', 'active').not('approved_by','is',null)
+        .or(location?'site.is.null,site.eq.'+location:'site.is.null')
         .or(filter)
         .order('updated_at', { ascending: false })
         .limit(4),
     ) ?? []
-  for (const p of procedures) {
-    const passages = [...(Array.isArray(p.steps) ? p.steps : []), p.description, p.objective].filter(
-      (x): x is string => typeof x === 'string' && !!x.trim(),
-    )
-    const passage = (
-      passages.find((x) => words.some((w) => x.toLowerCase().includes(w))) ??
-      passages[0] ??
-      p.title
-    ).slice(0, 480)
-    matches.push({
-      kind: 'Procedure',
-      label: p.title + ' \u00b7 v' + p.current_version,
-      detail: passage,
-      passage,
-      sourceId: p.id,
-      version: p.current_version,
-      href: '/dashboard/knowledge/procedure?procedure=' + p.id + '&version=' + p.current_version,
-    })
-  }
+  for (const p of procedures) matches.push(procedureSource(p,words))
+  const restricted = matches.filter(s=>s.kind==='Procedure' && s.permittedMethod && s.permittedMethod!=='Any supported method')
+  if(new Set(restricted.map(s=>s.permittedMethod)).size>1) for(const s of restricted) { s.conflict=true; s.detail='Incompatible permitted methods across matching playbooks. Resolve applicability before acting.\n'+s.detail }
   return matches
 }
 export function availability(row: { status: string; effective: string; expires: string | null }) {

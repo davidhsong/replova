@@ -12,6 +12,7 @@ export type DashboardPlan = {
   followUpStart?: string
   followUpDays?: number
   recommendation?: string
+  knowledgeCapturedAt?: string
   knowledge?: import('./assistantTypes').Source[]
   measure?: { label: string; baseline: string; followUp: string }
   steps?: Record<string, { owner: string; ownerId?: string; done: boolean; note?: string }>

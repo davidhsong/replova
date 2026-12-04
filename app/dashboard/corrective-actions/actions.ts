@@ -22,6 +22,7 @@ function fields(form: FormData) {
   }
 }
 const notices: Record<string, string> = {
+  'Playbook review required': 'The approved playbook has changed, conflicts with policy, or restricts this execution method. Review the source. If its version changed, create a new proposal using current guidance.',
   'Proposal changed': 'Another change was saved. Review the latest revision.',
   'Task still open': 'Complete the linked task before recording its result.',
   'Change unavailable': 'This transition is unavailable. Review the current state and any required note.',

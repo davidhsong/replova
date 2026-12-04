@@ -119,6 +119,7 @@ export async function saveCorrectivePlan(query: Query, theme: string): Promise<{
   const owner = people?.find((person) => person.id === draft?.owner_id) ?? people?.[0]
   const dashboardPlan = {
     version: 1,
+    knowledgeCapturedAt: new Date().toISOString(),
     knowledge,
     total: all.total,
     concerns: evidence.total,

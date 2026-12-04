@@ -18,12 +18,14 @@ import {
 export type { PlaybookAIProposal } from '@/lib/playbookAIContract'
 
 export async function analyzePlaybookImprovements({
+  operationalContext,
   feedback,
   procedures,
   roles,
   people,
   scope, demo = false,
 }: {
+  operationalContext?: {label:string;detail:string}[]
   feedback: PlaybookFeedbackForAI[]
   procedures: PlaybookProcedure[]
   roles: PlaybookRole[]
@@ -39,7 +41,7 @@ export async function analyzePlaybookImprovements({
     name: 'playbook_improvement_proposals', scope,
     maxOutputTokens: 3000,
     instructions: PLAYBOOK_AI_INSTRUCTIONS,
-    input: buildPlaybookAIInput({ feedback, procedures, roles, people, demo }),
+    input: buildPlaybookAIInput({ feedback, procedures, roles, people, demo, operationalContext }),
     schema: PLAYBOOK_PROPOSAL_SCHEMA,
   })
 

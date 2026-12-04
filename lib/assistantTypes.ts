@@ -34,6 +34,7 @@ export type Source = {
   sourceId?: string
   version?: number
   passage?: string
+  permittedMethod?: string
   conflict?: boolean
   kind: 'Knowledge' | 'Feedback' | 'Procedure' | 'Workflow' | 'Team' | 'Metric' | 'Investigation'
 }
