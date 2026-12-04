@@ -241,7 +241,7 @@ function DeleteAccountControl() {
     setError(null)
     try {
       const response = await fetch('/api/account/delete', { method: 'POST' })
-      const result = await response.json().catch(() => ({}))
+      const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error ?? 'Account deletion failed.')
       await getSupabaseBrowser().auth.signOut()
       window.location.replace('/')

@@ -52,6 +52,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   const narrowViewport = useSyncExternalStore(subscribe, () => matchMedia(compactQuery).matches, () => false)
   const compact = Boolean(workspace || primary) && narrowViewport
   const [desktopChat, setDesktopChat] = useState(false)
+  const [hasOpenedChat, setHasOpenedChat] = useState(pathname === '/dashboard/assistant')
   const [sheet, setSheet] = useState<'navigation' | 'chat' | null>(null)
   const [sampleCollapsed, setSampleCollapsed] = useState(false)
   const savedCollapsed = useSyncExternalStore(subscribeRail, readRail, () => false)
@@ -99,6 +100,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   }
   function toggleChat() {
     if (chatOpen) { closeChat(); return }
+    setHasOpenedChat(true)
     window.dispatchEvent(new Event('replova:close-feedback-recovery'))
     if ((workspace || primary) && matchMedia(compactQuery).matches) setSheet('chat')
     else setDesktopChat(true)
@@ -189,7 +191,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
         if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { event.preventDefault(); last?.focus() }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
       }}>
-      {!conversationPage && <Chat key={identity} product={product} workspace={workspace} onClose={fullChat ? undefined : closeChat} publicPreview={overviewDemo} />}
+      {!conversationPage && (fullChat || hasOpenedChat) && <Chat key={identity} product={product} workspace={workspace} onClose={fullChat ? undefined : closeChat} publicPreview={overviewDemo} />}
     </div>
     {filterPending && <div className={styles.filterOverlay} data-dashboard-loading="center">
       <ReplovaLoading label={`Loading ${dashboardPageLabel(pathname ?? '')} results`} delay={200} />
