@@ -1,4 +1,6 @@
 'use server'
+import {sourceReceipt} from '@/lib/citations'
+import {authorizeSources} from '@/lib/evidenceInspection'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { actionPath, actionSeed, readCorrectiveAction } from '@/lib/correctiveActions'
@@ -40,6 +42,8 @@ export async function createAction(q: Query, id: string, shownGuidance: string, 
         notice: 'The operating guidance changed. Review the updated draft before saving.',
       }),
     )
+  const records=await authorizeSources(scope,sources)
+  if(records.some(s=>s.unavailable)) redirect(dashboardUrl(actionPath,q,{notice:'A supporting source changed. Review the current evidence before saving.'}))
   const { error } = await scope.admin.rpc('corrective_change', {
     p_id: id,
     p_location: location.id,
@@ -48,7 +52,7 @@ export async function createAction(q: Query, id: string, shownGuidance: string, 
     p_op: 'create',
     p_proposal: proposal,
     p_origin: origin,
-    p_sources: sources,
+    p_sources: records.map(sourceReceipt),
   })
   if (error)
     redirect(

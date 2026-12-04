@@ -51,16 +51,16 @@ function groupHeading(title:string,count:number) {
   return title+'s'
 }
 
-export function workspaceRosterMarkdown(people:Member[],titles:Title[]) {
-  const groups=new Map<string,{title:string;members:string[]}>()
+export function workspaceRosterMarkdown(people:Member[],titles:Title[],sourceNumber?:(id:string)=>number) {
+  const groups=new Map<string,{title:string;members:Member[]}>()
   for (const person of membersByAuthority(people,titles,false)) {
     const key=titleKey(person.job_title)
     const group=groups.get(key) ?? {title:person.job_title,members:[]}
-    group.members.push(person.display_name)
+    group.members.push(person)
     groups.set(key,group)
   }
   return [...groups.values()].map(group=>[
     '**'+label(groupHeading(group.title,group.members.length))+'**',
-    ...group.members.map(name=>'- '+label(name)),
+    ...group.members.map(person=>'- '+label(person.display_name)+(sourceNumber ? ' [S'+sourceNumber(person.id)+']' : '')),
   ].join('\n')).join('\n\n') || '**Team directory**\n- There are no active team members in this workspace.'
 }

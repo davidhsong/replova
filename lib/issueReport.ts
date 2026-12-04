@@ -50,14 +50,14 @@ export function renderIssueReport(data: IssueReport, evidence: Evidence): ChatAn
       !f.text.trim()
     )
       return []
-    return [clean(f.text) + ' (' + feedback.label + ' · ' + context.label + ')']
+    return [clean(f.text.replace(/\[S\d+\]/g,'')) + ' (' + feedback.label + ' · ' + context.label + ') [S' + f.feedback + '] [S' + f.context + ']']
   })
   const [matches, total] = evidence.metrics ?? []
   const groups: [string, string[]][] = [
     [
       'Confirmed observations',
       [
-        `${matches?.current ?? 0} of ${total?.current ?? 0} first-party submissions in the selected period reported this experience.`,
+        `${matches?.current ?? 0} of ${total?.current ?? 0} first-party submissions in the selected period reported this experience.` + (sources.some(s=>s.kind==='Metric') ? ' [S'+(sources.findIndex(s=>s.kind==='Metric')+1)+']' : ''),
       ],
     ],
     [

@@ -1,4 +1,6 @@
 import 'server-only'
+import { authorizeTurns } from './evidenceInspection'
+import type { AssistantTurn } from './assistantTypes'
 import { checked, pilotContext } from './pilot/access'
 import { getPlanLimits } from './planLimits'
 
@@ -51,6 +53,7 @@ export type Run = {
   start: string | null
   end: string | null
   event?: string
+  revision?: number
   approval?: string
 }
 export type AgentState = { id: AgentId; status: string; runs: Run[]; locations: string[] }
@@ -101,7 +104,7 @@ export async function operationalAgents() {
       ? admin
           .from('assistant_turns')
           .select(
-            'id,conversation_id,question,answer,status,message,proposal:evidence->proposal->>theme,plan_id:evidence->result->>id,created_at,updated_at,assistant_conversations!inner(user_id,workspace_id,archived,location_ids)',
+            'id,conversation_id,question,answer,evidence,follow_ups,status,message,created_at,updated_at,assistant_conversations!inner(user_id,workspace_id,archived,location_ids)',
           )
           .eq('assistant_conversations.user_id', owner.account.auth_user_id)
           .eq('assistant_conversations.workspace_id', owner.workspace.id)
@@ -112,6 +115,7 @@ export async function operationalAgents() {
           .then(checked)
       : [],
   ])
+  const safeTurns=await authorizeTurns(owner,(turns || []) as AssistantTurn[])
   const enabled = (settings ?? []).filter((s) => s.enabled && s.remaining_claims !== 0)
   const target = sites.find((l) => l.id === process.env.PILOT_PROVIDER_LOCATION_ID)
   const agents: AgentState[] = [
@@ -119,18 +123,18 @@ export async function operationalAgents() {
       id: 'investigation',
       status: paid ? 'On demand' : 'Growth or Agency required',
       locations: names,
-      runs: (turns ?? []).map((t) => ({
+      runs: (turns ?? []).map((t,i) => ({
         id: t.id,
         input: t.question,
         start: t.created_at,
         end: ['complete', 'stopped', 'failed'].includes(t.status) ? t.updated_at : null,
         status: t.status,
-        approval: t.plan_id
+        approval: safeTurns[i].evidence.result
           ? 'Owner approved · internal plan saved'
-          : t.proposal
-            ? 'Proposed · ' + t.proposal
+          : safeTurns[i].evidence.proposal
+            ? 'Proposed · ' + safeTurns[i].evidence.proposal?.theme
             : undefined,
-        result: t.message || t.answer.slice(0, 320),
+        result: t.message || safeTurns[i].answer.slice(0,320),
         href: '/dashboard/assistant?conversation=' + t.conversation_id,
       })),
     },
@@ -164,6 +168,7 @@ export async function operationalAgents() {
         const book = Array.isArray(e.issue_playbooks) ? e.issue_playbooks[0] : e.issue_playbooks
         return {
           id: String(e.id),
+          revision:e.revision,
           input: book.theme,
           status: 'Recorded step',
           event: e.created_at,

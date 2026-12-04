@@ -1,4 +1,7 @@
 'use server'
+import { sourceReceipt } from '@/lib/citations'
+import { authorizeSources } from '@/lib/evidenceInspection'
+import type { Source } from '@/lib/assistantTypes'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { checked, pilotContext } from '@/lib/pilot/access'
@@ -147,16 +150,16 @@ export async function draftFromIssue(q: Query, requestId: string) {
     ),
     scope.admin
       .from('corrective_actions')
-      .select('id,proposal,stage,outcome')
+      .select('id,proposal,stage,outcome,revision')
       .eq('location_id', site.id)
       .eq('pattern', issue.pattern)
       .order('updated_at', { ascending: false })
       .limit(4)
       .then(checked),
   ])
-  const sources = [
+  const sources: Source[] = [
     ...evidence.map((r) => ({
-      kind: 'Feedback',
+      kind: 'Feedback' as const,
       label: r.day,
       sourceId: r.id,
       detail: r.passage,
@@ -164,8 +167,16 @@ export async function draftFromIssue(q: Query, requestId: string) {
     })),
     ...guidance,
     ...(actions || []).map((a) => ({
-      kind: 'Workflow',
+      kind: 'Workflow' as const,
       sourceId: a.id,
+      version: a.revision,
+      citation: {
+        type: 'action' as const,
+        id: a.id,
+        version: a.revision,
+        location: site.id,
+        workspace: scope.workspace.id,
+      },
       label: a.proposal.title,
       detail: a.stage,
       href: dashboardUrl('/dashboard/corrective-actions', { id: a.id, location: site.id }),
@@ -254,25 +265,23 @@ export async function draftFromIssue(q: Query, requestId: string) {
       site: site.id,
       start: scope.start,
       end: scope.end,
-      sources,
+      sources: (await authorizeSources(scope, sources)).map(sourceReceipt),
     },
   }
-  const { error } = await scope.admin
-    .from('playbook_change_proposals')
-    .upsert(
-      {
-        id: requestId,
-        workspace_id: scope.workspace.id,
-        proposal_kind: 'new_procedure',
-        model: reply.model,
-        created_by: actor,
-        problem: 'Recurring issue: ' + issue.title,
-        expected_benefit: 'Evaluate the proposed change against subsequent feedback.',
-        priority: issue.urgent ? 'high' : 'medium',
-        rationale: 'Draft based on ' + issue.count + ' supporting submissions at ' + site.name + '.',
-        proposed_snapshot: snapshot,
-      },
-      { onConflict: 'id', ignoreDuplicates: true },
-    )
+  const { error } = await scope.admin.from('playbook_change_proposals').upsert(
+    {
+      id: requestId,
+      workspace_id: scope.workspace.id,
+      proposal_kind: 'new_procedure',
+      model: reply.model,
+      created_by: actor,
+      problem: 'Recurring issue: ' + issue.title,
+      expected_benefit: 'Evaluate the proposed change against subsequent feedback.',
+      priority: issue.urgent ? 'high' : 'medium',
+      rationale: 'Draft based on ' + issue.count + ' supporting submissions at ' + site.name + '.',
+      proposed_snapshot: snapshot,
+    },
+    { onConflict: 'id', ignoreDuplicates: true },
+  )
   finish(error ? back : { proposal: requestId }, error)
 }

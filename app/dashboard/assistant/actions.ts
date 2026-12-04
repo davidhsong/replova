@@ -1,5 +1,6 @@
 'use server'
 
+import { authorizeSources,inspectSources } from '@/lib/evidenceInspection'
 import { assistantOwner, ownedThreads, readThread, readTurns, threadFields } from '@/lib/assistantStore'
 import { assistantFocus, type Conversation, type Evidence, type Focus } from '@/lib/assistantTypes'
 import { checked } from '@/lib/pilot/access'
@@ -131,6 +132,7 @@ export async function approveConversationPlan(threadId: string, turnId: string) 
   if (!turn) throw new Error('Proposal unavailable.')
   const evidence = turn.evidence as Evidence
   if (evidence.result) return evidence.result
+  if ((await inspectSources(owner,evidence.dependencies || [])).some(r=>!r) || (await authorizeSources(owner,evidence.sources || [])).some(s=>s.unavailable)) throw new Error('A supporting source is unavailable. Investigate again before approving.')
   const proposal = evidence.proposal
   if (!proposal || !thread.location_ids.includes(proposal.location))
     throw new Error('This proposal is unavailable.')

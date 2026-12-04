@@ -28,6 +28,9 @@ export type Conversation = {
   updated_at: string
 }
 export type Source = {
+  citation?: import('./citations').Citation
+  unavailable?: boolean
+  retrievedAt?: string
   label: string
   detail: string
   href: string
@@ -39,6 +42,8 @@ export type Source = {
   kind: 'Knowledge' | 'Feedback' | 'Procedure' | 'Workflow' | 'Team' | 'Metric' | 'Investigation'
 }
 export type Evidence = {
+  dependencies?:import('./citations').Citation[]
+  findings?:import('./evidenceFindings').Finding[]
   sources?: Source[]
   metrics?: { label: string; current: number | null; previous: number | null }[]
   proposal?: {

@@ -96,7 +96,7 @@ export async function issueInvestigation(scope: WorkspaceScope, thread: Conversa
     const turn = checked(
       await scope.admin
         .from('assistant_turns')
-        .select('answer')
+        .select('id,status')
         .eq('conversation_id', prior.id)
         .eq('status', 'complete')
         .order('created_at', { ascending: false })
@@ -107,7 +107,8 @@ export async function issueInvestigation(scope: WorkspaceScope, thread: Conversa
       sources.push({
         kind: 'Investigation',
         label: prior.title,
-        detail: 'Prior assessment, unverified: ' + turn.answer.slice(0, 300),
+        detail: 'Earlier investigation completed. Inspect the investigation for its findings.',
+        citation:{type:'investigation',id:turn.id,workspace:scope.workspace.id},
         href: '/dashboard/assistant?conversation=' + prior.id,
       })
   }

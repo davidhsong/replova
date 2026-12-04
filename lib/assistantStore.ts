@@ -1,4 +1,5 @@
 import 'server-only'
+import { authorizeTurns } from './evidenceInspection'
 import { dashboardOwnership } from './dashboardOwnership'
 import { checked, pilotContext } from '@/lib/pilot/access'
 import { isUuid } from '@/lib/playbook'
@@ -45,7 +46,7 @@ export async function readTurns(owner: Owner, id: string) {
       .in('status', ['retrieving', 'generating'])
       .lt('updated_at', new Date(Date.now() - 120_000).toISOString()),
   )
-  return (
+  return authorizeTurns(owner,
     checked(
       await owner.admin
         .from('assistant_turns')

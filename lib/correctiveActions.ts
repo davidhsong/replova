@@ -1,4 +1,5 @@
 import 'server-only'
+import { authorizeSources,inspectSources } from './evidenceInspection'
 import { procedureSource } from './playbookOperating'
 import { createHash } from 'node:crypto'
 import { notFound } from 'next/navigation'
@@ -103,6 +104,8 @@ export async function actionSeed(q: Query, manualProblem = '') {
       )
     if (!turn) notFound()
     const evidence = turn.evidence as Evidence
+    evidence.sources=await authorizeSources(owner,evidence.sources || [])
+    if (evidence.sources.some(s=>s.unavailable) || (await inspectSources(owner,evidence.dependencies || [])).some(r=>!r)) notFound()
     const location = evidence.proposal?.location || thread.location_id
     if (!location || !thread.location_ids.includes(location) || (q.location && q.location !== location))
       notFound()
@@ -150,9 +153,10 @@ export async function actionSeed(q: Query, manualProblem = '') {
     origin.plan = book.id
     topic = book.theme
     instruction ||= book.dashboard_plan.recommendation || ''
+    const historicSources:Source[]=[]
     for (const e of book.snapshot.evidence || []) {
       const entry = e as typeof e & { comment?: string; details?: { excerpt: string }[] }
-      sources.push({
+      historicSources.push({
         kind: 'Feedback',
         label: e.at.slice(0, 10),
         detail: e.excerpt || entry.details?.[0]?.excerpt || entry.comment || 'Open the original submission.',
@@ -160,6 +164,7 @@ export async function actionSeed(q: Query, manualProblem = '') {
         href: dashboardUrl('/dashboard/feedback', { location: location.id, entry: e.id }),
       })
     }
+    sources.push(...(await authorizeSources(scope,historicSources)).filter(s=>!s.unavailable))
   }
   if (pattern) {
     const issue = (await issueDirectory(scope)).find(

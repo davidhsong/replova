@@ -1,4 +1,6 @@
 import 'server-only'
+import {sourceReceipt} from './citations'
+import {authorizeSources} from './evidenceInspection'
 import { knowledgeMatches } from './businessKnowledge'
 import type { Query } from './pilot/feedback'
 import { dashboardUrl, feedbackPage, share, shiftDay, workspaceScope } from './workspaceFeedback'
@@ -120,7 +122,7 @@ export async function saveCorrectivePlan(query: Query, theme: string): Promise<{
   const dashboardPlan = {
     version: 1,
     knowledgeCapturedAt: new Date().toISOString(),
-    knowledge,
+    knowledge:(await authorizeSources(scope,knowledge)).map(sourceReceipt),
     total: all.total,
     concerns: evidence.total,
     title: draft?.title?.trim().slice(0, 100) || 'Address ' + prior.theme.toLowerCase(),

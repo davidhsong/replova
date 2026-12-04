@@ -45,10 +45,11 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
           detail: people.length + ' active members',
           href: '/dashboard/team',
         },
+        ...people.map(person=>({kind:'Team' as const,label:person.display_name,detail:person.job_title || 'Team member',href:'/dashboard/team?member='+person.id})),
       ],
     }
     return {
-      directoryAnswer: workspaceRosterMarkdown(people, titles),
+      directoryAnswer: workspaceRosterMarkdown(people, titles, id=>people.findIndex(p=>p.id===id)+2),
       evidence,
       records: [],
       topics: [],
@@ -159,7 +160,7 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
         checked(
           await owner.admin
             .from('assistant_turns')
-            .select('conversation_id,question,answer,created_at,evidence')
+            .select('id,conversation_id,question,created_at,result:evidence->result')
             .in(
               'conversation_id',
               candidates.map((c) => c.id),
@@ -178,11 +179,12 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
         sources.push({
           kind: 'Investigation',
           label: c.title,
+          citation:{type:'investigation',id:turn.id,workspace:owner.workspace.id},
           detail: [
             turn.question.slice(0, 220),
             c.start_day + ' – ' + c.end_day,
-            turn.evidence?.result ? 'A corrective plan was saved.' : 'Saved conversation turn.',
-            'Earlier AI assessment (unverified): ' + turn.answer.slice(0, 350),
+            turn.result ? 'A corrective plan was saved.' : 'Saved conversation turn.',
+            'Historical investigation. Reopen to review its authorized findings.',
           ].join(' · '),
           href: dashboardUrl('/dashboard/assistant', { conversation: c.id }),
         })
@@ -223,7 +225,7 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
         checked(
           await owner.admin
             .from('issue_activity')
-            .select('created_at,detail')
+            .select('revision,created_at,detail')
             .eq('run_id', book.id)
             .lt('created_at', shiftDay(scope.end, 1))
             .order('revision', { ascending: false })
@@ -249,6 +251,7 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
       sources.push({
         kind: 'Workflow',
         label: book.theme,
+        citation:{type:'workflow',id:book.id,location:book.location_id,version:events[0]?.revision},
         href: '/dashboard/playbooks/' + book.id,
         detail: [
           mode,
