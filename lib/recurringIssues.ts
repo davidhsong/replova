@@ -72,7 +72,7 @@ export function categoryLabel(key: string) {
   const text = key.replace(/^other:/, '').replaceAll('-', ' ')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
-export function frequency(issue: Issue, compare: boolean) {
+export function frequency(issue: Pick<Issue, 'total' | 'priorTotal' | 'count' | 'prior' | 'incomplete'>, compare: boolean) {
   if (!compare) return 'All-time view'
   if (Math.min(issue.total, issue.priorTotal) < 20) return 'Limited sample'
   if (issue.incomplete) return 'Analysis incomplete'

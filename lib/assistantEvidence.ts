@@ -1,4 +1,5 @@
 import 'server-only'
+import { ratingTotals } from './workspaceRatings'
 import {issueInvestigation} from './issueInvestigation'
 import { knowledgeMatches } from './businessKnowledge'
 import type { Conversation, Evidence, Source } from './assistantTypes'
@@ -79,10 +80,10 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
   const evidenceRows = linked
     ? [linked, ...entries.rows.filter((r) => r.id !== linked.id)].slice(0, 6)
     : entries.rows
-  const current = summary.days.filter((d) => d.day >= scope.start && d.day <= scope.end)
-  const previous = summary.days.filter((d) => d.day < scope.start)
+  const current = ratingTotals(summary.days.filter((d) => d.day >= scope.start && d.day <= scope.end))
+  const previous = ratingTotals(summary.days.filter((d) => d.day < scope.start))
   const metrics = [
-    ['Responses', 'n'],
+    ['Responses', 'count'],
     ['4–5 star ratings', 'high'],
     ['1–2 star ratings', 'low'],
   ] as const
@@ -98,15 +99,13 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
     sources,
     metrics: metrics.map(([label, key]) => ({
       label,
-      current: current.reduce((s, d) => s + d[key], 0),
-      previous: previous.reduce((s, d) => s + d[key], 0),
+      current: current[key],
+      previous: previous[key],
     })),
   }
-  function average(rows: typeof current) {
-    const count = rows.reduce((n, r) => n + r.n, 0)
-    return count ? Math.round((rows.reduce((n, r) => n + r.points, 0) / count) * 100) / 100 : null
-  }
-  evidence.metrics?.push({ label: 'Average rating', current: average(current), previous: average(previous) })
+  evidence.metrics?.push({ label: 'Average rating',
+    current: current.average === null ? null : Math.round(current.average * 100) / 100,
+    previous: previous.average === null ? null : Math.round(previous.average * 100) / 100 })
   const records = evidenceRows.map((row) => {
     const item = {
       kind: 'Feedback' as const,
