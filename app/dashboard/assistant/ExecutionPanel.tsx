@@ -1,0 +1,127 @@
+import type { AssistantTurn, Evidence } from '@/lib/assistantTypes'
+import styles from './Workspace.module.css'
+
+export function ExecutionPanel({
+  turn,
+  onClose,
+  onApprove,
+  approving,
+}: {
+  turn: AssistantTurn
+  onClose: () => void
+  onApprove: () => void
+  approving: boolean
+}) {
+  const evidence: Evidence = turn.evidence
+  const running = turn.status === 'generating' || turn.status === 'retrieving'
+  return (
+    <aside className={styles.panel} aria-label="Investigation details">
+      <header>
+        <h2>Investigation details</h2>
+        <button aria-label="Close investigation details" onClick={onClose}>
+          ×
+        </button>
+      </header>
+      <section>
+        <h3>Progress</h3>
+        <ul className={styles.progress}>
+          <li>{turn.status === 'sending' ? 'Sending question' : 'Question submitted'}</li>
+          {turn.status !== 'sending' && (
+            <li>
+              {turn.status === 'retrieving'
+                ? 'Retrieving workspace evidence'
+                : evidence.sources
+                  ? 'Workspace evidence retrieved'
+                  : 'Retrieval ended'}
+            </li>
+          )}
+          {turn.status !== 'sending' && turn.status !== 'retrieving' && (
+            <li>
+              {turn.status === 'generating'
+                ? 'Preparing answer'
+                : turn.status === 'complete'
+                  ? 'Answer saved'
+                  : turn.status === 'stopped'
+                    ? 'Generation stopped'
+                    : 'Request interrupted'}
+            </li>
+          )}
+        </ul>
+      </section>
+      {evidence.proposal && !running && turn.status === 'complete' && (
+        <section>
+          <h3>Corrective action</h3>
+          <strong>{evidence.proposal.theme}</strong>
+          <p>
+            {evidence.proposal.count} supporting responses at {evidence.proposal.locationName}.
+          </p>
+          <div className={styles.evidenceLinks}>
+            {evidence.proposal.feedbackUrl && (
+              <a href={evidence.proposal.feedbackUrl}>View supporting feedback</a>
+            )}
+            {evidence.proposal.issueUrl && <a href={evidence.proposal.issueUrl}>Open related issue</a>}
+          </div>
+          {evidence.result ? (
+            <>
+              <p>Internal plan saved.</p>
+              <div className={styles.evidenceLinks}>
+                <a href={evidence.result.href}>Open corrective plan ↗</a>
+                <a href={'/dashboard/playbooks/' + evidence.result.id}>Open workflow record ↗</a>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                Owner approval creates an internal plan. Provider outreach has a separate authorization step.
+              </p>
+              <button className={styles.primary} disabled={approving} onClick={onApprove}>
+                {approving ? 'Saving plan…' : 'Approve and create plan'}
+              </button>
+            </>
+          )}
+        </section>
+      )}
+      {!!evidence.metrics?.length && (
+        <section>
+          <h3>Verified metrics</h3>
+          <table>
+            <caption>Selected and preceding periods</caption>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Selected</th>
+                <th>Prior</th>
+              </tr>
+            </thead>
+            <tbody>
+              {evidence.metrics.map((m) => (
+                <tr key={m.label}>
+                  <th>{m.label}</th>
+                  <td>{m.current ?? '—'}</td>
+                  <td>{m.previous ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      {!!evidence.sources?.length && (
+        <section>
+          <h3>
+            Sources <small>{evidence.sources.length}</small>
+          </h3>
+          {evidence.sources.map((s, i) => (
+            <details key={s.href + i}>
+              <summary>
+                <small>{s.kind}</small>
+                {s.label}
+              </summary>
+              <p>{s.detail}</p>
+              <a href={s.href}>Open source ↗</a>
+            </details>
+          ))}
+        </section>
+      )}
+    </aside>
+  )
+}

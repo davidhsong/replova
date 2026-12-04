@@ -52,6 +52,7 @@ type Props = {
   workspaceId: string
   workspaceName: string
   demoStorageKey?: string
+  initialProcedure?: string | null
   initialView?: View
 }
 type ProcedureDraft = PlaybookProcedureSnapshot & { change_summary: string }
@@ -455,6 +456,7 @@ export default function PlaybookClient({
   workspaceName,
   demoStorageKey,
   initialView = 'procedures',
+  initialProcedure = null,
 }: Props) {
   const [state, setState] = useState<PlaybookState | null>(null)
   const [view, setView] = useState<View>(initialView)
@@ -468,7 +470,7 @@ export default function PlaybookClient({
     new Set(),
   )
   const [selectedProcedureId, setSelectedProcedureId] = useState<string | null>(
-    null,
+    initialProcedure,
   )
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [compactLibrary, setCompactLibrary] = useState(false)

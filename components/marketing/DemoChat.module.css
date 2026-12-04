@@ -89,3 +89,5 @@
 :global([data-conversation=true]) .chat .welcome h3 { font-size:clamp(36px,4vw,56px); }
 :global([data-conversation=true]) .chat .composer { background:white; margin-bottom:clamp(12px,4vh,40px); }
 :global([data-conversation=true]) .chat .tile { display:none; }
+
+.workspaceLink { margin-left:auto; font:500 12px var(--interface-face); color:var(--workspace-ink); text-underline-offset:3px; }

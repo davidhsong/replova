@@ -4,6 +4,8 @@ import { checked } from './pilot/access'
 import { statusText } from './pilot/workflow'
 import { dashboardUrl, feedbackPage, shiftDay, workspaceScope, workspaceSummary } from './workspaceFeedback'
 import { assistantOwner, ownedThreads } from './assistantStore'
+import { isWorkspaceRosterRequest, orderTitleOptions, workspaceRosterMarkdown } from './teamHierarchy'
+import { teamDirectory, teamHierarchySettings, teamOptions } from './workspaceTeam'
 
 type Owner = Awaited<ReturnType<typeof assistantOwner>>
 const filler = new Set(
@@ -21,6 +23,36 @@ function searchWords(question: string) {
 export async function retrieveEvidence(owner: Owner, thread: Conversation, question: string) {
   const q = { location: thread.location_id ?? 'all', start: thread.start_day, end: thread.end_day }
   const scope = { ...(await workspaceScope(q, owner)), ids: thread.location_ids }
+  const comparison = { start: shiftDay(scope.start, -scope.days), end: shiftDay(scope.start, -1) }
+  if (isWorkspaceRosterRequest(question)) {
+    const [people, options, settings] = await Promise.all([
+      teamDirectory(owner),
+      teamOptions(owner),
+      teamHierarchySettings(owner),
+    ])
+    const titles = orderTitleOptions(
+      options.filter((o) => o.kind === 'title'),
+      settings.manual,
+    )
+    const evidence: Evidence = {
+      sources: [
+        {
+          kind: 'Team',
+          label: 'Team directory',
+          detail: people.length + ' active members',
+          href: '/dashboard/team',
+        },
+      ],
+    }
+    return {
+      directoryAnswer: workspaceRosterMarkdown(people, titles),
+      evidence,
+      records: [],
+      topics: [],
+      period: q,
+      comparison,
+    }
+  }
   const [summary, page] = await Promise.all([workspaceSummary(scope), feedbackPage(scope, 0, 6)])
   const words = searchWords(question)
   const ranked = [...summary.topics].sort((a, b) => b.concern - a.concern)
@@ -112,7 +144,7 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
         checked(
           await owner.admin
             .from('assistant_turns')
-            .select('conversation_id,question,created_at,evidence')
+            .select('conversation_id,question,answer,created_at,evidence')
             .in(
               'conversation_id',
               candidates.map((c) => c.id),
@@ -135,6 +167,7 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
             turn.question.slice(0, 220),
             c.start_day + ' – ' + c.end_day,
             turn.evidence?.result ? 'A corrective plan was saved.' : 'Saved conversation turn.',
+            'Earlier AI assessment (unverified): ' + turn.answer.slice(0, 350),
           ].join(' · '),
           href: dashboardUrl('/dashboard/assistant', { conversation: c.id }),
         })
@@ -303,6 +336,6 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
     records,
     topics: ranked.slice(0, 8),
     period: q,
-    comparison: { start: shiftDay(scope.start, -scope.days), end: shiftDay(scope.start, -1) },
+    comparison,
   }
 }

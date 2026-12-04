@@ -199,6 +199,9 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
     <header className={styles.header}>
       {workspace || publicPreview ? <button type="button" className={styles.newChat} onClick={newChat}>New chat</button>
         : <span>{turns.length ? 'Conversation' : 'New chat'}</span>}
+      {workspace && onClose && !publicPreview && <Link className={styles.workspaceLink}
+        href={'/dashboard/assistant?'+new URLSearchParams(Object.entries(workspace.filters??{}).filter((pair):pair is [string,string]=>typeof pair[1]==='string'))}
+        onClick={onClose}>Open workspace ↗</Link>}
       {onClose && <button type="button" onClick={onClose} aria-label="Close Ask Replova">×</button>}
     </header>
     <div ref={log} className={styles.thread} role="log" tabIndex={0} aria-label="Conversation" aria-live="polite" aria-relevant="additions text"

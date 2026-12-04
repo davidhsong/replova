@@ -68,7 +68,7 @@ export function WorkspaceSearch({ locations }: { locations: { id: string; name: 
             }
           }} />
         <div role="listbox" id="workspace-results" aria-label="Search results">
-          {destinations.map(({ href, name, group }, i) => <button type="button" key={href} role="option" tabIndex={-1} aria-selected={i === index}
+          {destinations.map(({ href, name, group }, i) => <button type="button" key={group + href} role="option" tabIndex={-1} aria-selected={i === index}
             id={'workspace-result-' + i} onMouseEnter={() => setIndex(i)} onClick={() => select(href)}><span>{name}</span><small>{group}</small></button>)}
         </div>
         <button type="button" className={styles.close} onClick={() => dialog.current?.close()}>Close search</button>

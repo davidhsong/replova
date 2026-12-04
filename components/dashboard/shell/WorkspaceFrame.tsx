@@ -57,6 +57,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   const savedCollapsed = useSyncExternalStore(subscribeRail, readRail, () => false)
   const collapsed = workspace ? savedCollapsed : sampleCollapsed
   const fullChat = pathname === '/dashboard/assistant'
+  const conversationPage = fullChat && Boolean(workspace) && plan !== 'starter'
   const chatOpen = fullChat || (compact ? sheet === 'chat' : desktopChat)
   const navOpen = compact && sheet === 'navigation'
   const currentPath = activePath ?? pathname ?? ''
@@ -145,8 +146,8 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   const embeddedContent = preview && !overviewDemo
   const Content = embeddedContent ? 'div' : 'main'
   return <div ref={frame} className={`app workspace-design ${preview ? styles.previewShell : ''} ${styles.shell}`}
-    data-overview-demo={overviewDemo || undefined} data-conversation={fullChat || undefined}
-    data-reference-dashboard={primary || undefined} data-assistant-open={chatOpen} data-navigation-collapsed={navigationCollapsed}>
+    data-overview-demo={overviewDemo || undefined} data-conversation={fullChat && !conversationPage || undefined}
+    data-reference-dashboard={primary || undefined} data-assistant-open={chatOpen && !conversationPage} data-navigation-collapsed={navigationCollapsed}>
     <div ref={navigationPanel} tabIndex={-1} role={navOpen ? "dialog" : undefined} aria-label={navOpen ? "Workspace navigation" : undefined} aria-modal={navOpen || undefined} id="dashboard-navigation" data-part="navigation" className={`${styles.navigationSlot} ${navOpen ? styles.navigationOpen : ''}`}
       inert={navHidden} aria-hidden={navHidden}
       onKeyDown={event => {
@@ -178,9 +179,9 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
       </div>}
       <Content className={`${embeddedContent ? '' : 'main'} ${styles.contentFrame}`} id={embeddedContent ? 'demo-work' : 'main-content'}>{primary ? <PanelTransition pathname={pathname!}><FilterMenus>{children}</FilterMenus></PanelTransition> : children}</Content>
     </section>
-    <div ref={panel} id="ask-replova-panel" data-part="assistant" className={styles.assistantSlot} data-open={chatOpen} data-sheet={sheet === 'chat'}
+    <div ref={panel} id="ask-replova-panel" data-part="assistant" className={styles.assistantSlot} data-open={chatOpen && !conversationPage} data-sheet={sheet === 'chat'}
       role={compact && chatOpen && !fullChat ? 'dialog' : undefined} aria-modal={compact && chatOpen && !fullChat || undefined}
-      aria-label="Ask Replova AI" tabIndex={-1} inert={!chatOpen || navOpen} aria-hidden={!chatOpen || navOpen}
+      aria-label="Ask Replova AI" tabIndex={-1} inert={conversationPage || !chatOpen || navOpen} aria-hidden={conversationPage || !chatOpen || navOpen}
       onKeyDown={event => {
         if (!compact || fullChat || event.key !== 'Tab') return
         const items = event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,textarea,[tabindex="0"]')
@@ -188,7 +189,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
         if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { event.preventDefault(); last?.focus() }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
       }}>
-      <Chat key={identity} product={product} workspace={workspace} onClose={fullChat ? undefined : closeChat} publicPreview={overviewDemo} />
+      {!conversationPage && <Chat key={identity} product={product} workspace={workspace} onClose={fullChat ? undefined : closeChat} publicPreview={overviewDemo} />}
     </div>
     {filterPending && <div className={styles.filterOverlay} data-dashboard-loading="center">
       <ReplovaLoading label={`Loading ${dashboardPageLabel(pathname ?? '')} results`} delay={200} />
