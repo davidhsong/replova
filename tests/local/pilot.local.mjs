@@ -222,7 +222,8 @@ async function run() {
             const answer = input.metrics && topic
               ? '**What needs attention**\n'+topic.name+' appears in '+topic.concern+' concerns in the selected period.\n\n**Recommendation**\nReview the supporting responses before choosing a corrective action.'
               : '**What needs attention**\n- Pickup waits drew the most complaints this week.\n  - 27 of 177 responses mentioned the wait (15.3%).\n\n**What to do next**\n- Give a pickup estimate at checkout.\n  - Check next week?s results.'
-            const result = JSON.stringify({ scope, answer:offTopic ? 'Unrelated answer should never be visible.' : emptyWorkspace ? 'There is no customer feedback yet.' : answer, followUps: [
+            const guidance=process.argv.includes('--business-knowledge') && input.sources?.find(s=>s.kind==='Knowledge')
+            const result = JSON.stringify({ scope, answer:offTopic ? 'Unrelated answer should never be visible.' : guidance ? 'Recommended next step: '+guidance.detail : emptyWorkspace ? 'There is no customer feedback yet.' : answer, followUps: [
               'Which comments mention pickup delays?', 'How should I measure improvements to pickup time?',
             ] })
             const response = { id:'resp_dashboard_fixture', object:'response', status:'completed', model:request.model,

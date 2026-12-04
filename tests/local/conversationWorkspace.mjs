@@ -94,6 +94,7 @@ export async function checkConversationWorkspace({
     .click()
   const dialog = page.getByRole('dialog', { name: 'Conversation history' })
   await dialog
+    .locator('article').filter({hasText:question})
     .getByRole('button', { name: 'Rename' })
     .click()
     .catch(async (error) => {
@@ -104,7 +105,7 @@ export async function checkConversationWorkspace({
   await dialog.getByRole('textbox', { name: 'Conversation title' }).fill('Weekly operations review')
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await dialog.getByRole('button', { name: 'Weekly operations review', exact: true }).waitFor()
-  await dialog.getByRole('button', { name: 'Pin', exact: true }).click()
+  await dialog.locator('article').filter({hasText:'Weekly operations review'}).getByRole('button', { name: 'Pin', exact: true }).click()
   await dialog.getByText(/Pinned ·/).waitFor()
   await shot('conversation-history-phone')
   await dialog.getByRole('searchbox').fill('Weekly operations')

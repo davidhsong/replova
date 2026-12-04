@@ -15,3 +15,14 @@ The assistant and corrective-plan builder retrieve bounded matches from current,
 Different current bodies assigned to the same operating topic in overlapping scopes are conservatively flagged for owner review. Expired, archived, future and draft versions are excluded. Exact topic matching cannot identify every semantic contradiction. Feedback and earlier answers are historical evidence. Live staffing schedules, OCR, PDF or Office import, semantic indexing and external document synchronization require additional integrations. Team roles and responsibilities are read from the canonical directory. Written guardrails guide recommendations; enforceable provider limits remain in the workflow.
 
 Apply [migration 063](../../supabase/migrations/063_operating_knowledge.sql) before deploying the application. Run the isolated browser and database suite with `node tests/local/pilot.local.mjs --unified-workspace --business-knowledge` and the repository's local pilot dependencies.
+
+## Rendered examples and verification
+
+- [Desktop directory](source-directory.png)
+- [Mobile directory](source-directory-phone.png)
+- [Imported policy and version metadata](source-version.png)
+- [Recommendation grounded in an approved passage](grounded-recommendation.png)
+
+The synthetic test submits the same reception-delay complaint in two separately authenticated workspaces. One policy calls for a written collection window. The other calls for a callback from the shift lead. The local Responses fixture reflects the passage supplied by retrieval. The assertions check both the resulting answer and its stored source version. This tests application grounding independently of live model quality.
+
+The optimized-build rehearsal passed text import, invalid format and encoding rejection, source replacement, historical citations, draft and expiry exclusion, overlapping policy detection, stale revision rejection, database grants, workspace onboarding and location and owner isolation. The conversation regression passed retrieval, persistence, approvals, cancellation, retries and agent history. All 220 repository tests passed. TypeScript passed. ESLint reported one pre-existing navigation warning and zero errors.
