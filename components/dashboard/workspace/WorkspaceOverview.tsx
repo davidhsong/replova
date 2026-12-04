@@ -1,19 +1,10 @@
 import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
-import { feedbackPage, share, shiftDay, signed, workspaceScope, workspaceSummary, type WorkspaceScope, type Summary, type FeedbackRow } from '@/lib/workspaceFeedback'
-import type { Query } from '@/lib/pilot/feedback'
+import { share, shiftDay, signed, type WorkspaceScope, type Summary, type FeedbackRow } from '@/lib/workspaceFeedback'
 import { chartPeriods, dayColumns } from './Charts'
 import { CollapsibleChart, TrendChart } from './TrendChart'
 import { Card, Empty, EvidenceLink, ScopeBar, ViewFilters, styles } from './ViewParts'
-
-export async function WorkspaceOverview({ query }: { query: Query }) {
-  const scope = await workspaceScope(query)
-  const { days, topics, urgent } = await workspaceSummary(scope)
-  const leader = [...topics].sort((a,b) => b.concern - a.concern).find(topic => topic.concern)
-  const visits = leader ? await feedbackPage({ ...scope, q: { theme: leader.key, polarity: 'concern', written: '1' } }, 0, 1) : null
-  return <OverviewView scope={scope} summary={{ days, topics, urgent }} example={visits?.rows[0]} />
-}
 
 export function OverviewView({ scope, summary, example, preview }: {
   scope: Pick<WorkspaceScope,'location'|'locations'|'q'|'query'|'start'|'end'|'days'>

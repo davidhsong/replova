@@ -454,6 +454,12 @@
 .view .feedbackList,.view .inlineFilters { border-radius:8px; }
 .view[data-view=assistant] { padding-block:10px 4px; max-width:none; }
 .view[data-view=assistant] .toolbar { margin-bottom:6px; }
+@media (max-width:600px) {
+  .view[data-command-center] .toolbar { display:flex; align-items:center; gap:6px; padding:0; background:transparent; }
+  .view[data-command-center] .toolbar > .filterMenu { order:0; }
+  .view[data-command-center] .toolbar .dateRange { order:1; flex-basis:100%; margin:2px 0 0; }
+  .view[data-command-center] .toolbar .comparison { order:2; margin:0; }
+}
 @container(max-width:780px) {
   .overviewGrid,.view .columns,.view .split,.view .trendColumns { grid-template-columns:minmax(0,1fr); }
   .overviewGrid > :nth-child(n) { grid-area:auto; }

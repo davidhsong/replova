@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef, type ReactNode } from 'react'
 import { WorkspaceNavigation } from '@/components/dashboard/shell/DashboardNavigation'
 import styles from './WorkspaceViews.module.css'
 
-export function DashboardFilters({ path, card, children }: { path: string; card?: string; children: ReactNode }) {
+export function DashboardFilters({ path, card, children, preferenceKey }: { path: string; card?: string; children: ReactNode; preferenceKey?: string }) {
   const { filter, filterPending, loadingCard } = useContext(WorkspaceNavigation)
   const form = useRef<HTMLFormElement>(null)
   const inputName = useRef('')
@@ -21,6 +21,9 @@ export function DashboardFilters({ path, card, children }: { path: string; card?
     event.preventDefault()
     const query = new URLSearchParams()
     for (const [name, value] of new FormData(event.currentTarget)) if (value) query.set(name, String(value))
+    if (preferenceKey) {
+      document.cookie = preferenceKey + '=' + encodeURIComponent(query.toString()) + '; Path=/dashboard; SameSite=Lax; Max-Age=2592000' + (location.protocol === 'https:' ? '; Secure' : '')
+    }
     const source = (event.nativeEvent as SubmitEvent).submitter
     const local = ['sort','written','search','department','mentions'].includes(inputName.current) || source?.closest('[data-card-filter]')
     inputName.current = ''

@@ -1,5 +1,5 @@
 import PilotOverview from './PilotOverview'
-import { WorkspaceOverview } from '@/components/dashboard/workspace/WorkspaceOverview'
+import { CommandCenter } from '@/components/dashboard/workspace/CommandCenter'
 import type { Query } from '@/lib/pilot/feedback'
 import Reviews from './reviews/page'
 
@@ -11,5 +11,5 @@ export default async function Overview({
   const query = await searchParams
   if (query.success) return <Reviews searchParams={searchParams} />
   if (query.legacy === '1') return <PilotOverview />
-  return <WorkspaceOverview query={query} />
+  return <CommandCenter query={query} />
 }
