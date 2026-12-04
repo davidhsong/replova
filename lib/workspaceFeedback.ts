@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { notFound } from 'next/navigation'
+import { getPlanLimits } from '@/lib/planLimits'
 import { isUuid } from '@/lib/playbook'
 import { checked, pilotContext } from '@/lib/pilot/access'
 import { isoDay, localDay } from '@/lib/pilot/workflow'
@@ -22,7 +23,10 @@ export type FeedbackRow = {
   demo_device_name?: string | null;
   placement: string | null; device_name: string | null; created_at: string; zone: string;
   general_theme?: string | null;
-  analysis_status: string; reviewed_at: string | null; themes: { name: string; excerpt?: string }[];
+  analysis_status: 'ready' | 'working' | 'failed' | 'pending'; reviewed_at: string | null;
+  urgent: boolean; sentiment: string | null; analysis_summary: string | null; attempts: number;
+  analysis_started_at: string | null; analysis_finished_at: string | null;
+  themes: { name: string; key: string; excerpt?: string; polarity?: 'praise' | 'concern' }[];
 }
 export type FeedbackPage = { total: number; written: number; rows: FeedbackRow[] }
 export const pageSize = 6
@@ -93,7 +97,7 @@ export async function feedbackPage(scope: WorkspaceScope, offset = 0, limit = pa
   const { admin, ids, start, end, q } = scope
   if (!ids.length) return { total: 0, written: 0, rows: [] } satisfies FeedbackPage
   const employee = isUuid(q.employee) ? q.employee : null
-  return checked(await admin.rpc(employee ? 'dashboard_employee_feedback' : 'dashboard_feedback', {
+  return checked(await admin.rpc('feedback_inbox_page', {
     p_locations: ids, p_start: q.range === 'all' ? null : start, p_end: end,
     p_device: isUuid(q.source) ? q.source : null,
     p_rating: /^[1-5]$/.test(q.rating ?? '') ? Number(q.rating) : null,
@@ -103,7 +107,10 @@ export async function feedbackPage(scope: WorkspaceScope, offset = 0, limit = pa
     p_review: ['reviewed', 'pending'].includes(q.review ?? '') ? q.review : null,
     p_sort: q.sort ?? 'newest', p_offset: offset, p_limit: limit,
     p_entry: isUuid(q.entry) ? q.entry : null,
-    ...(employee ? {p_employee:employee} : {}),
+    p_employee: employee,
+    p_processing: ['ready','working','pending','failed'].includes(q.processing ?? '') ? q.processing : null,
+    p_sentiment: getPlanLimits(scope.account.plan).sentiment && ['positive','neutral','negative','mixed'].includes(q.sentiment ?? '') ? q.sentiment : null,
+    p_topic: q.topic?.slice(0,80) || null, p_issue: q.issue?.slice(0,100) || null,
   })) as FeedbackPage
 }
 
