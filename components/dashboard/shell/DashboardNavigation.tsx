@@ -13,6 +13,7 @@ export const primaryPages = [
   ['/dashboard/devices', 'Live devices'],
   ['/dashboard/team', 'Team'],
   ['/dashboard/assistant', 'Ask Replova'],
+  ['/dashboard/corrective-actions', 'Corrective actions'],
 ] as const
 
 export function usesWorkspaceShell(pathname: string) {
@@ -71,6 +72,7 @@ const icons = [
   'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Zm3 13v2m10-2v2M9 9a4 4 0 0 1 0 5m3-7a7 7 0 0 1 0 9',
   'M15 20v-2a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v2m18 0v-2a3 3 0 0 0-3-3M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm3-3.5a3.5 3.5 0 0 1 0 7',
   'M4 5h16v12H9l-5 4V5zM8 10h8M8 13h5',
+  'M4 5h9v14H4zM7 9h3m-3 4h3m4 1 2 2 5-6',
 ]
 
 export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
@@ -80,7 +82,7 @@ export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
   const style = { '--item': Math.max(index, 0) } as React.CSSProperties
   return <nav className={variant === 'side' ? styles.side : styles.top} aria-label={variant === 'side' ? 'Workspace navigation' : 'Dashboard tabs'} style={style}>
     <span aria-hidden="true" className={styles.indicator} data-active={index >= 0} />
-    {primaryPages.map(([path, label], i) => overviewOnly && i !== index ? <span key={path} className={styles.sampleItem} aria-disabled="true">
+    {primaryPages.filter(([path]) => !(preview || overviewOnly) || path !== '/dashboard/corrective-actions').map(([path, label], i) => overviewOnly && i !== index ? <span key={path} className={styles.sampleItem} aria-disabled="true">
       {variant === 'side' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[i]} /></svg>}{label}
     </span> : <Link key={path} href={overviewOnly ? '#overview' : preview ? previewHref(path) : path + scope}
       aria-label={label} title={label} aria-current={i === index ? 'page' : undefined}

@@ -175,6 +175,7 @@ export default async function EvidencePlan({
           {snap.location} · {b.is_test ? 'Test Playbook' : 'Tap Playbook'}
         </small>
         <h1><HeadingText display>{b.theme}</HeadingText></h1>
+        {!b.is_test && <p><Link href={'/dashboard/corrective-actions?location='+b.location_id+'&plan='+b.id}>Linked corrective actions ↗</Link></p>}
         <p>
           {snap.evidence.length} supporting {snap.evidence.length === 1 ? 'visit' : 'visits'} at
           creation{b.added_evidence.length > 0 && ' · ' + b.added_evidence.length + ' added'}

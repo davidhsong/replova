@@ -458,6 +458,7 @@ export function ConversationWorkspace(props: Props) {
       </div>
       {selected && (
         <ExecutionPanel
+          actionContext={thread && (thread.location_id || selected.evidence.proposal?.location) ? {thread:thread.id,location:selected.evidence.proposal?.location || thread.location_id!} : undefined}
           turn={selected}
           scopeLabel={scopeLabel}
           onClose={() => setPanel('')}

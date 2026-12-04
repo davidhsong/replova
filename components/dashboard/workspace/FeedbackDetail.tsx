@@ -90,6 +90,7 @@ export async function FeedbackDetail({
           </b>
         </div>
         <blockquote>{row.comment || 'No written comment.'}</blockquote>
+        <Link href={dashboardUrl('/dashboard/corrective-actions',{new:'1',location:row.location_id,feedback:row.id})}>Draft corrective action</Link>
         <dl className={css.metadata}>
           <dt>Received</dt>
           <dd>

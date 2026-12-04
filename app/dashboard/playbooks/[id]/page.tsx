@@ -179,6 +179,7 @@ export default async function Issue({
           {b.quarter_start}
         </small>
         <h1><HeadingText display>{b.theme}</HeadingText></h1>
+        {!b.is_test && <p><Link href={'/dashboard/corrective-actions?location='+b.location_id+'&plan='+b.id}>Linked corrective actions ↗</Link></p>}
         <p>
           {snap.evidence.length} of {snap.total} submissions mentioned this issue. {statusText(s)}.
         </p>

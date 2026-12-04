@@ -87,6 +87,7 @@ export default async function Detail({
         <Link href={'/dashboard/playbook?workspace=' + w + '&procedure=' + q.procedure}>
           Manage current procedure
         </Link>
+        {current.status==='active' && current.current_version===v.version_number && <Link href={'/dashboard/corrective-actions?new=1&procedure='+q.procedure}>Draft corrective action</Link>}
       </section>
     )
   }

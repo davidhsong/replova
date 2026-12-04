@@ -55,6 +55,10 @@ export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, cl
     const context = await browser.newContext({ reducedMotion:'reduce' })
     await context.addCookies([{name:'sb-127-auth-token',value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url'),url:origin}])
     const page = await context.newPage()
+    if(process.argv.includes('--corrective-actions')){
+      const {checkCorrectiveActions}=await import('./correctiveActions.mjs')
+      return await checkCorrectiveActions({page,origin,client,location,workspace,session,output})
+    }
     if(process.argv.includes('--feedback-inbox')){
       const {checkFeedbackInbox}=await import('./feedbackInbox.mjs')
       await checkFeedbackInbox({page,browser,origin,client,secondSession,location,device,output,cron})

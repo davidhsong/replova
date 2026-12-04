@@ -3,12 +3,14 @@ import type { AssistantTurn, Evidence } from '@/lib/assistantTypes'
 import styles from './Workspace.module.css'
 
 export function ExecutionPanel({
+  actionContext,
   turn,
   scopeLabel,
   onClose,
   onApprove,
   approving,
 }: {
+  actionContext?: {thread:string;location:string}
   turn: AssistantTurn
   scopeLabel: string
   onClose: () => void
@@ -53,6 +55,7 @@ export function ExecutionPanel({
           )}
         </ul>
       </section>
+      {actionContext && turn.status==='complete' && <Link href={'/dashboard/corrective-actions?'+new URLSearchParams({...actionContext,new:'1',turn:turn.id})}>Draft corrective action ↗</Link>}
       {evidence.proposal && !running && turn.status === 'complete' && (
         <section>
           <h3>Corrective action</h3>

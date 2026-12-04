@@ -135,6 +135,7 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
   const suggestedAction=saved.recommendation || book.state.nextAction
   const followUpDates=`${dateLabel(followStart)}–${dateLabel(followEnd)}`
   return <>
+    <p><DashboardPanelLink href={dashboardUrl('/dashboard/corrective-actions',{location:book.location_id,plan:book.id,new:'1'})}>Draft corrective action</DashboardPanelLink> · <DashboardPanelLink href={dashboardUrl('/dashboard/corrective-actions',{location:book.location_id,plan:book.id})}>View linked actions</DashboardPanelLink></p>
     <p>{[planOwner,scope.locations.find(l=>l.id===book.location_id)?.name,saved.due ? 'Due ' + dateLabel(saved.due) : ''].filter(Boolean).join(' · ')}</p>
     {!!linkedIssues?.length&&<div className={styles.section}><h3>Linked recurring issues</h3>
       {[...new Map(linkedIssues.map(i=>[i.pattern,i])).values()].map(i=><p key={i.pattern}><DashboardPanelLink href={dashboardUrl('/dashboard/themes',{location:book.location_id,pattern:i.pattern,start:i.start_day,end:i.end_day})}>{i.title} →</DashboardPanelLink></p>)}</div>}
