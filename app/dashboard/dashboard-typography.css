@@ -17,6 +17,7 @@
 .workspace-design #main-content .heading-accent { color:var(--workspace-muted); }
 .workspace-design #main-content.main h2 { font:550 18px/1.28 var(--interface-face); letter-spacing:-.03em; }
 .workspace-design #main-content.main h3 { font:550 15px/1.35 var(--interface-face); letter-spacing:-.02em; }
-.workspace-design .pilot { background:transparent; max-width:1200px; padding:clamp(18px,3vw,44px); margin-inline:auto; }
+.workspace-design .pilot { background:transparent; max-width:1200px; padding:clamp(18px,3vw,44px); margin-inline:auto; font-family:var(--interface-face); }
+.workspace-design .pilot :is(button, .pilot-button) { font-family:var(--interface-face); border-radius:var(--control-radius); }
 .workspace-design .pilot > section,.workspace-design .pilot-step,.workspace-design .pilot-plan > aside { border-color:var(--workspace-rule); background:var(--workspace-surface); border-radius:var(--panel-radius); }
 .workspace-design .page-header { background:var(--workspace-canvas); }
