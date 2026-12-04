@@ -1,3 +1,4 @@
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
 import { feedbackPage, share, shiftDay, signed, workspaceScope, workspaceSummary, type WorkspaceScope, type Summary, type FeedbackRow } from '@/lib/workspaceFeedback'
@@ -58,6 +59,7 @@ export function OverviewView({ scope, summary, example, preview }: {
           <div><strong>{total.toLocaleString()}</strong>{previous > 0 && <small>{signed(total - previous)}<br /><span>vs. prior {scope.days} days</span></small>}<p>Feedback submissions</p></div>
           <div><strong>{total ? average.toFixed(1) : '—'}</strong>{total > 0 && <span> / 5</span>}{previous > 0 && total > 0 && <small>{signed(average - previousAverage, 1)}<br /><span>vs. prior {scope.days} days</span></small>}<p>Average rating</p></div>
         </div>
+        {!preview && <CitationButton citation={{type:'metric',id:'ratings',location:scope.location?.id || 'all',start:scope.start,end:scope.end}}>Inspect rating calculation</CitationButton>}
         <CollapsibleChart inline title="Ratings over time" description={longRange ? `Responses per ${longRange.interval}-day interval` : 'Daily responses'}>
             <TrendChart columns={columns} series={ratingLabels.map((name, index) => ({ id: name, name, values: columns.map(column => column.values[index]) }))}
               label="Rating distribution over time" />

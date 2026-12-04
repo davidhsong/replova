@@ -1,3 +1,5 @@
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
+import { citationFromHref } from '@/lib/citations'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { catalog, operationalAgents, type AgentId } from '@/lib/operationalAgents'
@@ -50,6 +52,7 @@ export default async function AgentDetail({ params }: { params: Promise<{ agent:
           {r.event && <p>Step recorded {time(r.event)}</p>}
           <p>{r.result || 'Result pending.'}</p>
           {r.approval && <p>{r.approval}</p>}
+          <CitationButton citation={agent==='investigation' ? {type:'investigation',id:r.id} : citationFromHref(r.href, r.revision)}>Inspect run source</CitationButton>{' '}
           <Link href={r.href}>Inspect evidence and outcome ↗</Link>
         </details>
       ))}

@@ -1,3 +1,5 @@
+import { SavedSources } from '@/components/dashboard/evidence/SavedSources'
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import Link from 'next/link'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { Card } from '@/components/dashboard/workspace/ViewParts'
@@ -16,16 +18,7 @@ export function Sources({ sources }: { sources: Source[] }) {
   return (
     <Card title="Supporting sources">
       <div className={css.stack}>
-        {sources.map((s, i) => (
-          <details key={s.href + i}>
-            <summary>
-              {s.kind} · {s.label}
-            </summary>
-            <blockquote>{s.passage || s.detail}</blockquote>
-            {s.conflict && <p>Conflicting approved guidance requires review.</p>}
-            <Link href={s.href}>Inspect source ↗</Link>
-          </details>
-        ))}
+        <SavedSources sources={sources} />
         {!sources.length && (
           <p>No matching feedback or approved guidance was available when this proposal was prepared.</p>
         )}
@@ -279,6 +272,7 @@ export async function ActionDetail({ a, scope }: { a: CorrectiveAction; scope: W
             </div>
           </Card>
           <Sources sources={a.sources} />
+          <CitationButton citation={{type:"action",id:a.id,version:a.revision}}>Inspect action revision</CitationButton>
           <Card title="Activity timeline">
             <div className={css.stack}>
               {events?.map((e) => (

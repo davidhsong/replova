@@ -402,14 +402,14 @@ export function ConversationWorkspace(props: Props) {
               <div className={styles.reading}>
                 <h1>{thread.title}</h1>
                 {turns.map((t) => (
-                  <article key={t.id} className={styles.turn}>
+                  <article key={t.id} id={"turn-"+t.id} className={styles.turn}>
                     {(t.id !== turns[0]?.id || thread.title !== t.question) && (
                       <p className={styles.question}>{t.question}</p>
                     )}
                     <div className={styles.author}>
                       <ReplovaLogo variant="icon" height={16} decorative /> Replova AI
                     </div>
-                    {t.answer && <OperationalAnswer answer={t.answer} streaming={running(t)} />}
+                    {t.answer && <OperationalAnswer answer={t.answer} streaming={running(t)} sources={t.evidence.sources} findings={t.evidence.findings} />}
                     {running(t) && (
                       <small role="status">
                         {t.status === 'sending'

@@ -1,3 +1,4 @@
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { pilotContext, checked } from '@/lib/pilot/access'
@@ -54,14 +55,15 @@ export default async function Detail({
     if (!v) notFound()
     const current = checked(
       await owner.admin
-        .from('playbook_procedures')
-        .select('current_version,status')
+        .from('playbook_library')
+        .select('current_version,status,site')
         .eq('workspace_id', w)
         .eq('id', q.procedure)
         .single(),
     )
     if (!current) notFound()
     const p = v.snapshot
+    if([current.site,p.operating?.site].some(site=>site && !activeSites(owner).some(l=>l.id===site))) notFound()
     return (
       <section className={styles.view}>
         {back}
@@ -130,6 +132,7 @@ export default async function Detail({
           </div>
         ))}
       </dl>
+      <CitationButton citation={{type:"knowledge",id:source,version:row.version}}>Inspect document version</CitationButton>
       <article className={styles.paper}>{row.body}</article>
       <nav>
         {row.version > 1 && <Link href={'?version=' + (row.version - 1)}>Previous version</Link>}{' '}

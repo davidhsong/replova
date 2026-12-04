@@ -219,7 +219,7 @@ async function run() {
           if (request.stream && feature === 'workspace_feedback_answer') {
             const input = JSON.parse(request.input)
             const topic = input.topics?.[0]
-            const answer = input.metrics && topic
+            const answer = process.argv.includes('--source-inspection') && input.sources?.[1] ? 'A customer reported this experience: '+input.sources[1].detail+' [S2]' : input.metrics && topic
               ? '**What needs attention**\n'+topic.name+' appears in '+topic.concern+' concerns in the selected period.\n\n**Recommendation**\nReview the supporting responses before choosing a corrective action.'
               : '**What needs attention**\n- Pickup waits drew the most complaints this week.\n  - 27 of 177 responses mentioned the wait (15.3%).\n\n**What to do next**\n- Give a pickup estimate at checkout.\n  - Check next week?s results.'
             const guidance=process.argv.includes('--business-knowledge') && input.sources?.find(s=>s.kind==='Knowledge')

@@ -1,3 +1,4 @@
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import { ActivityPanel } from '@/components/dashboard/workspace/ActivityPanel'
 import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
@@ -193,7 +194,7 @@ export default async function Issue({
         </p>
         {snap.evidence.map((e) => (
           <blockquote key={e.id}>
-            {e.excerpt}
+            {b.is_test ? e.excerpt : <CitationButton citation={{type:"feedback",id:e.id,location:b.location_id}}>Inspect submission</CitationButton>}
             <small>{localDay(snap.timezone, new Date(e.at))}</small>
           </blockquote>
         ))}
@@ -383,6 +384,7 @@ export default async function Issue({
               {new Date(a.created_at).toLocaleString('en-US', { timeZone: snap.timezone })}
             </small>
             <h3><HeadingText>{a.detail.status}</HeadingText></h3>
+            {!b.is_test && <CitationButton citation={{type:"workflow",id:b.id,version:a.revision}}>Inspect execution record</CitationButton>}
             <p>{a.detail.receipt?.message || a.detail.request?.scope || ''}</p>
             {a.detail.receipt?.reference && (
               <small>Provider reference {a.detail.receipt.reference}</small>

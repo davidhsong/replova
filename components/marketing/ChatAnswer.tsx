@@ -1,7 +1,7 @@
 ﻿import { memo } from 'react'
 import styles from './DemoChat.module.css'
 
-function inline(text: string) {
+export function inline(text: string) {
   const tokens = /\\([\\*\[\]])|\*\*((?:\\.|[^*\n])+)\*\*|\[([^\]\n]+)\]\(([^\s)]+)\)/g
   const result: React.ReactNode[] = []
   let end = 0
@@ -24,15 +24,16 @@ type Item = { text: string; children?: List }
 type List = { items: Item[]; ordered: boolean }
 type Block = { type: 'text' | 'heading'; text: string } | ({ type: 'list' } & List)
 
-function renderList({ items, ordered }: List) {
+type InlineRenderer = (text:string) => React.ReactNode
+function renderList({ items, ordered }: List, renderText: InlineRenderer) {
   const ListTag = ordered ? 'ol' : 'ul'
-  return <ListTag>{items.map((item, index) => <li key={index}>{inline(item.text)}
-    {item.children && renderList(item.children)}
+  return <ListTag>{items.map((item, index) => <li key={index}>{renderText(item.text)}
+    {item.children && renderList(item.children,renderText)}
   </li>)}</ListTag>
 }
 
-export const ChatAnswer = memo(function ChatAnswer({ answer, streaming, legacy }: {
-  answer: string; streaming?: boolean; legacy?: boolean
+export const ChatAnswer = memo(function ChatAnswer({ answer, streaming, legacy, renderText=inline }: {
+  answer: string; streaming?: boolean; legacy?: boolean; renderText?:InlineRenderer
 }) {
   const blocks: Block[] = []
   let levels: (List & { indent: number })[] = []
@@ -64,7 +65,7 @@ export const ChatAnswer = memo(function ChatAnswer({ answer, streaming, legacy }
   }
   if (!blocks.length) return null
   return <div className={styles.answer}>{blocks.map((block, index) => block.type === 'list'
-    ? <div key={index}>{renderList(block)}</div>
+    ? <div key={index}>{renderList(block,renderText)}</div>
     : block.type === 'heading' ? <h4 key={index}>{inline(block.text)}</h4>
-    : <p key={index}>{inline(block.text)}</p>)}</div>
+    : <p key={index}>{renderText(block.text)}</p>)}</div>
 })

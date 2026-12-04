@@ -1,3 +1,5 @@
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
+import { inspectSources } from '@/lib/evidenceInspection'
 import { ActivityPanel } from '@/components/dashboard/workspace/ActivityPanel'
 import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
@@ -102,8 +104,12 @@ export default async function EvidencePlan({
         : task?.status === 'done'
           ? 'Owner task marked complete.'
           : 'Owner review task open.'
+  const visitsToCheck=[...snap.evidence,...b.added_evidence,...(f?.new || [])]
+  const available=b.is_test ? [] : await inspectSources(ctx,visitsToCheck.map(e=>({type:'feedback',id:e.id,location:l.id})))
+  const current=new Map(visitsToCheck.map((e,i)=>[e.id,available[i]]))
   function visits(rows: Evidence[]) {
     return rows.map((e) => {
+      if(!b.is_test && !current.get(e.id)) return <p key={e.id}>Source unavailable</p>
       const day = e.originalReviewDate ?? localDay(l.pilot_timezone, new Date(e.at))
       const places = [
         ...new Set(
@@ -130,6 +136,7 @@ export default async function EvidencePlan({
       return (
         <article className="pilot-row" key={e.id}>
           <h3><HeadingText accent={`/ 5${e.urgent ? ' · Urgent' : ''}`}>{String(e.rating)}</HeadingText></h3>
+          {!b.is_test && <CitationButton citation={{type:"feedback",id:e.id,location:l.id}}>Inspect submission</CitationButton>}
           {e.details.map((t, i) => (
             <div key={i}>
               <strong>{t.name}</strong>

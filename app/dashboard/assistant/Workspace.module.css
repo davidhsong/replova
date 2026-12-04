@@ -553,3 +553,5 @@
   gap: 6px 12px;
   font-size: 12px;
 }
+
+.claimNote {display:block; color:#61645c; font-size:.76em; margin:.15rem 0 .35rem;}

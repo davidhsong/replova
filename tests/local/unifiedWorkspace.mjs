@@ -55,6 +55,10 @@ export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, cl
     const context = await browser.newContext({ reducedMotion:'reduce' })
     await context.addCookies([{name:'sb-127-auth-token',value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url'),url:origin}])
     const page = await context.newPage()
+    if(process.argv.includes('--source-inspection')){
+      const {checkSourceInspection}=await import('./sourceInspection.mjs')
+      return await checkSourceInspection({page,client,origin,location,workspace,session,output,browser,secondSession})
+    }
     if(process.argv.includes('--playbook-library')){
       const {checkPlaybookLibrary}=await import('./playbookLibrary.mjs')
       return await checkPlaybookLibrary({page,client,origin,location,device,workspace,output})

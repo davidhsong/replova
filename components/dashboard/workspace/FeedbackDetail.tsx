@@ -1,3 +1,4 @@
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import Link from 'next/link'
 import { editFeedback } from '@/app/dashboard/pilot-actions'
 import { createDashboardPlan, markFeedbackReviewed } from '@/app/dashboard/workspace-actions'
@@ -89,6 +90,7 @@ export async function FeedbackDetail({
             ★ {row.rating}/5
           </b>
         </div>
+        <CitationButton citation={{type:'feedback',id:row.id,location:row.location_id}}>Inspect submission</CitationButton>
         <blockquote>{row.comment || 'No written comment.'}</blockquote>
         <Link href={dashboardUrl('/dashboard/corrective-actions',{new:'1',location:row.location_id,feedback:row.id})}>Draft corrective action</Link>
         <dl className={css.metadata}>
@@ -148,7 +150,7 @@ export async function FeedbackDetail({
               <p>
                 <strong>AI summary</strong>
                 <br />
-                {row.analysis_summary}
+                {row.analysis_summary} <CitationButton citation={{type:"feedback",id:row.id,location:row.location_id}} finding={row.analysis_summary}>Original feedback</CitationButton>
               </p>
             )}
             {cap && row.sentiment && <p className={css.sentiment}>Comment sentiment · {row.sentiment}</p>}
@@ -166,7 +168,7 @@ export async function FeedbackDetail({
                       {items.map((t, i) => (
                         <li key={i}>
                           <strong>{t.name}</strong>
-                          {t.excerpt && row.comment.includes(t.excerpt) && <q>{t.excerpt}</q>}
+                          {t.excerpt && row.comment.includes(t.excerpt) && <><q>{t.excerpt}</q>{" "}<CitationButton citation={{type:"feedback",id:row.id,location:row.location_id,offset:row.comment.indexOf(t.excerpt),length:Math.min(2000,t.excerpt.length)}} finding={t.name}>Passage</CitationButton></>}
                         </li>
                       ))}
                     </ul>

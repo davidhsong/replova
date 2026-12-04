@@ -1,3 +1,5 @@
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
+import { sourceCitation } from '@/lib/citations'
 import Link from 'next/link'
 import type { AssistantTurn, Evidence } from '@/lib/assistantTypes'
 import styles from './Workspace.module.css'
@@ -124,8 +126,9 @@ export function ExecutionPanel({
                 <small>{s.kind}</small>
                 {s.label}
               </summary>
-              <p>{s.detail}</p>
-              <a href={s.href}>Open source ↗</a>
+              <CitationButton citation={sourceCitation(s)} retrievedAt={s.retrievedAt}>Inspect source</CitationButton>
+              {s.passage && <blockquote>{s.passage}</blockquote>}
+              {s.href && <a href={s.href}>Open source ↗</a>}
             </details>
           ))}
         </section>

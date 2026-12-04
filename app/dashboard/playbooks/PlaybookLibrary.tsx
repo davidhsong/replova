@@ -1,3 +1,5 @@
+import { SavedSources } from '@/components/dashboard/evidence/SavedSources'
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import Link from 'next/link'
 import { randomUUID } from 'node:crypto'
 import { notFound } from 'next/navigation'
@@ -45,15 +47,7 @@ function Basis({ snap }: { snap: LibrarySnapshot }) {
         >
           {b.issue} ↗
         </Link>
-        {b.sources.map((s, i) => (
-          <details key={i}>
-            <summary>
-              {s.kind} · {s.label}
-            </summary>
-            <p>{s.passage || s.detail}</p>
-            <Link href={s.href}>Inspect source ↗</Link>
-          </details>
-        ))}
+        <SavedSources sources={b.sources} />
       </div>
     </Card>
   ) : null
@@ -188,6 +182,7 @@ async function Detail({ ctx, q }: { ctx: Ctx; q: Query }) {
     : null
   const names = activeSites(ctx)
   const loc = s.operating?.site
+  if ([p.site,loc].some(site=>site && !names.some(l=>l.id===site))) notFound()
   const editor = url({ book: id, edit: '1' })
   return (
     <>
@@ -222,6 +217,7 @@ async function Detail({ ctx, q }: { ctx: Ctx; q: Query }) {
           ) : (
             <Instructions snap={s} />
           )}
+          <CitationButton citation={{type:"procedure",id,version:number}}>Inspect version {number}</CitationButton>
           <Basis snap={s} />
           <Card title="Investigations and execution">
             <div className={css.stack}>
@@ -356,6 +352,7 @@ async function Proposal({ ctx, id }: { ctx: Ctx; id: string }) {
   )
   if (!row) notFound()
   const s = row.proposed_snapshot as LibrarySnapshot
+  if(s.operating?.site && !activeSites(ctx).some(l=>l.id===s.operating?.site)) notFound()
   return (
     <>
       <header className={css.head}>

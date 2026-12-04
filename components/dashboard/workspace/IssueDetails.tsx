@@ -1,3 +1,7 @@
+import { authorizeTurns } from '@/lib/evidenceInspection'
+import type { AssistantTurn } from '@/lib/assistantTypes'
+import { sourceCitation } from '@/lib/citations'
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import Link from 'next/link'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { getPlanLimits } from '@/lib/planLimits'
@@ -31,7 +35,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
     planId = issue.events.find((e) => e.plan_id)?.plan_id
   const chosen = issue.events.find((e) => String(e.id) === scope.q.snapshot)
   const snapshotPage = Math.min(100000, Math.max(1, parseInt(scope.q.sourcesPage ?? '1') || 1))
-  const [rows, context, plan, followup, saved, report] = await Promise.all([
+  const [rows, context, plan, followup, saved, savedReport] = await Promise.all([
     observations(scope, issue.pattern, (page - 1) * 10, 10),
     knowledgeMatches(scope, issue.location, issue.title + ' ' + categoryLabel(issue.category)),
     planId
@@ -67,7 +71,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
     issue.investigations[0] && getPlanLimits(scope.account.plan).sentiment
       ? scope.admin
           .from('assistant_turns')
-          .select('status,answer')
+          .select('id,question,status,answer,evidence,follow_ups,message,created_at')
           .eq('conversation_id', issue.investigations[0].id)
           .order('created_at', { ascending: false })
           .limit(1)
@@ -75,6 +79,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
           .then(checked)
       : null,
   ])
+  const report=savedReport ? (await authorizeTurns(scope,[savedReport as AssistantTurn]))[0] : null
   const [first, ...rest] = issue.title.split(' ')
   const { columns, index } = chartPeriods(scope.start, scope.days)
   const points = columns.map((c) => ({ ...c, matches: 0, total: 0 }))
@@ -145,6 +150,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
               </span>
             </div>
             <div className={css.body}>
+        {issue.count>=2 && <CitationButton citation={{type:'issue',id:issue.pattern,location:issue.location,start:scope.start,end:scope.end}}>Inspect reporting frequency</CitationButton>}
               <div className={css.metric}>
                 <strong>{rate(issue.count, issue.total)}</strong>
                 <span>
@@ -217,6 +223,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
                   <span>
                     {dateLabel(r.day)} · {r.rating}/5
                   </span>
+                  <CitationButton citation={{type:"feedback",id:r.id,location:issue.location}}>Inspect submission</CitationButton>{" "}
                   <Link href={evidenceLink(r.id)}>Open original ↗</Link>
                 </div>
                 <blockquote>{r.passage}</blockquote>
@@ -332,7 +339,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
               {report?.status === 'complete' && (
                 <details>
                   <summary>Read latest findings</summary>
-                  <OperationalAnswer answer={report.answer} streaming={false} />
+                  <OperationalAnswer answer={report.answer} streaming={false} sources={report.evidence.sources} findings={report.evidence.findings} />
                 </details>
               )}
               {report && report.status !== 'complete' && <small>Latest run · {report.status}</small>}
@@ -357,7 +364,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
                   <details key={s.href}>
                     <summary>{s.label}</summary>
                     <p>{s.detail}</p>
-                    <Link href={s.href}>Inspect source ↗</Link>
+                    <CitationButton citation={sourceCitation(s)}>Inspect source</CitationButton>
                   </details>
                 ))
               ) : (
@@ -412,7 +419,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
                 </p>
                 {(saved ?? []).slice(0, 10).map((r: { id: string; at: string; passage: string }) => (
                   <div key={r.id}>
-                    <p>{r.passage}</p>
+                    <CitationButton citation={{type:"feedback",id:r.id,location:issue.location}}>Inspect saved source</CitationButton>
                     <Link href={evidenceLink(r.id, true)}>Open original · {dateLabel(r.at)}</Link>
                   </div>
                 ))}

@@ -1,3 +1,5 @@
+import { SavedSources } from '@/components/dashboard/evidence/SavedSources'
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import type { ReactNode } from 'react'
 import { DashboardFilterLink, DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
@@ -155,7 +157,7 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
       </form>
     </details>
     {!!saved.knowledge?.length && <details className={styles.planEdit}><summary>Operating guidance used for this plan</summary>
-      {saved.knowledge.map(source=><div key={source.href}><a href={source.href}>{source.label}</a><p>{source.detail}</p></div>)}
+      <SavedSources sources={saved.knowledge} />
     </details>}
     <div className={styles.inset}>
       <h3>{book.theme} concerns</h3>
@@ -193,7 +195,7 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
                   {book.snapshot.evidence.slice(0,3).map(item=>
                     <li key={item.id}><EvidenceLink scope={scope} query={{...baseline,theme:undefined,polarity:undefined,entry:item.id}}>
                       {item.source === 'yelp' ? 'Open demo response from ' : 'Open response from '}{item.originalReviewDate ?? dateLabel(item.at,book.snapshot.timezone)}
-                    </EvidenceLink>{item.excerpt && <p>{item.excerpt}</p>}</li>)}
+                    </EvidenceLink><CitationButton citation={{type:"feedback",id:item.id}}>Inspect source</CitationButton></li>)}
                 </ul>}
                 <GuidanceGroup heading="Find what repeats">
                   <li>Look for a shared time, place, or part of the customer experience. A one-line note about the pattern is enough.</li>

@@ -1,0 +1,119 @@
+.reference {
+  color: var(--dashboard-ink, #263b43);
+  font: inherit;
+  font-size: 0.86em;
+  font-weight: 550;
+  cursor: pointer;
+  border: 1px solid #cbc9c3;
+  background: transparent;
+  border-radius: 5px;
+  padding: 0.12em 0.48em;
+  line-height: 1.6;
+  vertical-align: baseline;
+}
+.reference:hover,
+.reference:focus-visible {
+  background: #efefea;
+  border-color: #7a827e;
+}
+.muted {
+  color: #575d58;
+}
+.panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(440px, 100%);
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  padding: 24px;
+  box-sizing: border-box;
+  border: 0;
+  border-left: 1px solid #d9d6cf;
+  background: #fcfbf8;
+  color: #242722;
+  overflow: auto;
+  box-shadow: -8px 0 32px #17191212;
+  font: 400 14px/1.5 var(--interface-face, Arial, sans-serif);
+}
+.panel::backdrop {
+  background: #16191538;
+}
+.panel header,
+.panel dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.panel header {
+  border-bottom: 1px solid #d9d6cf;
+  padding-bottom: 14px;
+}
+.panel header h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.panel header button {
+  padding: 4px 10px;
+  font-size: 20px;
+  cursor: pointer;
+}
+.panel article {
+  padding: 24px 0 16px;
+}
+.panel h3 {
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 10px 0 18px;
+}
+.panel small,
+.panel dt {
+  color: #575d58;
+}
+.panel .body,
+.panel blockquote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.panel blockquote {
+  border-left: 2px solid #596854;
+  padding-left: 12px;
+  margin: 12px 0;
+}
+.panel dl div {
+  padding: 9px 0;
+  border-top: 1px solid #deded8;
+  font-size: 13px;
+}
+.panel dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  max-width: 67%;
+}
+.panel a {
+  display: inline-block;
+  margin-top: 14px;
+  text-decoration: underline;
+}
+
+.panel article h4 {
+  font-size: 13px;
+  margin: 18px 0 5px;
+}
+.panel .body {
+  margin: 0;
+}
+.panel article p {
+  line-height: 1.55;
+}
+.panel header button {
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid #d9d6cf;
+  border-radius: 6px;
+  background: transparent;
+}

@@ -1,5 +1,6 @@
 'use client'
 
+import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -1890,6 +1891,7 @@ export default function PlaybookClient({
                                       : 'Authorized workspace feedback'}
                                   </small>
                                   <code>Evidence ID: {item.review_id}</code>
+                                  {mode==='real' && <CitationButton citation={{type:'review',id:item.review_id,location:item.restaurant_id}}>Inspect review</CitationButton>}
                                 </div>
                               </details>
                             ))}
