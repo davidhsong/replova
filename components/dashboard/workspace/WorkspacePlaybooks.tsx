@@ -57,8 +57,10 @@ export async function WorkspacePlaybooks({ query }: { query: Query }) {
   const details = selected?.book
   const allowCreate = scope.locations.length > 0 && filtered.length > 0
   return <div className={styles.view} data-view="playbooks">
+    <DashboardPanelLink className={styles.textLink} href="/dashboard/playbooks">← Playbook library</DashboardPanelLink>
     <EditorialTitle level={1} lead="Business" accent="playbooks" />
     <ViewFilters path={path} scope={scope}><ScopeBar scope={scope} comparison="Evidence period for suggested playbooks">
+      <input type="hidden" name="view" value="plans" />
       {query.theme && <input type="hidden" name="theme" value={query.theme} />}
       {query.plan && <input type="hidden" name="plan" value={query.plan} />}
       {query.polarity && <input type="hidden" name="polarity" value={query.polarity} />}

@@ -207,7 +207,7 @@ async function run() {
         let body = ''
         for await (const c of req) body += c
         const request = JSON.parse(body)
-        if (usageRun || ((profile || phoneAndAi || unified) && ['workspace_feedback_answer','demo_feedback_answer','dashboard_playbook_draft'].includes(request.text.format.name))) {
+        if (usageRun || ((profile || phoneAndAi || unified) && ['workspace_feedback_answer','demo_feedback_answer','dashboard_playbook_draft','operating_playbook_draft'].includes(request.text.format.name))) {
           const feature = request.text.format.name
           modelCalls.push(feature)
           const question = feature === 'auto_reply' ? '' : JSON.parse(request.input).question ?? ''
@@ -244,9 +244,11 @@ async function run() {
             return res.end()
           }
           const result = feature === 'auto_reply' ? { reply: 'Thank you for visiting us.' }
+            : request.text.format.schema.properties.factors && /restroom/i.test(question) ? {scope,factors:[],hypotheses:[],missing:['No independent inspection result is recorded.'],nextSteps:['Inspect the reported area according to the approved cleanliness procedure.'],followUps:[],interestTopic:'none'}
             : request.text.format.schema.properties.factors ? {scope,factors:[],hypotheses:['Pickup estimates may differ from actual collection times.'],
               missing:['The feedback does not record promised and actual pickup times or shift coverage.'],nextSteps:['Compare promised and actual collection times using the approved procedure.'],
               followUps:['Which original submissions mention collection times?'],interestTopic:'none'}
+            : feature === 'operating_playbook_draft' ? {title:'Restroom cleanliness response',category:'Quality Control',objective:'Reduce repeated cleanliness complaints.',steps:['Inspect the reported area.','Record the observations and follow-up check.'],requirements:'Use the approved inspection procedure.',restrictions:'Record observations without identifying customers.',conflict:''}
             : feature === 'dashboard_playbook_draft' ? {title:'Reduce reception waits',owner_id:null,target:4,days:7,action:'Review wait times with the reception team.'}
             : feature === 'demo_feedback_answer' ? { scope, points:['Sample feedback answer.'] }
             : { scope, answer:emptyWorkspace ? 'There is no customer feedback yet.' : 'Sample answer.', followUps:[] }

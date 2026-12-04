@@ -256,7 +256,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         </details>
       )}
       <p className={css.footer}>
-        <Link href={dashboardUrl('/dashboard/playbooks', { location: q.location })}>
+        <Link href={dashboardUrl('/dashboard/playbooks', { location: q.location, view:'plans' })}>
           Existing corrective playbooks ↗
         </Link>{' '}
         ·{' '}

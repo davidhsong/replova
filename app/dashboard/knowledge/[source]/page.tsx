@@ -45,7 +45,7 @@ export default async function Detail({
     const v = checked(
       await owner.admin
         .from('playbook_versions')
-        .select('snapshot,version_number,created_at')
+        .select('snapshot,version_number,created_at,approved_by')
         .eq('workspace_id', w)
         .eq('procedure_id', q.procedure)
         .eq('version_number', Number(q.version))
@@ -72,7 +72,7 @@ export default async function Detail({
           {current.current_version !== v.version_number
             ? 'Superseded'
             : current.status === 'active'
-              ? 'Available to AI'
+              ? (v.approved_by ? 'Available to AI' : 'Approval unavailable')
               : current.status}
         </p>
         <article className={styles.paper}>
@@ -84,10 +84,11 @@ export default async function Detail({
             ))}
           </ol>
         </article>
+        <Link href={'/dashboard/playbooks?book='+q.procedure+'&version='+v.version_number}>Inspect operating boundaries and version history</Link>
         <Link href={'/dashboard/playbook?workspace=' + w + '&procedure=' + q.procedure}>
           Manage current procedure
         </Link>
-        {current.status==='active' && current.current_version===v.version_number && <Link href={'/dashboard/corrective-actions?new=1&procedure='+q.procedure}>Draft corrective action</Link>}
+        {v.approved_by && current.status==='active' && current.current_version===v.version_number && <Link href={'/dashboard/corrective-actions?new=1&procedure='+q.procedure+(p.operating?.site ? '&location='+p.operating.site : '')}>Draft corrective action</Link>}
       </section>
     )
   }

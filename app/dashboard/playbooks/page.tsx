@@ -1,4 +1,5 @@
 import { WorkspacePlaybooks } from '@/components/dashboard/workspace/WorkspacePlaybooks'
+import { PlaybookLibrary } from './PlaybookLibrary'
 import type { Query } from '@/lib/pilot/feedback'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import styles from './WorkflowHistory.module.css'
@@ -13,7 +14,8 @@ export default async function Playbooks({
   searchParams: Promise<Query>
 }) {
   const q = await searchParams
-  if (!q.legacy) return <WorkspacePlaybooks query={q} />
+  if (!q.legacy) return q.view==='plans' || q.plan || q.theme || q.status || q.polarity
+    ? <WorkspacePlaybooks query={{...q,view:'plans'}} /> : <PlaybookLibrary q={q}/>
   const { admin, workspace, location: l } = await pilotContext()
   if (!l) return <Setup name={workspace.name} />
   const books = checked(

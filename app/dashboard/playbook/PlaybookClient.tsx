@@ -1808,6 +1808,7 @@ export default function PlaybookClient({
                       </form>
                     ) : (
                       <div className={styles.suggestionReview}>
+                        {mode==='real' && 'operating' in activeProposal.proposed_snapshot && <Link href={'/dashboard/playbooks?proposal='+activeProposal.id}>Inspect operating boundaries and original issue evidence</Link>}
                         <div className={styles.reviewStatus}>
                           <span data-status={activeProposal.status}>
                             {humanStatus(activeProposal.status)}
