@@ -104,6 +104,9 @@ begin
  if p_stage='Resolved' and (n<20 or last_event.total<20 or pending>0 or
     jsonb_array_length(cohort)*last_event.total>=jsonb_array_length(last_event.evidence)*n) then return false; end if;
  if p_stage='Action in progress' then
+   if p_plan is null then
+     p_plan:=public.tap_create_issue(p_location,p_start,p_end,null,null,false,cat);
+   end if;
    if not exists(select from public.issue_playbooks where id=p_plan and location_id=p_location and category_id=cat and archived_at is null and not is_test) then return false; end if;
  else p_plan:=last_event.plan_id; end if;
  insert into public.recurring_issue_events(location_id,pattern,title,category,stage,actor,plan_id,evidence,total,note,start_day,end_day)

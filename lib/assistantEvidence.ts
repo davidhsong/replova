@@ -1,4 +1,5 @@
 import 'server-only'
+import {issueInvestigation} from './issueInvestigation'
 import { knowledgeMatches } from './businessKnowledge'
 import type { Conversation, Evidence, Source } from './assistantTypes'
 import { checked } from './pilot/access'
@@ -23,7 +24,8 @@ function searchWords(question: string) {
 
 export async function retrieveEvidence(owner: Owner, thread: Conversation, question: string) {
   const q = { location: thread.location_id ?? 'all', start: thread.start_day, end: thread.end_day }
-  const scope = { ...(await workspaceScope(q, owner)), ids: thread.location_ids }
+  const scope = { ...(await workspaceScope(q, owner, Boolean(thread.issue_pattern))), ids: thread.location_ids }
+  if(thread.issue_pattern)return {...await issueInvestigation(scope,thread),directoryAnswer:undefined}
   const comparison = { start: shiftDay(scope.start, -scope.days), end: shiftDay(scope.start, -1) }
   if (isWorkspaceRosterRequest(question)) {
     const [people, options, settings] = await Promise.all([

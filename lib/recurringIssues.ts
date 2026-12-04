@@ -1,5 +1,6 @@
 import 'server-only'
 import { checked } from './pilot/access'
+import { getPlanLimits } from './planLimits'
 import { shiftDay, type WorkspaceScope } from './workspaceFeedback'
 
 export type Observation = {
@@ -112,7 +113,7 @@ export async function issueDirectory(scope: WorkspaceScope) {
         .order('id', { ascending: false })
         .range(offset, offset + 499),
     ),
-    batches<Investigation>((offset) =>
+    getPlanLimits(scope.account.plan).sentiment ? batches<Investigation>((offset) =>
       scope.admin
         .from('assistant_conversations')
         .select('id,location_id,issue_pattern,issue_title,issue_category,title,updated_at')
@@ -124,7 +125,7 @@ export async function issueDirectory(scope: WorkspaceScope) {
         .order('updated_at', { ascending: false })
         .order('id')
         .range(offset, offset + 499),
-    ),
+    ) : [],
   ])
   const cases = new Map<string, Issue>()
   const volume = Map.groupBy(

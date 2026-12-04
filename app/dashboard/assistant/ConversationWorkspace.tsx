@@ -267,6 +267,7 @@ export function ConversationWorkspace(props: Props) {
           View linked feedback
         </a>
       )}
+      {thread?.issue_pattern && <a href={'/dashboard/themes?'+new URLSearchParams({location:thread.location_id!,pattern:thread.issue_pattern,start:thread.start_day,end:thread.end_day})}>View recurring issue</a>}
       <div className={styles.tools}>
         {!thread && (
           <button

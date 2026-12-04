@@ -28,8 +28,10 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
   const related = (playbooks ?? []).find(p => p.location_id === matches?.rows[0]?.location_id) ?? playbooks?.[0]
   const target = related?.location_id ?? scope.location?.id ?? matches?.rows[0]?.location_id
   return <div className={styles.view} data-view="themes">
-    <EditorialTitle level={1} lead="Recurring" accent="issues" />
+    <Link className={styles.textLink} href={dashboardUrl(path,scope.query)}>← Recurring issues</Link>
+    <EditorialTitle level={1} lead="Feedback" accent="themes" />
     <ViewFilters path={path} scope={scope}>
+      <input type="hidden" name="view" value="themes" />
       {query.theme && <input type="hidden" name="theme" value={query.theme} />}
       {query.polarity && <input type="hidden" name="polarity" value={query.polarity} />}
       <ScopeBar scope={scope} comparison="prior" />

@@ -112,10 +112,12 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
   const historicalBaseline = book.snapshot.evidence.some(item => item.source === 'yelp')
   const complete = days > 0 && followEnd < localDay(book.snapshot.timezone)
   const targetScope = { ...scope, ids:[book.location_id], start:followStart, end:followEnd, q:{} }
-  const [people, follow, concerns] = await Promise.all([
+  const [people, follow, concerns, linkedIssues] = await Promise.all([
     teamDirectory(scope),
     complete && theme ? feedbackPage(targetScope,0,1) : null,
     complete && theme ? feedbackPage({ ...targetScope, q:{ theme, polarity:'concern' } },0,1) : null,
+    scope.admin.from('recurring_issue_events').select('pattern,title,start_day,end_day')
+      .eq('plan_id',book.id).eq('location_id',book.location_id).eq('stage','Action in progress').order('id',{ascending:false}).then(checked),
   ])
   const done = planSteps(book).filter(s=>saved.steps?.[s.key]?.done).length
   const query = { ...scope.q, plan:book.id }
@@ -130,6 +132,8 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
   const followUpDates=`${dateLabel(followStart)}–${dateLabel(followEnd)}`
   return <>
     <p>{[planOwner,scope.locations.find(l=>l.id===book.location_id)?.name,saved.due ? 'Due ' + dateLabel(saved.due) : ''].filter(Boolean).join(' · ')}</p>
+    {!!linkedIssues?.length&&<div className={styles.section}><h3>Linked recurring issues</h3>
+      {[...new Map(linkedIssues.map(i=>[i.pattern,i])).values()].map(i=><p key={i.pattern}><DashboardPanelLink href={dashboardUrl('/dashboard/themes',{location:book.location_id,pattern:i.pattern,start:i.start_day,end:i.end_day})}>{i.title} →</DashboardPanelLink></p>)}</div>}
     <details id="playbook-plan-settings" className={styles.planEdit}><summary>Edit</summary>
       <form action={updateDashboardPlan.bind(null,book.id,query)} className={styles.settingsForm}>
         <input type="hidden" name="version" value={saved.version ?? 0} />

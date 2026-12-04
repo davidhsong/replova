@@ -7,12 +7,12 @@ import {
   dashboardUrl,
   shiftDay,
   type FeedbackRow,
-  type InboxFacet,
   type WorkspaceScope,
 } from '@/lib/workspaceFeedback'
 import { getPlanLimits } from '@/lib/planLimits'
 import { FormButton } from './FormButton'
 import css from './FeedbackInbox.module.css'
+import type { Issue } from '@/lib/recurringIssues'
 
 export const processingLabels = {
   ready: 'Complete',
@@ -31,16 +31,16 @@ export function deviceLabel(row: FeedbackRow) {
 export async function FeedbackDetail({
   row,
   scope,
-  facets,
+  issues,
 }: {
   row: FeedbackRow
   scope: WorkspaceScope
-  facets: InboxFacet[]
+  issues: Issue[]
 }) {
   const praise = row.themes.filter((t) => t.polarity === 'praise')
   const concerns = row.themes.filter((t) => t.polarity !== 'praise')
   const categories = [...new Map(concerns.map((t) => [t.key, t.name])).entries()]
-  const [books, activation] = await Promise.all([
+  const [books, activation, patterns] = await Promise.all([
     categories.length
       ? scope.admin
           .from('issue_playbooks')
@@ -63,6 +63,8 @@ export async function FeedbackDetail({
           .maybeSingle()
           .then(checked)
       : null,
+    concerns.length ? scope.admin.rpc('recurring_observations',{p_locations:[row.location_id],p_start:scope.start,p_end:scope.end})
+      .select('pattern').eq('id',row.id).then(checked):[],
   ])
   const scheduled =
     activation &&
@@ -218,17 +220,17 @@ export async function FeedbackDetail({
         <section>
           <h3>Issues and corrective actions</h3>
           {categories.map(([key, name]) => {
-            const count =
-              facets.find((f) => f.location_id === row.location_id && f.category === key)?.concerns ?? 0
+            const related = issues.filter(i=>i.count>=2 && i.location===row.location_id && i.category===key &&
+              Array.isArray(patterns) && patterns.some(o=>o.pattern===i.pattern))
             const plans = books?.filter((b) => b.category_id === key) ?? []
             return (
               <div key={key} className={css.issue}>
                 <strong>{name}</strong>
-                {count > 1 && (
-                  <Link href={dashboardUrl('/dashboard/themes', period, { theme: key, polarity: 'concern' })}>
-                    View recurring issue · {count} submissions
+                {related.map(i=>(
+                  <Link key={i.pattern} href={dashboardUrl('/dashboard/themes', period, { pattern:i.pattern })}>
+                    View recurring issue · {i.title} · {i.count} submissions
                   </Link>
-                )}
+                ))}
                 {plans.map((book) => (
                   <div className={css.plan} key={book.id}>
                     <Link href={dashboardUrl('/dashboard/playbooks', period, { theme: key, plan: book.id })}>

@@ -19,6 +19,7 @@ import { FeedbackDirectory } from './FeedbackDirectory'
 import { FeedbackDetail, deviceLabel, processingLabels } from './FeedbackDetail'
 import { teamDirectory } from '@/lib/workspaceTeam'
 import { employeeMentionFinder } from '@/lib/employeeMentions'
+import { issueDirectory } from '@/lib/recurringIssues'
 
 const path = '/dashboard/feedback'
 const maxPageSize = 500
@@ -30,11 +31,12 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
     ? Math.max(1, Math.min(maxPageSize, Number(query.pageSize)))
     : 25
   const page = Math.max(0, Math.min(100000, Number.parseInt(query.page ?? '') || 0))
-  const [result, facets, devices, employees] = await Promise.all([
+  const [result, facets, devices, employees, issues] = await Promise.all([
     feedbackPage(scope, page * size, size, true),
     inboxFacets(scope),
     workspaceDevices(scope),
     teamDirectory(scope),
+    issueDirectory(scope),
   ])
   const { total, written, rows } = result
   const categoryOptions = (items: InboxFacet[]): [string, string][] =>
@@ -169,7 +171,8 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
               value={query.issue}
               options={[
                 ['', 'All recurring issues'],
-                ...categoryOptions(facets.filter((f) => f.concerns > 1)),
+                ...[...new Map(issues.filter(i=>i.count>=2).map(i=>['pattern/'+i.pattern,i.title]))].sort((a,b)=>a[1].localeCompare(b[1])),
+                ...(query.issue&&!query.issue.startsWith('pattern/')?categoryOptions(facets).filter(([key])=>key===query.issue):[]),
               ]}
             />
             {employees.length > 0 && (
@@ -288,7 +291,7 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
         <FeedbackDirectory
           selected={selected?.id}
           closeHref={closeHref}
-          detail={selected && <FeedbackDetail row={selected} scope={scope} facets={facets} />}
+          detail={selected && <FeedbackDetail row={selected} scope={scope} issues={issues} />}
           rows={rows.map((row) => ({
             id: row.id,
             href: dashboardUrl(path, filters, { selected: row.id }),

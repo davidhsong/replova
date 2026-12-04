@@ -12,6 +12,10 @@ let listPosition:
   | { href: string; button: string; workspace: number; window: number; returning: boolean }
   | undefined
 
+function setReturning(returning: boolean) {
+  if (listPosition) listPosition = { ...listPosition, returning }
+}
+
 export function FeedbackDirectory({
   rows,
   selected,
@@ -29,7 +33,7 @@ export function FeedbackDirectory({
   const [pending, start] = useTransition()
   const panel = useRef<HTMLElement>(null)
   function navigate(href: string) {
-    if (listPosition) listPosition.returning = href === closeHref
+    setReturning(href === closeHref)
     start(() => router.replace(href, { scroll: false }))
   }
   useLayoutEffect(() => {

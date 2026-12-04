@@ -12,7 +12,7 @@ import { revalidatePath } from 'next/cache'
 const playbooks = '/dashboard/playbooks'
 
 export async function saveCorrectivePlan(query: Query, theme: string): Promise<{ url: string; id?: string }> {
-  const base = await workspaceScope(query)
+  const base = await workspaceScope(query,undefined,true)
   const matches = await Promise.all(
     base.locations
       .filter((location) => base.ids.includes(location.id))

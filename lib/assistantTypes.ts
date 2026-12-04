@@ -15,6 +15,7 @@ export const conversationStarters = [
   'What has improved since our last corrective action?',
 ]
 export type Conversation = {
+  issue_pattern?: string | null
   feedback_id?: string | null
   id: string
   title: string
