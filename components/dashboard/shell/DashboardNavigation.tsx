@@ -16,7 +16,7 @@ export const primaryPages = [
 ] as const
 
 export function usesWorkspaceShell(pathname: string) {
-  return primaryPages.some(([path]) => pathname === path) || pathname === '/dashboard/billing' || pathname.startsWith('/dashboard/settings')
+  return pathname === '/dashboard/agents' || pathname.startsWith('/dashboard/agents/') || primaryPages.some(([path]) => pathname === path) || pathname === '/dashboard/billing' || pathname.startsWith('/dashboard/settings')
 }
 
 export const WorkspaceNavigation = createContext<{
@@ -49,7 +49,7 @@ export function dashboardPageLabel(pathname: string) {
   if (primary) return primary[1]
   const segment = pathname.split('/')[2]
   return ({
-    applicants: 'Applicants', billing: 'Billing', competitors: 'Competitors', dot: 'Dot',
+    agents: 'Operational agents', applicants: 'Applicants', billing: 'Billing', competitors: 'Competitors', dot: 'Dot',
     'feedback-demo': 'Feedback Demo', playbook: 'Playbook', playbooks: 'Playbooks',
     'review-requests': 'Review Requests', reviews: 'Reviews', settings: 'Settings',
     tap: 'Tap', youtube: 'YouTube Studio',

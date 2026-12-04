@@ -1,0 +1,141 @@
+.view {
+  color: var(--workspace-ink, #242521);
+  background: var(--workspace-canvas, #f7f7f3);
+  min-height: 100%;
+  padding: clamp(24px, 4vw, 64px);
+  font: 14px/1.5 var(--interface-face, Arial, sans-serif);
+  overflow-wrap: anywhere;
+}
+.view h1 {
+  font: 400 clamp(34px, 4vw, 56px) / 1.1 var(--editorial-face, Georgia, serif);
+  margin: 18px 0 8px;
+  letter-spacing: -0.04em;
+}
+.view h1 em {
+  font-style: normal;
+  color: var(--workspace-muted, #60625b);
+}
+.view h2 {
+  font-size: 19px;
+  margin: 24px 0 10px;
+}
+.view a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.view p {
+  margin: 6px 0 12px;
+}
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 26px 0 16px;
+}
+.filters input,
+.filters select,
+.filters button,
+.row button {
+  background: white;
+  color: inherit;
+  border: 1px solid #cecec6;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font: inherit;
+}
+.filters input {
+  max-width: 100%;
+}
+.view button {
+  cursor: pointer;
+}
+.view button[aria-pressed='true'] {
+  background: #292b25;
+  color: white;
+}
+.list,
+.policy,
+.facts,
+.run {
+  border-top: 1px solid #d5d5cd;
+}
+.row {
+  display: grid;
+  grid-template-columns: auto 1.4fr 1fr;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 0;
+  border-bottom: 1px solid #d5d5cd;
+}
+.row h2 {
+  margin: 1px 0;
+  font-size: 17px;
+}
+.row h2 a {
+  text-decoration: none;
+}
+.row small,
+.row span,
+.row p,
+.run small {
+  color: #575a52;
+}
+.row p {
+  margin: 2px 0;
+}
+.row button {
+  padding: 4px 8px;
+  font-size: 19px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 15px;
+  padding: 18px 0;
+  margin: 0;
+}
+.facts dt,
+.run small {
+  font-size: 12px;
+}
+.facts dd {
+  margin: 4px 0;
+}
+.policy,
+.run {
+  padding: 14px 0;
+}
+.view summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.run small {
+  margin-left: 8px;
+}
+.view :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: auto 1fr;
+    gap: 8px 12px;
+  }
+  .row > div:last-child {
+    grid-column: 2;
+  }
+  .view {
+    padding: 20px;
+  }
+  .filters input {
+    width: 100%;
+  }
+}
+.preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 48ch;
+  overflow: hidden;
+}

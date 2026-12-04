@@ -172,6 +172,7 @@ export function DashboardSidebarContent({
       <DashboardNavigation variant="side" />
       {!overviewOnly && <nav className={styles.knowledgeNav} aria-label="Business knowledge">
         <span className={styles.groupTitle}>Business knowledge</span>
+        <Link href="/dashboard/agents" aria-label="Operational agents" title="Operational agents" aria-current={pathname.startsWith('/dashboard/agents') ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Operational agents</span></Link>
         <Link href="/dashboard/playbook" aria-label="Procedure library" title="Procedure library" aria-current={pathname === '/dashboard/playbook' ? 'page' : undefined}><NavItemIcon name="document" /><span>Procedure library</span></Link>
         <Link href="/dashboard/playbooks?legacy=1" aria-label="Workflow history" title="Workflow history" aria-current={workflowHistory ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Workflow history</span></Link>
       </nav>}

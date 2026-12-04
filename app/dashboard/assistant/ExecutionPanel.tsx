@@ -27,6 +27,7 @@ export function ExecutionPanel({
       <small>{scopeLabel}</small>
       <section>
         <h3>Progress</h3>
+        <a href="/dashboard/agents/investigation">About this workflow</a>
         <ul className={styles.progress}>
           <li>{turn.status === 'sending' ? 'Sending question' : 'Question submitted'}</li>
           {turn.status !== 'sending' && (
