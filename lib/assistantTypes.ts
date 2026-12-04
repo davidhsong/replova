@@ -1,7 +1,7 @@
 export const assistantFocus = {
   auto: 'Business context',
   feedback: 'Customer feedback',
-  knowledge: 'Procedures',
+  knowledge: 'Business knowledge',
   actions: 'Corrective actions',
   team: 'Team directory',
 }
@@ -29,7 +29,11 @@ export type Source = {
   label: string
   detail: string
   href: string
-  kind: 'Feedback' | 'Procedure' | 'Workflow' | 'Team' | 'Metric' | 'Investigation'
+  sourceId?: string
+  version?: number
+  passage?: string
+  conflict?: boolean
+  kind: 'Knowledge' | 'Feedback' | 'Procedure' | 'Workflow' | 'Team' | 'Metric' | 'Investigation'
 }
 export type Evidence = {
   sources?: Source[]

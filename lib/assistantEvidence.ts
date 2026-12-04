@@ -1,4 +1,5 @@
 import 'server-only'
+import { knowledgeMatches } from './businessKnowledge'
 import type { Conversation, Evidence, Source } from './assistantTypes'
 import { checked } from './pilot/access'
 import { statusText } from './pilot/workflow'
@@ -175,31 +176,14 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
       }
     }
   }
-  if (knowledge) {
-    let query = owner.admin
-      .from('playbook_procedures')
-      .select('id,title,description,steps,current_version')
-      .eq('workspace_id', owner.workspace.id)
-      .eq('status', 'active')
-    if (terms.length)
-      query = query.or(
-        terms
-          .flatMap((word) =>
-            ['title', 'description', 'category'].map((field) => field + '.ilike.%' + word + '%'),
-          )
-          .join(','),
-      )
-    const procedures = checked(await query.order('updated_at', { ascending: false }).limit(4)) ?? []
-    for (const p of procedures)
-      sources.push({
-        kind: 'Procedure',
-        label: p.title + ' · v' + p.current_version,
-        detail: [p.description, ...(Array.isArray(p.steps) ? p.steps.slice(0, 4) : [])]
-          .join(' · ')
-          .slice(0, 600),
-        href: dashboardUrl('/dashboard/playbook', { workspace: owner.workspace.id, procedure: p.id }),
-      })
-  }
+  if (auto || knowledge || actions)
+    sources.push(
+      ...(await knowledgeMatches(
+        owner,
+        scope.ids.length === 1 ? scope.ids[0] : null,
+        [question, theme?.name].filter(Boolean).join(' '),
+      )),
+    )
   if (actions && scope.ids.length) {
     const books =
       checked(
@@ -314,7 +298,7 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
         0,
         1,
       )
-      if (local.total)
+      if (local.total && !sources.some((s) => s.conflict))
         evidence.proposal = {
           theme: theme.name,
           key: theme.key,
