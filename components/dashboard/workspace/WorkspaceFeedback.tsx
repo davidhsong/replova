@@ -72,6 +72,7 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
     <div
       className={styles.view + ' ' + css.inbox}
       data-view="feedback"
+      data-detail-open={Boolean(selected)}
       data-employee-filter={mentioned ? true : undefined}
     >
       <header className={css.pageHeader}>

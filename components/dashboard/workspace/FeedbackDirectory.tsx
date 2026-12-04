@@ -1,10 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useTransition, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import css from './FeedbackInbox.module.css'
 
 type Item = { id: string; summary: ReactNode; href: string }
+
+// A search-parameter navigation can remount the page. Keep the return position
+// in this browser tab only, and consume it when the inspector is closed.
+let listPosition:
+  | { href: string; button: string; workspace: number; window: number; returning: boolean }
+  | undefined
 
 export function FeedbackDirectory({
   rows,
@@ -22,25 +28,26 @@ export function FeedbackDirectory({
   const router = useRouter()
   const [pending, start] = useTransition()
   const panel = useRef<HTMLElement>(null)
-  const opener = useRef<HTMLButtonElement | null>(null)
-  const scroll = useRef({ workspace: 0, window: 0 })
-  const previous = useRef(selected)
   function navigate(href: string) {
+    if (listPosition) listPosition.returning = href === closeHref
     start(() => router.replace(href, { scroll: false }))
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (selected) {
-      panel.current?.focus({ preventScroll: true })
+      panel.current?.querySelector('button')?.focus({ preventScroll: true })
       if (window.matchMedia('(max-width: 760px)').matches) panel.current?.scrollIntoView({ block: 'start' })
-    } else if (previous.current) {
-      opener.current?.focus({ preventScroll: true })
-      if (window.matchMedia('(max-width: 760px)').matches && opener.current) {
-        opener.current.closest('[data-part="center"]')?.scrollTo(0, scroll.current.workspace)
-        window.scrollTo(0, scroll.current.window)
-      }
+    } else if (listPosition?.returning && listPosition.href === closeHref) {
+      const saved = listPosition
+      const button = document.getElementById(saved.button)
+      const frame = requestAnimationFrame(() => {
+        listPosition = undefined
+        button?.focus({ preventScroll: true })
+        button?.closest('[data-part="center"]')?.scrollTo({ top: saved.workspace, behavior: 'instant' })
+        window.scrollTo({ top: saved.window, behavior: 'instant' })
+      })
+      return () => cancelAnimationFrame(frame)
     }
-    previous.current = selected
-  }, [selected])
+  }, [selected, closeHref])
   return (
     <div className={css.directory} data-inspecting={Boolean(selected)} aria-busy={pending}>
       <div className={css.master}>
@@ -54,10 +61,13 @@ export function FeedbackDirectory({
         {rows.map((row) => {
           const active = selected === row.id
           function choose() {
-            opener.current = document.getElementById('open-' + row.id) as HTMLButtonElement | null
-            if (!selected)
-              scroll.current = {
-                workspace: opener.current?.closest('[data-part="center"]')?.scrollTop ?? 0,
+            const button = 'open-' + row.id
+            if (!selected || !active)
+              listPosition = {
+                href: closeHref,
+                button,
+                returning: false,
+                workspace: document.getElementById(button)?.closest('[data-part="center"]')?.scrollTop ?? 0,
                 window: window.scrollY,
               }
             navigate(active ? closeHref : row.href)

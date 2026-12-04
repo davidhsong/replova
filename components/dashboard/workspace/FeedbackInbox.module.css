@@ -163,7 +163,11 @@
 .score small {
   font-weight: 400;
 }
-.attention {margin-left:auto;color:#88483e;font-size:12px}
+.attention {
+  margin-left: auto;
+  color: #88483e;
+  font-size: 12px;
+}
 .score:is([data-rating='1'], [data-rating='2']) {
   color: #7a4036;
   background: #f6eae4;
@@ -320,6 +324,10 @@
   }
 }
 @media (max-width: 760px) {
+  .inbox[data-detail-open='true'] > form,
+  .inbox[data-detail-open='true'] .pageHeader > a {
+    display: none;
+  }
   .directory[data-inspecting='true'] {
     display: flex;
     flex-direction: column;

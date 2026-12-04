@@ -207,7 +207,7 @@ async function run() {
         let body = ''
         for await (const c of req) body += c
         const request = JSON.parse(body)
-        if (usageRun || ((profile || phoneAndAi || unified) && ['workspace_feedback_answer','demo_feedback_answer'].includes(request.text.format.name))) {
+        if (usageRun || ((profile || phoneAndAi || unified) && ['workspace_feedback_answer','demo_feedback_answer','dashboard_playbook_draft'].includes(request.text.format.name))) {
           const feature = request.text.format.name
           modelCalls.push(feature)
           const question = feature === 'auto_reply' ? '' : JSON.parse(request.input).question ?? ''
@@ -244,6 +244,7 @@ async function run() {
             return res.end()
           }
           const result = feature === 'auto_reply' ? { reply: 'Thank you for visiting us.' }
+            : feature === 'dashboard_playbook_draft' ? {title:'Reduce reception waits',owner_id:null,target:4,days:7,action:'Review wait times with the reception team.'}
             : feature === 'demo_feedback_answer' ? { scope, points:['Sample feedback answer.'] }
             : { scope, answer:emptyWorkspace ? 'There is no customer feedback yet.' : 'Sample answer.', followUps:[] }
           res.setHeader('Content-Type', 'application/json')
@@ -262,7 +263,12 @@ async function run() {
           res.writeHead(429, { 'content-type': 'application/json' })
           return res.end(JSON.stringify({ error: { message: 'Fixture rate limit', type: 'rate_limit_error' } }))
         }
-        const output = sentiment?.response(request) ?? replay?.response(input) ?? {
+        const inboxFixture = process.argv.includes('--feedback-inbox') && request.text.format.name === 'local_feedback'
+          ? {sentiment:'mixed',urgent:false,summary:'The customer reported a long wait and clear instructions.',themes:[
+              {name:'Wait times',polarity:'concern',category:'wait-times',excerpt:'The wait at reception was long.',incidentTime:null,incidentPlace:null},
+              {name:'Communication',polarity:'praise',category:'communication',excerpt:'The instructions were very clear.',incidentTime:null,incidentPlace:null},
+            ]} : null
+        const output = inboxFixture ?? sentiment?.response(request) ?? replay?.response(input) ?? {
           sentiment: 'negative',
           urgent: true,
           themes: [{ name: 'Pests and hygiene', excerpt: input.comment }],
@@ -336,6 +342,7 @@ async function run() {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: anon,
     SUPABASE_SERVICE_ROLE_KEY: service,
     NEXT_PUBLIC_BASE_URL: origin,
+    ...(unified ? {NEXT_PUBLIC_APP_URL:origin.replace('127.0.0.1','localhost')} : {}),
     CRON_SECRET: cron,
     OPENAI_API_KEY: 'fixture-only',
     OPENAI_BASE_URL: 'http://127.0.0.1:3674/v1',
@@ -427,7 +434,7 @@ net.Socket.prototype.connect=function(...args){
     await checkPublicNavigation(origin)
     if (!phoneAndAi) return
   }
-  if (unified) await (await import('./unifiedWorkspace.mjs')).checkUnifiedWorkspace({origin,session,client,secondSession})
+  if (unified) await (await import('./unifiedWorkspace.mjs')).checkUnifiedWorkspace({origin,session,client,secondSession,cron})
   else if (phoneAndAi) await (await import('./phoneAndAI.mjs')).checkPhoneAndAI({origin,session,secondSession,client})
   else if (publicAuth) await (await import('./authAndPreview.mjs')).checkAuthAndPreview({origin,session})
   else if (polish) await (await import('./dashboardPolish.mjs')).checkDashboardPolish({origin,session,secondSession,client})

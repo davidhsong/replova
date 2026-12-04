@@ -22,7 +22,9 @@ export const processingLabels = {
 }
 export function deviceLabel(row: FeedbackRow) {
   return row.source === 'yelp'
-    ? row.demo_device_name || 'Historical import'
+    ? row.demo_device_name
+      ? 'Demo placement · ' + row.demo_device_name
+      : 'Historical demo feedback'
     : row.device_name || row.placement || 'Device unavailable'
 }
 
@@ -114,7 +116,9 @@ export async function FeedbackDetail({
         <div className={css.actions}>
           <form action={markFeedbackReviewed.bind(null, row.id, period)}>
             <input type="hidden" name="reviewed" value={row.reviewed_at ? '' : '1'} />
-            <FormButton requireHydration primary>{row.reviewed_at ? 'Mark to review' : 'Mark reviewed'}</FormButton>
+            <FormButton requireHydration primary>
+              {row.reviewed_at ? 'Mark to review' : 'Mark reviewed'}
+            </FormButton>
           </form>
           {cap && (
             <Link

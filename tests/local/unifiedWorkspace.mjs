@@ -11,7 +11,7 @@ const sections = [
   ['team','/dashboard/team'], ['billing','/dashboard/billing'], ['review-center','/dashboard/reviews'],
 ]
 
-export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, client, secondSession }) {
+export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, client, secondSession, cron }) {
   const origin = fixtureOrigin.replace('127.0.0.1', 'localhost')
   const output = process.env.REPLOVA_SCREENSHOTS || 'tmp/unified-workspace/rendered'
   await mkdir(output,{ recursive:true })
@@ -49,12 +49,16 @@ export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, cl
   const browser = await chromium.launch()
   try {
     const guest = await browser.newPage()
-    await guest.goto(origin+'/dashboard/assistant')
+    await guest.goto(origin+'/dashboard/assistant',{timeout:120000})
     assert.match(new URL(guest.url()).pathname,/^\/signin/)
     await guest.close()
     const context = await browser.newContext({ reducedMotion:'reduce' })
     await context.addCookies([{name:'sb-127-auth-token',value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url'),url:origin}])
     const page = await context.newPage()
+    if(process.argv.includes('--feedback-inbox')){
+      const {checkFeedbackInbox}=await import('./feedbackInbox.mjs')
+      return await checkFeedbackInbox({page,browser,origin,client,secondSession,location,device,output,cron})
+    }
     if(process.argv.includes('--business-knowledge')){
       const {checkKnowledge}=await import('./businessKnowledge.mjs')
       await checkKnowledge({page,browser,origin,client,session,secondSession,workspace,location,output})
