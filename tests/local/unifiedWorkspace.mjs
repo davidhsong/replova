@@ -55,6 +55,10 @@ export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, cl
     const context = await browser.newContext({ reducedMotion:'reduce' })
     await context.addCookies([{name:'sb-127-auth-token',value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url'),url:origin}])
     const page = await context.newPage()
+    if(process.argv.includes('--release-audit')) {
+      const {checkRelease}=await import('./releaseAudit.mjs')
+      return await checkRelease({page,client,origin,location,device,workspace,session,secondSession,output,workflow,browser,cron,procedure,newClient})
+    }
     if(process.argv.includes('--authorized-workflows')) {
       const {checkWorkflows}=await import('./authorizedWorkflows.mjs')
       return await checkWorkflows({page,client,origin,location,workspace,session,output,cron,newClient,procedure})

@@ -34,11 +34,16 @@ const root = process.cwd(),
 const { default: Embedded } = await import(
   pathToFileURL(path.join(tools, 'node_modules/embedded-postgres/dist/index.js'))
 )
+const appPort = Number(process.env.PILOT_LOCAL_PORT || 3673)
+if (!Number.isInteger(appPort) || appPort < 1024 || appPort > 65533) throw Error('Invalid fixture port.')
+const apiPort = appPort + 1
+const restPort = appPort + 2
+const apiOrigin = 'http://127.0.0.1:' + apiPort
 const userId = randomUUID(),
   password = randomBytes(20).toString('hex'),
   secret = randomBytes(40).toString('hex'),
   cron = randomUUID(),
-  origin = 'http://127.0.0.1:3673'
+  origin = 'http://127.0.0.1:' + appPort
 const portProbe = createSocketServer()
 await new Promise((ok) => portProbe.listen(0, '127.0.0.1', ok))
 const databasePort = portProbe.address().port
@@ -145,7 +150,7 @@ async function run() {
     spawn(
       restImage ? 'docker' : process.env.POSTGREST_BIN ||
         path.join(tools, 'bin', process.platform === 'win32' ? 'postgrest.exe' : 'postgrest'),
-      restImage ? ['run', '--rm', '--name', restContainer, '-p', '127.0.0.1:3675:3675',
+      restImage ? ['run', '--rm', '--name', restContainer, '-p', '127.0.0.1:' + restPort + ':' + restPort,
         ...['PGRST_DB_URI','PGRST_DB_SCHEMAS','PGRST_DB_ANON_ROLE','PGRST_JWT_SECRET','PGRST_SERVER_PORT','PGRST_SERVER_HOST'].flatMap(name => ['-e',name]),restImage] : [],
       {
         windowsHide: true,
@@ -162,7 +167,7 @@ async function run() {
           PGRST_DB_SCHEMAS: 'public',
           PGRST_DB_ANON_ROLE: 'anon',
           PGRST_JWT_SECRET: secret,
-          PGRST_SERVER_PORT: '3675',
+          PGRST_SERVER_PORT: String(restPort),
           PGRST_SERVER_HOST: restImage ? '0.0.0.0' : '127.0.0.1',
         },
       },
@@ -273,7 +278,9 @@ async function run() {
               {name:'Wait times',polarity:'concern',category:'wait-times',excerpt:'The wait at reception was long.',incidentTime:null,incidentPlace:null},
               {name:'Communication',polarity:'praise',category:'communication',excerpt:'The instructions were very clear.',incidentTime:null,incidentPlace:null},
             ]} : null
-        const output = inboxFixture ?? sentiment?.response(request) ?? replay?.response(input) ?? {
+        const pickupFixture = process.argv.includes('--release-audit') && input.comment === 'Pickup was delayed.'
+          ? {summary:'The customer reported a pickup delay.',sentiment:'negative',urgent:false,themes:[{name:'Wait times',polarity:'concern',category:'wait-times',excerpt:input.comment,incidentTime:null,incidentPlace:null}]} : null
+        const output = pickupFixture ?? inboxFixture ?? sentiment?.response(request) ?? replay?.response(input) ?? {
           sentiment: 'negative',
           urgent: true,
           themes: [{ name: 'Pests and hygiene', excerpt: input.comment }],
@@ -301,7 +308,7 @@ async function run() {
       delete h.host
       delete h['content-length']
       delete h.connection
-      const r = await fetch('http://127.0.0.1:3675' + req.url.slice(8), {
+      const r = await fetch('http://127.0.0.1:' + restPort + req.url.slice(8), {
         method: req.method,
         headers: h,
         body: body || undefined,
@@ -323,7 +330,7 @@ async function run() {
       res.end(String(e))
     }
   })
-  await new Promise((ok) => proxy.listen(3674, '127.0.0.1', ok))
+  await new Promise((ok) => proxy.listen(apiPort, '127.0.0.1', ok))
   const site = path.join(lab, 'site')
   for (const f of [
     'app',
@@ -343,14 +350,14 @@ async function run() {
   else symlinkSync(path.join(root, 'node_modules'), path.join(site, 'node_modules'), 'junction')
   const env = {
     ...process.env,
-    NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:3674',
+    NEXT_PUBLIC_SUPABASE_URL: apiOrigin,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: anon,
     SUPABASE_SERVICE_ROLE_KEY: service,
     NEXT_PUBLIC_BASE_URL: origin,
     ...(unified ? {NEXT_PUBLIC_APP_URL:origin.replace('127.0.0.1','localhost')} : {}),
     CRON_SECRET: cron,
     OPENAI_API_KEY: 'fixture-only',
-    OPENAI_BASE_URL: 'http://127.0.0.1:3674/v1',
+    OPENAI_BASE_URL: apiOrigin + '/v1',
     NEXT_TELEMETRY_DISABLED: '1',
   }
   for (const key of [
@@ -420,7 +427,7 @@ net.Socket.prototype.connect=function(...args){
         '--hostname',
         '127.0.0.1',
         '--port',
-        '3673',
+        String(appPort),
       ],
       { cwd: site, env, windowsHide: true, stdio: ['ignore', fd, fd] },
     ),
@@ -441,7 +448,10 @@ net.Socket.prototype.connect=function(...args){
   }
   if (unified) await (await import('./unifiedWorkspace.mjs')).checkUnifiedWorkspace({origin,session,client,secondSession,cron,newClient:()=>pg.getPgClient()})
   else if (phoneAndAi) await (await import('./phoneAndAI.mjs')).checkPhoneAndAI({origin,session,secondSession,client})
-  else if (publicAuth) await (await import('./authAndPreview.mjs')).checkAuthAndPreview({origin,session})
+  else if (publicAuth) {
+    await (await import('./authAndPreview.mjs')).checkAuthAndPreview({origin,session})
+    if (deviceRun) await (await import('./addDevice.mjs')).checkAddDevice({origin,session,secondSession,client})
+  }
   else if (polish) await (await import('./dashboardPolish.mjs')).checkDashboardPolish({origin,session,secondSession,client})
   else if (deviceRun) await (await import('./addDevice.mjs')).checkAddDevice({origin,session,secondSession,client})
   else if (profile) {
