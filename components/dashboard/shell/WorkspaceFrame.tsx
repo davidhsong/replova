@@ -68,6 +68,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   const scroller = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     if (!pathname) return
+    if (window.location.hash) return
     scroller.current?.scrollTo({ top:0, behavior:'instant' })
     if (narrowViewport && liveWorkspace) window.scrollTo({ top:0, behavior:'instant' })
   }, [activePath, pathname, narrowViewport, liveWorkspace])

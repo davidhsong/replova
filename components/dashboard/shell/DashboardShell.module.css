@@ -105,6 +105,7 @@
 .shell .contentFrame.contentFrame { background: transparent; }
 .shell .navigationSlot { position: relative; background: var(--rail-background); }
 .shell .assistantSlot { margin: 0; border-radius: 0; border-left: 1px solid var(--workspace-rule); box-shadow: none; }
+.shell .assistantSlot:not([data-open=true]) { border-left-width: 0; }
 .shell .assistantSlot > aside { width: 100%; }
 .shell .header { min-height: 56px; height: 56px; padding: 0 clamp(16px,2.5vw,40px); border-bottom: 1px solid var(--workspace-rule); background: var(--workspace-canvas); }
 .shell .breadcrumbs { font: 450 13px var(--interface-face); color: var(--workspace-muted); }
