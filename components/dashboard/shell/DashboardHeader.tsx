@@ -1,5 +1,6 @@
 import { primaryPages, WorkspaceNavigation } from './DashboardNavigation'
 import { useContext, type RefObject } from 'react'
+import { useHydrated } from '../useHydrated'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import type { Plan } from '@/lib/planLimits'
 import styles from './DashboardShell.module.css'
@@ -80,6 +81,7 @@ export default function DashboardHeader({
   onNavigationCollapseToggle,
   onAssistantToggle,
 }: Props) {
+  const hydrated = useHydrated()
   const trail = pathname ? pageTrail(pathname) : ['Replova ' + product]
   const { workflowHistory } = useContext(WorkspaceNavigation)
   const currentPage = workflowHistory ? 'Workflow history' : primaryPages.find(([path]) => path === pathname)?.[1] ?? trail[0]
@@ -89,7 +91,7 @@ export default function DashboardHeader({
       <div className={styles.headerContext}>
         <button
           type="button"
-          ref={navTrigger} className={styles.menuButton}
+          ref={navTrigger} className={styles.menuButton} disabled={!hydrated}
           aria-label={navigationOpen ? 'Close navigation' : 'Open navigation'}
           aria-controls="dashboard-navigation"
           aria-expanded={navigationOpen}
@@ -99,7 +101,7 @@ export default function DashboardHeader({
         </button>
         {!primary && <button
           type="button"
-          className={styles.collapseButton}
+          className={styles.collapseButton} disabled={!hydrated}
           aria-label={navigationCollapsed ? 'Expand navigation' : 'Collapse navigation'}
           aria-controls="dashboard-navigation"
           aria-pressed={navigationCollapsed}
@@ -107,7 +109,7 @@ export default function DashboardHeader({
         >
           <NavigationRailIcon collapsed={navigationCollapsed} />
         </button>}
-        {primary && <button type="button" className={styles.crumbToggle}
+        {primary && <button type="button" className={styles.crumbToggle} disabled={!hydrated}
           aria-label={navigationCollapsed ? 'Expand navigation' : 'Collapse navigation'}
           aria-controls="dashboard-navigation" aria-expanded={!navigationCollapsed}
           onClick={onNavigationCollapseToggle}>
@@ -128,7 +130,7 @@ export default function DashboardHeader({
         {plan && !primary && <span className={styles.planLabel}>{PLAN_LABELS[plan]}</span>}
         <button
           type="button"
-          hidden={pathname === '/dashboard/assistant'} ref={trigger} className={styles.assistantToggle}
+          hidden={pathname === '/dashboard/assistant'} ref={trigger} className={styles.assistantToggle} disabled={!hydrated}
           aria-label={assistantOpen ? 'Close ask Replova AI' : 'Open ask Replova AI'}
           aria-controls="ask-replova-panel"
           aria-expanded={assistantOpen}

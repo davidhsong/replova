@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useHydrated } from '../useHydrated'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { createFirstDeviceLocation } from '@/app/dashboard/pilot-actions'
@@ -22,15 +23,12 @@ const titles: Record<Step, string> = {
   entry: 'Add a device', placement: 'Where will it go?', handoff: 'Continue on your phone',
   write: 'Write the feedback link', test: 'Test your device', waiting: 'Tap the physical device now', ready: 'Device added',
 }
-const subscribeToHydration = () => () => {}
-const clientReady = () => true
-const serverReady = () => false
 const onPhone = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
   || navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform)
 
 export function DeviceSetup({ launch }: { launch?: string }) {
   const router = useRouter()
-  const hydrated = useSyncExternalStore(subscribeToHydration, clientReady, serverReady)
+  const hydrated = useHydrated()
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
