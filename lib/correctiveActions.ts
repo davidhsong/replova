@@ -43,6 +43,8 @@ export type Proposal = {
 export type Origin = {
   kind: string
   label: string
+  workflow?: string
+  workflowVersion?: number
   href?: string
   pattern?: string
   plan?: string

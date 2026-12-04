@@ -10,6 +10,7 @@ import { dashboardUrl, shiftDay, type WorkspaceScope } from '@/lib/workspaceFeed
 import { teamDirectory } from '@/lib/workspaceTeam'
 import { localDay } from '@/lib/pilot/workflow'
 import { checked } from '@/lib/pilot/access'
+import { isUuid } from '@/lib/playbook'
 import { changeAction } from './actions'
 import { ProposalForm } from './ProposalForm'
 import css from './Actions.module.css'
@@ -38,6 +39,9 @@ function measure(s: Sample) {
 export async function ActionDetail({ a, scope }: { a: CorrectiveAction; scope: WorkspaceScope }) {
   const site = scope.locations.find((l) => l.id === a.location_id)!
   const p = a.proposal
+  const grant = isUuid(a.origin.workflow) ? dashboardUrl('/dashboard/workflows', {
+    location: a.location_id, rule: a.origin.workflow,
+  }) : undefined
   const mutate = (op: string) => changeAction.bind(null, a.location_id, a.id, a.revision, op)
   const editable =
     !a.started_at &&
@@ -53,7 +57,7 @@ export async function ActionDetail({ a, scope }: { a: CorrectiveAction; scope: W
       .order('revision', { ascending: false })
       .limit(100)
       .then(checked),
-    editable ? teamDirectory(scope) : [],
+    editable && !grant ? teamDirectory(scope) : [],
     a.task_id
       ? scope.admin
           .from('playbook_tasks')
@@ -131,7 +135,7 @@ export async function ActionDetail({ a, scope }: { a: CorrectiveAction; scope: W
                 {p.assignee} · {p.method}
                 {p.due && ' · Due ' + p.due}
               </p>
-              {editable && (
+              {editable && !grant && (
                 <details>
                   <summary>Edit proposal</summary>
                   <p>Saving changes returns this proposal to draft for fresh approval.</p>
@@ -145,6 +149,10 @@ export async function ActionDetail({ a, scope }: { a: CorrectiveAction; scope: W
               <p>
                 Owner approval · {approval(a.stage)} · Revision {a.revision}
               </p>
+              {grant && <div>
+                <Link href={grant}>Inspect workflow grant v{a.origin.workflowVersion}</Link>
+                {!a.started_at && <p>The scheduler can create the assigned task after approval. To change its instructions, review the playbook and authorize a new grant.</p>}
+              </div>}
               {['Draft', 'Changes requested'].includes(a.stage) && control('submit', 'Submit for approval')}
               {a.stage === 'Awaiting approval' && (
                 <>

@@ -65,6 +65,7 @@ export default async function Playbooks({
           </button>
         </form>
       </details>
+      <Link href="/dashboard/workflows">Manage feedback workflows</Link>
       <Link href="/dashboard/playbook">Procedure library and team tasks</Link>
     </div>
   )

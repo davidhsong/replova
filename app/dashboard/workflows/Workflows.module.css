@@ -1,0 +1,34 @@
+.timeline {
+  list-style: none;
+  margin: 0;
+  gap: 0;
+}
+.timeline li {
+  position: relative;
+  padding: 0 0 18px 20px;
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--workspace-muted);
+  border-radius: 50%;
+  background: var(--workspace-surface);
+}
+.timeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 13px;
+  bottom: -4px;
+  border-left: 1px solid var(--workspace-rule);
+}
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+.timeline li:last-child::before {
+  background: var(--workspace-ink);
+}

@@ -84,6 +84,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ### Tap, Feedback and Playbooks
 
+- `/dashboard/workflows` manages versioned, location-scoped grants for recurring feedback. Each grant pins an approved playbook and permits one exact internal task. Preserve per-run approval, evidence links, duplicate protection, pause, execution history and human outcome review.
+
 - `/dashboard/tap` manages revocable placards, local time zones, QR downloads and test links.
 - `/t/[placard]` serves a script-free customer form. A separate ten-minute encounter is consumed atomically. Revoking a placard also closes its open forms.
 - `/dashboard/feedback` filters location-scoped submissions, shows analysis status and lets owners correct themes. Automatic analysis starts enabled for active workspace locations. Owners can pause or resume it in Settings > Feedback without resetting a location's allowance. Each submission counts once per theme. Keep test visits out of customer metrics.

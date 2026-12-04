@@ -29,6 +29,7 @@ const PLAN_LABELS: Record<Plan, string> = {
 }
 
 function pageTrail(pathname: string) {
+  if (pathname === '/dashboard/workflows') return ['Workflows']
   if (pathname === '/dashboard/corrective-actions') return ['Corrective actions']
   if (pathname.startsWith('/dashboard/knowledge')) return ['Business knowledge']
   if (pathname.startsWith('/dashboard/agents')) return ['Operational agents']

@@ -109,6 +109,7 @@ export function citationFromHref(href: string, version?: number): Citation | und
   if (p.startsWith('/dashboard/playbooks/')) return ref('workflow', p.split('/')[3], { version })
   if (p === '/dashboard/playbooks') return ref('workflow', q.get('plan'))
   if (p === '/dashboard/corrective-actions') return ref('action', q.get('id'), { version })
+  if (p === '/dashboard/workflows' && q.has('run')) return ref('action', q.get('run'), { version })
   if (p === '/dashboard/assistant') return ref('investigation', q.get('turn') || q.get('conversation'))
   if (p === '/dashboard/team') return ref('person', q.get('member'))
   if (p === '/dashboard/themes' && q.has('snapshot')) return ref('issue-event', q.get('snapshot'))

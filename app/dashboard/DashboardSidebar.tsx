@@ -175,7 +175,7 @@ export function DashboardSidebarContent({
         <Link href="/dashboard/knowledge" aria-label="Business knowledge" title="Business knowledge" aria-current={pathname.startsWith('/dashboard/knowledge') ? 'page' : undefined}><NavItemIcon name="document" /><span>Source directory</span></Link>
         <Link href="/dashboard/agents" aria-label="Operational agents" title="Operational agents" aria-current={pathname.startsWith('/dashboard/agents') ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Operational agents</span></Link>
         <Link href="/dashboard/playbook" aria-label="Procedure library" title="Procedure library" aria-current={pathname === '/dashboard/playbook' ? 'page' : undefined}><NavItemIcon name="document" /><span>Procedure library</span></Link>
-        <Link href="/dashboard/playbooks?legacy=1" aria-label="Workflow history" title="Workflow history" aria-current={workflowHistory ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Workflow history</span></Link>
+        <Link href="/dashboard/workflows" aria-label="Workflows" title="Workflows" aria-current={workflowHistory || pathname === '/dashboard/workflows' ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Workflows</span></Link>
       </nav>}
       {!overviewOnly && <details className={styles.tools}><summary>Business tools</summary>
         <Link href="/dashboard/reviews">Review center</Link>

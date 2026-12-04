@@ -42,6 +42,18 @@ export const catalog = {
     manage: '/dashboard/playbooks?legacy=1',
     action: 'Open workflow history',
   },
+  workflows: {
+    name: 'Feedback workflows',
+    kind: 'Rule-based automation',
+    purpose: 'Turn repeated customer concerns into a traceable internal task.',
+    trigger: 'A scheduled or manual check finds enough distinct submissions for an authorized rule.',
+    tools: 'Prepare a corrective proposal and create the exact approved internal task.',
+    sources: 'Original location feedback, the pinned Business Playbook and current operating policies.',
+    approval: 'Per-run approval or a versioned owner grant',
+    boundary: 'Only the configured location, procedure and task assignee are authorized.',
+    manage: '/dashboard/workflows',
+    action: 'Manage workflows',
+  },
 } as const
 export type AgentId = keyof typeof catalog
 export type Run = {
@@ -65,7 +77,7 @@ export async function operationalAgents() {
   const names = sites.map((l) => l.name)
   const admin = owner.admin
   const paid = getPlanLimits(owner.account.plan).sentiment && Boolean(owner.account.auth_user_id)
-  const [settings, feedback, events, turns] = await Promise.all([
+  const [settings, feedback, events, turns, executions] = await Promise.all([
     ids.length
       ? admin
           .from('tap_analysis_locations')
@@ -114,16 +126,57 @@ export async function operationalAgents() {
           .limit(25)
           .then(checked)
       : [],
+    ids.length
+      ? admin
+          .from('workflow_runs')
+          .select('id,version,at,corrective_actions!inner(location_id,stage,proposal,revision,updated_at)')
+          .in('corrective_actions.location_id', ids)
+          .order('at', { ascending: false })
+          .limit(25)
+          .returns<
+            {
+              id: string
+              version: number
+              at: string
+              corrective_actions: {
+                location_id: string
+                stage: string
+                proposal: { title: string }
+                revision: number
+                updated_at: string
+              }
+            }[]
+          >()
+          .then(checked)
+      : [],
   ])
-  const safeTurns=await authorizeTurns(owner,(turns || []) as AssistantTurn[])
+  const safeTurns = await authorizeTurns(owner, (turns || []) as AssistantTurn[])
   const enabled = (settings ?? []).filter((s) => s.enabled && s.remaining_claims !== 0)
   const target = sites.find((l) => l.id === process.env.PILOT_PROVIDER_LOCATION_ID)
   const agents: AgentState[] = [
     {
+      id: 'workflows',
+      status: 'Owner-configured',
+      locations: names,
+      runs: (executions ?? []).map((run) => {
+        const action = run.corrective_actions
+        return {
+          id: run.id,
+          input: action.proposal.title,
+          start: run.at,
+          revision: action.revision,
+          end: ['Completed', 'Rejected', 'Canceled'].includes(action.stage) ? action.updated_at : null,
+          status: action.stage,
+          result: 'Workflow grant v' + run.version,
+          href: '/dashboard/workflows?location=' + action.location_id + '&run=' + run.id,
+        }
+      }),
+    },
+    {
       id: 'investigation',
       status: paid ? 'On demand' : 'Growth or Agency required',
       locations: names,
-      runs: (turns ?? []).map((t,i) => ({
+      runs: (turns ?? []).map((t, i) => ({
         id: t.id,
         input: t.question,
         start: t.created_at,
@@ -134,7 +187,7 @@ export async function operationalAgents() {
           : safeTurns[i].evidence.proposal
             ? 'Proposed · ' + safeTurns[i].evidence.proposal?.theme
             : undefined,
-        result: t.message || safeTurns[i].answer.slice(0,320),
+        result: t.message || safeTurns[i].answer.slice(0, 320),
         href: '/dashboard/assistant?conversation=' + t.conversation_id,
       })),
     },
@@ -168,7 +221,7 @@ export async function operationalAgents() {
         const book = Array.isArray(e.issue_playbooks) ? e.issue_playbooks[0] : e.issue_playbooks
         return {
           id: String(e.id),
-          revision:e.revision,
+          revision: e.revision,
           input: book.theme,
           status: 'Recorded step',
           event: e.created_at,

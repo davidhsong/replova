@@ -4,6 +4,7 @@ alter table public.corrective_action_events add column executor text not null de
  check(executor in ('owner','workflow'));
 alter table public.corrective_action_events alter column executor set default
  case when current_setting('replova.workflow_execution',true)='on' then 'workflow' else 'owner' end;
+alter table public.corrective_action_events alter column at set default clock_timestamp();
 
 -- Scheduling state is mutable. Grants, trigger receipts and decisions are append-only.
 create table public.workflow_rules (
@@ -61,23 +62,28 @@ begin
 end $$;
 
 -- Lock the same records edited by the playbook and team editors before deriving a tool input.
-create function replova_private.workflow_template(w uuid,site uuid,book uuid,ver int)
+create function replova_private.workflow_template(w uuid,site uuid,book uuid,ver int,pattern text)
 returns jsonb language plpgsql set search_path='' as $$
 declare p public.playbook_library; assignee uuid; instructions text;
 begin
  perform 1 from public.playbook_procedures where workspace_id=w and id=book for share;
  select * into p from public.playbook_library where workspace_id=w and id=book and current_version=ver and status='active'
  and approved_by is not null and (playbook_library.site is null or playbook_library.site=$2)
- and operating->>'method'='Create internal task' and nullif(trim(operating->>'conflict'),'') is null;
+ and (basis is null or (basis->>'pattern'=$5 and basis->>'site'=$2::text))
+ and operating->>'method'='Create internal task' and nullif(trim(operating->>'conflict'),'') is null
+ and operating - array['site','trigger','requirements','method','restrictions','conflict'] = '{}'::jsonb
+ and not exists(select from jsonb_each(operating) field where jsonb_typeof(field.value) not in ('string','null'));
  if not found then raise exception 'Approved playbook requires review'; end if;
  select id into assignee from public.playbook_people where workspace_id=w and active and
  (id=p.assigned_person_id or (p.assigned_person_id is null and is_workspace_owner)) for share;
  if not found then raise exception 'Task assignee unavailable'; end if;
  select string_agg(value,E'\n' order by n) into instructions from jsonb_array_elements_text(p.steps) with ordinality s(value,n);
- if length(instructions) not between 5 and 2000 then raise exception 'Task instructions exceed supported limits'; end if;
+ if coalesce(length(trim(instructions)),0) not between 5 and 2000 or length(trim(p.title)) not between 3 and 180
+    or (nullif(trim(p.objective),'') is not null and length(trim(p.objective)) not between 3 and 800)
+ then raise exception 'Task instructions exceed supported limits'; end if;
  return jsonb_build_object('title',p.title,'steps',instructions,'method','Create internal task','person',assignee,
  'priority','Normal','due','','days',14,'success','Compare the share of submissions reporting this issue in the monitoring window.',
- 'impact',coalesce(nullif(left(p.objective,800),''),'Carry out the approved procedure and monitor repeat reports.'));
+ 'impact',coalesce(nullif(trim(p.objective),''),'Carry out the approved procedure and monitor repeat reports.'));
 end $$;
 
 -- Policy text is untrusted. Any current policy or free-text condition requires individual review.
@@ -119,7 +125,7 @@ begin
  if p_operation is distinct from 'activate' or p_minimum is null or p_minimum not between 2 and 20 or
     p_approval is null or p_approval not in ('Each run','Standing grant') or
     p_pattern is null or p_pattern !~ '^[0-9a-f]{32}$' or (r.id is not null and r.pattern<>p_pattern) then raise exception 'Invalid workflow definition'; end if;
- proposal:=replova_private.workflow_template(w,p_site,p_book,p_book_version);
+ proposal:=replova_private.workflow_template(w,p_site,p_book,p_book_version,p_pattern);
  if p_approval='Standing grant' and (replova_private.workflow_policies(w,p_site,today)<>'[]'::jsonb or exists(
     select from playbook_library where id=p_book and concat_ws('',operating->>'trigger',operating->>'restrictions',operating->>'requirements')<>'')) then
     raise exception 'Individual approval required by operating context'; end if;
@@ -148,8 +154,9 @@ begin
  select * into strict v from workflow_versions where rule_id=r.id and version=run.version;
  if not r.enabled or r.version<>run.version or new.location_id<>r.location_id then raise exception 'Workflow grant changed'; end if;
  w:=replova_private.workflow_owner(r.location_id,v.actor);
- template:=replova_private.workflow_template(w,r.location_id,v.procedure_id,v.procedure_version);
- if template<>v.proposal or not new.proposal @> template then raise exception 'Workflow task differs from grant'; end if;
+ template:=replova_private.workflow_template(w,r.location_id,v.procedure_id,v.procedure_version,r.pattern);
+ if template<>v.proposal or not new.proposal @> (template||jsonb_build_object('problem',r.issue_title))
+ then raise exception 'Workflow task differs from grant'; end if;
  lock table operating_knowledge_versions in share mode;
  select (now() at time zone pilot_timezone)::date into day from restaurants where id=r.location_id;
  policies:=replova_private.workflow_policies(w,r.location_id,day);
@@ -168,6 +175,7 @@ create function public.advance_workflow(p_rule uuid default null,p_actor uuid de
 returns text language plpgsql security definer set search_path=public,pg_temp as $$
 declare r workflow_rules; v workflow_versions; a corrective_actions; w uuid; day date; inputs uuid[];
  run uuid; template jsonb; sources jsonb; policies jsonb; msg text; outcome text; transient boolean:=false;
+ matched_at timestamptz; context_at timestamptz;
 begin
  if p_rule is null and p_actor is null and p_expected is null then
    select * into r from workflow_rules where enabled and due_at<=now() order by due_at,id limit 1 for update skip locked;
@@ -184,7 +192,7 @@ begin
  begin
    perform set_config('replova.workflow_execution','on',true);
    w:=replova_private.workflow_owner(r.location_id,v.actor);
-   template:=replova_private.workflow_template(w,r.location_id,v.procedure_id,v.procedure_version);
+   template:=replova_private.workflow_template(w,r.location_id,v.procedure_id,v.procedure_version,r.pattern);
    if template<>v.proposal then raise exception 'Workflow task differs from grant'; end if;
    select (now() at time zone pilot_timezone)::date into day from restaurants where id=r.location_id;
    select ca.* into a from workflow_runs b join corrective_actions ca on ca.id=b.id where b.rule_id=r.id
@@ -200,6 +208,7 @@ begin
        order by o.at,o.id limit v.minimum) t;
      if coalesce(cardinality(inputs),0)<v.minimum then outcome:='Waiting for matching feedback';
      else
+       matched_at:=clock_timestamp();
        policies:=replova_private.workflow_policies(w,r.location_id,day);
        if exists(select from jsonb_array_elements(policies) s where (s->>'conflict')::boolean) or
          (v.approval='Standing grant' and policies<>'[]'::jsonb) then raise exception 'Workflow policy review required'; end if;
@@ -207,6 +216,7 @@ begin
          'href','/dashboard/feedback?location='||r.location_id||'&entry='||f)) into sources from unnest(inputs) f;
        sources:=sources||policies||jsonb_build_array(jsonb_build_object('kind','Procedure','sourceId',v.procedure_id,'version',v.procedure_version,
           'label',template->>'title','detail','','href','/dashboard/knowledge/procedure?procedure='||v.procedure_id||'&version='||v.procedure_version));
+       context_at:=clock_timestamp();
        run:=gen_random_uuid();
        perform corrective_change(run,r.location_id,v.actor,0,'create',template||jsonb_build_object('problem',r.issue_title),
          jsonb_build_object('kind','Recurring issue','workflow',r.id,'workflowVersion',v.version,'label',r.issue_title,'pattern',r.pattern,
@@ -214,9 +224,9 @@ begin
            'Workflow prepared a proposal from verified observations and an approved playbook.');
        insert into workflow_runs(id,rule_id,version,start_day,end_day,policies) values(run,r.id,r.version,day-13,day,policies);
        insert into workflow_inputs select r.id,f,run from unnest(inputs) f;
-       insert into workflow_events(rule_id,version,run_id,step,detail) values(r.id,r.version,run,'Threshold verified',
+       insert into workflow_events(rule_id,version,run_id,at,step,detail) values(r.id,r.version,run,matched_at,'Threshold verified',
           cardinality(inputs)||' distinct first-party submissions matched the configured experience.'),
-         (r.id,r.version,run,'Context retrieved','Checked current procedure, applicable policies, location and responsible person.');
+         (r.id,r.version,run,context_at,'Context retrieved','Checked current procedure, applicable policies, location and responsible person.');
        perform corrective_change(run,r.location_id,v.actor,1,'submit','{}','{}','[]','Submitted by workflow.');
        outcome:='Awaiting approval';
        if v.approval='Standing grant' then
@@ -251,7 +261,7 @@ create view public.workflow_directory with(security_invoker=true) as
    where b.rule_id=r.id order by b.at desc limit 1) h on true;
 revoke all on public.workflow_directory from public,anon,authenticated;
 grant select on public.workflow_directory to service_role;
-revoke all on function replova_private.workflow_owner(uuid,uuid),replova_private.workflow_template(uuid,uuid,uuid,int),
+revoke all on function replova_private.workflow_owner(uuid,uuid),replova_private.workflow_template(uuid,uuid,uuid,int,text),
  replova_private.workflow_policies(uuid,uuid,date),replova_private.validate_workflow_action() from public,anon,authenticated;
 revoke all on function public.configure_workflow(uuid,uuid,uuid,int,text,text,uuid,int,int,text),public.advance_workflow(uuid,uuid,int) from public,anon,authenticated;
 grant execute on function public.configure_workflow(uuid,uuid,uuid,int,text,text,uuid,int,int,text),public.advance_workflow(uuid,uuid,int) to service_role;

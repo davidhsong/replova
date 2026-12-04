@@ -46,9 +46,7 @@ export async function GET(req: NextRequest) {
   async function drain() {
     let claimed = 0
     while (claimed < 24 && Date.now() < deadline) {
-      const wave = await Promise.all(
-        Array.from({ length: Math.min(4, 24 - claimed) }, () => analyzeNext()),
-      )
+      const wave = await Promise.all(Array.from({ length: Math.min(4, 24 - claimed) }, () => analyzeNext()))
       const count = wave.filter(Boolean).length
       if (!count) break
       claimed += count
@@ -65,11 +63,15 @@ export async function GET(req: NextRequest) {
         .order('simulation_due')
         .limit(6),
     ) ?? []
-  const [, claimed,, workflows] = await Promise.all([
+  const [, claimed, , workflows] = await Promise.all([
     Promise.all(due.map(advance)),
     drain(),
     Promise.all(simulations.map((row) => advanceSimulation(row.id, row.location_id))),
-    Promise.all(Array.from({length:4},()=>admin.rpc('advance_workflow').then(checked))),
+    Promise.all(Array.from({ length: 4 }, () => admin.rpc('advance_workflow').then(checked))),
   ])
-  return Response.json({ due: due.length, claimed, workflowsChecked: workflows.filter(result=>result!=='Idle').length })
+  return Response.json({
+    due: due.length,
+    claimed,
+    workflowsChecked: workflows.filter((result) => result !== 'Idle').length,
+  })
 }
