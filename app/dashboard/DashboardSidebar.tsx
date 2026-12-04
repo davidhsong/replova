@@ -70,7 +70,7 @@ export function DashboardSidebarContent({
   product,
 }: Props & { pathname:string; product:DashboardProduct }) {
   const router = useRouter()
-  const { navigate } = useContext(WorkspaceNavigation)
+  const { navigate, workflowHistory } = useContext(WorkspaceNavigation)
   const isWorkspace = overviewOnly || usesWorkspaceShell(pathname)
   const shared = (path: string) => product === 'Dot' ? path : path + '?product=' + product
   const [pendingReviewCount, setPendingReviewCount] = useState(0)
@@ -173,7 +173,7 @@ export function DashboardSidebarContent({
       {!overviewOnly && <nav className={styles.knowledgeNav} aria-label="Business knowledge">
         <span className={styles.groupTitle}>Business knowledge</span>
         <Link href="/dashboard/playbook" aria-label="Procedure library" title="Procedure library" aria-current={pathname === '/dashboard/playbook' ? 'page' : undefined}><NavItemIcon name="document" /><span>Procedure library</span></Link>
-        <Link href="/dashboard/playbooks?legacy=1" aria-label="Workflow history" title="Workflow history"><NavItemIcon name="tasks" /><span>Workflow history</span></Link>
+        <Link href="/dashboard/playbooks?legacy=1" aria-label="Workflow history" title="Workflow history" aria-current={workflowHistory ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Workflow history</span></Link>
       </nav>}
       {!overviewOnly && <details className={styles.tools}><summary>Business tools</summary>
         <Link href="/dashboard/reviews">Review center</Link>

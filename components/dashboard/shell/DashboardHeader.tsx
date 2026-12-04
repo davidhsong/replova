@@ -1,5 +1,5 @@
-import { primaryPages } from './DashboardNavigation'
-import type { RefObject } from 'react'
+import { primaryPages, WorkspaceNavigation } from './DashboardNavigation'
+import { useContext, type RefObject } from 'react'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import type { Plan } from '@/lib/planLimits'
 import styles from './DashboardShell.module.css'
@@ -81,6 +81,8 @@ export default function DashboardHeader({
   onAssistantToggle,
 }: Props) {
   const trail = pathname ? pageTrail(pathname) : ['Replova ' + product]
+  const { workflowHistory } = useContext(WorkspaceNavigation)
+  const currentPage = workflowHistory ? 'Workflow history' : primaryPages.find(([path]) => path === pathname)?.[1] ?? trail[0]
 
   return (
     <header className={styles.header} data-side-only={sideOnly}>
@@ -112,7 +114,7 @@ export default function DashboardHeader({
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d={navigationCollapsed ? 'm6 4 4 4-4 4' : 'm10 4-4 4 4 4'} /></svg>
         </button>}
         <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-          <span className={styles.workspaceName}>{primary ? (primaryPages.find(([path]) => path === pathname)?.[1] ?? trail[0]) : workspaceName}</span>
+          <span className={styles.workspaceName}>{primary ? currentPage : workspaceName}</span>
           {(primary ? [workspaceName] : trail).map(item => (
             <span key={item} className={styles.breadcrumbItem}>
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>

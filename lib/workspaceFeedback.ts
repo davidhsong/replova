@@ -113,4 +113,7 @@ export function dateLabel(value: string, zone = 'UTC') {
 }
 export const share = (n: number, total: number) => total ? n * 100 / total : 0
 export const percent = (n: number) => n.toFixed(1) + '%'
-export const signed = (n: number, digits = 0) => (n > 0 ? '+' : '') + n.toFixed(digits)
+export function signed(value: number, digits = 0) {
+  const rounded = Number(value.toFixed(digits))
+  return (rounded > 0 ? '+' : '') + rounded.toFixed(digits)
+}

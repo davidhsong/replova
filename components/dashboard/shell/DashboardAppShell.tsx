@@ -62,7 +62,8 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, wo
   const employee = pathname === '/dashboard/team' ? search.get('member') : pathname === '/dashboard/feedback' ? search.get('employee') : null
   if (employee && filters) filters.employee=employee
   const workspace = { id: workspaceId, location: locationId, filters: filters && Object.keys(filters).length ? filters : undefined }
-  return <WorkspaceNavigation.Provider value={{ active, scope: scope.size ? '?' + scope : '', navigate, filter, filterPending, loadingCard:filterPending ? card : undefined }}>
+  const workflowHistory = active === '/dashboard/playbooks' && Boolean(search.get('legacy'))
+  return <WorkspaceNavigation.Provider value={{ active, workflowHistory, scope: scope.size ? '?' + scope : '', navigate, filter, filterPending, loadingCard:filterPending ? card : undefined }}>
     <WorkspaceFrame sidebar={sidebar} workspaceName={workspaceName} breadcrumbLocation={breadcrumb} plan={plan} product={product} pathname={pathname}
       activePath={active} primary={primary} filterPending={filterPending && !card} workspace={workspace} identity={JSON.stringify([userId, workspaceId, locationId, workspace.filters])}>
       {children}

@@ -23,6 +23,7 @@ export const WorkspaceNavigation = createContext<{
   active: string
   scope: string
   filterPending: boolean
+  workflowHistory?: boolean
   loadingCard?: string
   preview?: boolean
   overviewOnly?: boolean
@@ -74,8 +75,8 @@ const icons = [
 
 export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
   const router = useRouter()
-  const { active, scope, navigate, preview, overviewOnly } = useContext(WorkspaceNavigation)
-  const index = overviewOnly ? 0 : primaryPages.findIndex(([path]) => path === active || path !== '/dashboard' && active.startsWith(path + '/'))
+  const { active, scope, navigate, preview, overviewOnly, workflowHistory } = useContext(WorkspaceNavigation)
+  const index = overviewOnly ? 0 : workflowHistory ? -1 : primaryPages.findIndex(([path]) => path === active || path !== '/dashboard' && active.startsWith(path + '/'))
   const style = { '--item': Math.max(index, 0) } as React.CSSProperties
   return <nav className={variant === 'side' ? styles.side : styles.top} aria-label={variant === 'side' ? 'Workspace navigation' : 'Dashboard tabs'} style={style}>
     <span aria-hidden="true" className={styles.indicator} data-active={index >= 0} />

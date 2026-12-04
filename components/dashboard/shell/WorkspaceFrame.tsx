@@ -134,7 +134,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
       if (chatOpen && !fullChat) {
         if (compact) setSheet(null)
         else setDesktopChat(false)
-        trigger.current?.focus({ preventScroll: true })
+        requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
       }
     }
     window.addEventListener('keydown', escape)

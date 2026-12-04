@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import styles from './ActivityPanel.module.css'
 
 export function ActivityPanel({ title, children, initiallyOpen = false }: {
@@ -8,12 +8,12 @@ export function ActivityPanel({ title, children, initiallyOpen = false }: {
 }) {
   const panel = useRef<HTMLDialogElement>(null)
   const heading = useId()
+  useEffect(() => {
+    if (initiallyOpen && !panel.current?.open) panel.current?.showModal()
+  }, [initiallyOpen])
   return <div className={styles.root}>
     <button type="button" className={styles.trigger} aria-haspopup="dialog" onClick={() => panel.current?.showModal()}>{title} <span aria-hidden="true">↗</span></button>
-    <dialog ref={element => {
-      panel.current = element
-      if (element && initiallyOpen && !element.open) element.showModal()
-    }} aria-labelledby={heading} className={styles.panel} onClick={e => {
+    <dialog ref={panel} aria-labelledby={heading} className={styles.panel} onClick={e => {
       if (e.target === e.currentTarget) {
         const bounds = e.currentTarget.getBoundingClientRect()
         if (e.clientX < bounds.left || e.clientX > bounds.right) panel.current?.close()
