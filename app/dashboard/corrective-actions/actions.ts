@@ -24,6 +24,11 @@ function fields(form: FormData) {
   }
 }
 const notices: Record<string, string> = {
+  'Workflow grant changed': 'This workflow grant changed. Review its current definition before starting a new run.',
+  'Workflow task differs from grant': 'The proposed task must match the authorized playbook steps and assignment.',
+  'Workflow evidence changed': 'The original reports no longer meet the workflow threshold.',
+  'Workflow policy review required': 'Current policies changed or conflict. Review the guidance and renew the workflow grant.',
+  'Approved playbook requires review': 'Review and authorize the current playbook version in Workflows.',
   'Playbook review required': 'The approved playbook has changed, conflicts with policy, or restricts this execution method. Review the source. If its version changed, create a new proposal using current guidance.',
   'Proposal changed': 'Another change was saved. Review the latest revision.',
   'Task still open': 'Complete the linked task before recording its result.',

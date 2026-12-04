@@ -65,10 +65,11 @@ export async function GET(req: NextRequest) {
         .order('simulation_due')
         .limit(6),
     ) ?? []
-  const [, claimed] = await Promise.all([
+  const [, claimed,, workflows] = await Promise.all([
     Promise.all(due.map(advance)),
     drain(),
     Promise.all(simulations.map((row) => advanceSimulation(row.id, row.location_id))),
+    Promise.all(Array.from({length:4},()=>admin.rpc('advance_workflow').then(checked))),
   ])
-  return Response.json({ due: due.length, claimed })
+  return Response.json({ due: due.length, claimed, workflowsChecked: workflows.filter(result=>result!=='Idle').length })
 }

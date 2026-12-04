@@ -48,7 +48,7 @@ export async function ActionDetail({ a, scope }: { a: CorrectiveAction; scope: W
   const [events, people, task, sample] = await Promise.all([
     scope.admin
       .from('corrective_action_events')
-      .select('revision,stage,operation,note,proposal,at')
+      .select('revision,stage,operation,note,proposal,at,executor')
       .eq('action_id', a.id)
       .order('revision', { ascending: false })
       .limit(100)
@@ -281,7 +281,7 @@ export async function ActionDetail({ a, scope }: { a: CorrectiveAction; scope: W
                     {e.stage} · Revision {e.revision}
                   </summary>
                   <small>
-                    {e.at.slice(0, 10)} · Owner · {e.operation}
+                    {e.at.slice(0, 10)} · {e.executor==='workflow'?'Workflow':'Owner'} · {e.operation}
                   </small>
                   {e.note && <p>{e.note}</p>}
                   <p>
