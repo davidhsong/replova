@@ -439,7 +439,7 @@ net.Socket.prototype.connect=function(...args){
     await checkPublicNavigation(origin)
     if (!phoneAndAi) return
   }
-  if (unified) await (await import('./unifiedWorkspace.mjs')).checkUnifiedWorkspace({origin,session,client,secondSession,cron})
+  if (unified) await (await import('./unifiedWorkspace.mjs')).checkUnifiedWorkspace({origin,session,client,secondSession,cron,newClient:()=>pg.getPgClient()})
   else if (phoneAndAi) await (await import('./phoneAndAI.mjs')).checkPhoneAndAI({origin,session,secondSession,client})
   else if (publicAuth) await (await import('./authAndPreview.mjs')).checkAuthAndPreview({origin,session})
   else if (polish) await (await import('./dashboardPolish.mjs')).checkDashboardPolish({origin,session,secondSession,client})

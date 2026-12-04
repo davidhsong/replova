@@ -11,7 +11,7 @@ const sections = [
   ['team','/dashboard/team'], ['billing','/dashboard/billing'], ['review-center','/dashboard/reviews'],
 ]
 
-export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, client, secondSession, cron }) {
+export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, client, secondSession, cron, newClient }) {
   const origin = fixtureOrigin.replace('127.0.0.1', 'localhost')
   const output = process.env.REPLOVA_SCREENSHOTS || 'tmp/unified-workspace/rendered'
   await mkdir(output,{ recursive:true })
@@ -55,6 +55,10 @@ export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, cl
     const context = await browser.newContext({ reducedMotion:'reduce' })
     await context.addCookies([{name:'sb-127-auth-token',value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url'),url:origin}])
     const page = await context.newPage()
+    if(process.argv.includes('--authorized-workflows')) {
+      const {checkWorkflows}=await import('./authorizedWorkflows.mjs')
+      return await checkWorkflows({page,client,origin,location,workspace,session,output,cron,newClient,procedure})
+    }
     if(process.argv.includes('--command-center')){
       const {checkCommandCenter}=await import('./commandCenter.mjs')
       return await checkCommandCenter({page,client,origin,location,workspace,session,output,workflow})

@@ -226,6 +226,20 @@ test('pause while checking capabilities prevents external dispatch', async () =>
   assert.equal(h.book.state.paused, true)
 })
 
+test('missing provider integration records the blocker once without an external request', async (t) => {
+  const h = harness()
+  h.update({ ...h.book.state, providers: [{ id: 'A', name: 'Synthetic provider', url: 'https://example.invalid',
+    fit: 'Matches scope', area: limits.area, estimate: '' }] })
+  const network = t.mock.method(globalThis, 'fetch', () => { throw Error('Unexpected external call') })
+  await h.tick(liveAdapter)
+  assert.match(h.book.state.issue!, /verified provider channel/)
+  const decisions = h.events.length
+  await h.tick(liveAdapter)
+  assert.equal(h.events.length, decisions)
+  assert.equal(network.mock.callCount(), 0)
+  assert.equal(h.book.state.appointment, undefined)
+})
+
 test('live channel requires a selected pilot and verified capabilities, then reconciles by the original key', async (t) => {
   const book = { ...harness().book, is_test: false }
   const settings = {
