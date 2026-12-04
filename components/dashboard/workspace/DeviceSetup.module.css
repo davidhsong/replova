@@ -1,14 +1,14 @@
 .dialog,.phone,.toolbarButton {
-  font-family:"Canva Sans","Replova Inter",system-ui,sans-serif;
-  --ink:#1a2530;
+  font-family:var(--interface-face);
+  --ink:var(--workspace-ink);
   --soft:#52616e;
-  --line:#dce3e8;
+  --line:var(--workspace-rule);
   --blue:#203c58;
 }
 
 .toolbarButton {
   display:inline-flex; align-items:center; gap:4px; flex:none; order:8;
-  min-height:25px; padding:3px 9px; border:1px solid var(--blue); border-radius:4px;
+  min-height:34px; padding:5px 12px; border:1px solid var(--blue); border-radius:4px;
   background:var(--blue); color:#fff; font:inherit; font-weight:600; cursor:pointer; white-space:nowrap;
 }
 .toolbarButton:hover,.primary:hover { background:#294b69; }

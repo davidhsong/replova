@@ -52,7 +52,7 @@ const structuredData = {
 
 const demonstrations = [
   ['The customer visit', 'Follow a customer visit', '/products/replova-dot', '/tap-showcase/tap.png'],
-  ['The workspace', 'Explore the command center', '/dashboard-preview', '/product-showcase/feedback-analytics-focus.png'],
+  ['The workspace', 'Explore the command center', '/dashboard-preview', '/workspace-showcase/command-center.webp'],
   ['The device', 'See how Replova Tap works', '/products/replova-tap#how-it-works', '/tap-showcase/tap-film-poster.webp'],
 ]
 
@@ -67,8 +67,8 @@ export default function Home() {
             <EditorialTitle level={1} lead="Turn feedback into" accent="repeat business." />
             <div><p>Replova collects customer feedback with a simple tap and uses AI to identify problems, take action and improve the customer experience.</p><DemoCta /></div>
           </div>
-          <figure className="workspace-window"><LiveDashboardDemo />
-            <figcaption><span>Replova Command Center</span><span>Demonstration data</span></figcaption>
+          <figure className="workspace-window"><figcaption><span>Replova Command Center</span><span>Demonstration data</span></figcaption>
+            <LiveDashboardDemo />
           </figure>
         </div>
       </section>

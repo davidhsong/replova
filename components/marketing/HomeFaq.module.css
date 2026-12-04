@@ -208,3 +208,14 @@
     transition-delay: 0ms !important;
   }
 }
+
+:global(.editorial-home) .section { padding:0 var(--marketing-gutter) var(--section-space); }
+:global(.editorial-home) .inner { width:min(100%,var(--marketing-width)); grid-template-columns:.85fr 1.15fr; gap:clamp(24px,7vw,100px); border-top:1px solid var(--marketing-rule); padding-top:var(--section-space); }
+:global(.editorial-home) .heading { text-align:left; }
+:global(.editorial-home) .heading h2 { margin:0 0 12px; font:420 clamp(36px,4vw,58px)/1.04 var(--editorial-face); letter-spacing:-.04em; }
+:global(.editorial-home) .heading :global(.marketing-eyebrow) { margin-bottom:12px; }
+:global(.editorial-home) .list { gap:0; }
+:global(.editorial-home) .question { padding:16px 2px; font:500 15px/1.4 var(--interface-face); border:0; background:transparent; box-shadow:none; border-top:1px solid var(--marketing-rule); border-radius:0; }
+:global(.editorial-home) .connector { display:none; }
+:global(.editorial-home) .answer { background:transparent; border:0; border-radius:0; margin:0; padding:0 16px 20px 2px; box-shadow:none; }
+@media(max-width:760px) { :global(.editorial-home) .inner { grid-template-columns:1fr; } }

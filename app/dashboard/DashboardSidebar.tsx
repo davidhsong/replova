@@ -134,7 +134,7 @@ export function DashboardSidebarContent({
       </Link>
 
       {!overviewOnly && <WorkspaceSearch locations={locations} />}
-      {!isWorkspace && <>
+      {!isWorkspace && <details className={styles.contextPicker}><summary>{restaurantName}</summary>
       <label className={styles.productPicker}><span>Product</span><b className={styles.compactProduct} aria-hidden="true">{product}</b>
         <select aria-label="Switch product" value={product} onChange={e=>router.push(productRoutes[e.target.value as DashboardProduct])}>
           {dashboardProducts.map(p=><option key={p} value={p}>Replova {p}</option>)}
@@ -167,7 +167,7 @@ export function DashboardSidebarContent({
       </div>
 
 
-      </>}
+      </details>}
       <div className={styles.railScroll}><span className={styles.groupTitle}>Workspace</span>
       <DashboardNavigation variant="side" />
       {!overviewOnly && <nav className={styles.knowledgeNav} aria-label="Business knowledge">

@@ -160,7 +160,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
           event.preventDefault()
           first?.focus()
         }
-      }
+      }}
       onClick={event => { if ((event.target as Element).closest('a,[data-close-navigation]') && compact) setSheet(null) }}
       onChange={() => { if (compact) setSheet(null) }}>
       {navOpen && <button className={styles.drawerClose} onClick={() => { setSheet(null); requestAnimationFrame(() => navTrigger.current?.focus()) }} aria-label="Close navigation">×</button>}{sidebar}</div>

@@ -490,3 +490,9 @@
 .tools a { display:block; text-decoration:none; border-radius:5px; }
 .tools a:hover,.tools summary:hover { color:white; background:var(--rail-hover); }
 @media(min-width:1100px) { :global(.app[data-navigation-collapsed=true]) .tools { display:none; } }
+
+.contextPicker { margin:0 12px 6px; color:var(--rail-text); }
+.contextPicker summary { padding:8px; border:1px solid #383934; border-radius:5px; cursor:pointer; font-size:13px; }
+.contextPicker .workspaceCard { margin-inline:0; color:var(--workspace-ink); }
+.contextPicker .productPicker { padding-inline:0; }
+@media(min-width:1100px) { :global(.app[data-navigation-collapsed=true]) .contextPicker { display:none; } }

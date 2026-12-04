@@ -1194,7 +1194,7 @@ export default function PlaybookClient({
             <div className={styles.libraryHeader}>
               <div>
                 <span>Procedure library</span>
-                <strong>{state.procedures.length} procedures</strong>
+                <strong>{state.procedures.length} {state.procedures.length === 1 ? 'procedure' : 'procedures'}</strong>
               </div>
               <button
                 type="button"

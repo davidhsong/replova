@@ -24,7 +24,7 @@
 .home-opening .lp-demo-cta::after,.home-close .lp-demo-cta::after { content: '↗'; margin-left: 10px; }
 .workspace-window { margin: clamp(38px,4.7vw,74px) 0 0; }
 .workspace-window [data-preview] { margin: 0; width: 100%; border: 1px solid #435064; border-radius: 10px; box-shadow: none; }
-.workspace-window figcaption { display: flex; justify-content: space-between; padding-top: 12px; color: #c8d1df; font-size: 12px; }
+.workspace-window figcaption { display: flex; justify-content: space-between; padding-bottom: 10px; color: #c8d1df; font-size: 12px; }
 .home-section { padding-block: var(--section-space); }
 .section-pair { align-items: end; }
 .section-pair > p { max-width: 46ch; }
@@ -82,6 +82,8 @@
   .opening-copy,.section-pair,.ai-composition,.product-explorer,.privacy-layout { grid-template-columns: minmax(0,1fr); }
   .editorial-home #main-content .opening-copy h1 { font-size: clamp(49px,10vw,74px); }
   .opening-copy { gap: 20px; }
+  .opening-copy .title-accent { display:inline; }
+  .editorial-home #main-content .opening-copy h1 { text-wrap:balance; }
   .home-opening { padding-top: 48px; }
   .audience-panels,.industry-stories,.measure-grid { grid-template-columns: minmax(0,1fr); gap: 32px; }
   .demo-shelf { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; }
