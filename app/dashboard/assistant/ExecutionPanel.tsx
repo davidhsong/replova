@@ -3,11 +3,13 @@ import styles from './Workspace.module.css'
 
 export function ExecutionPanel({
   turn,
+  scopeLabel,
   onClose,
   onApprove,
   approving,
 }: {
   turn: AssistantTurn
+  scopeLabel: string
   onClose: () => void
   onApprove: () => void
   approving: boolean
@@ -22,6 +24,7 @@ export function ExecutionPanel({
           ×
         </button>
       </header>
+      <small>{scopeLabel}</small>
       <section>
         <h3>Progress</h3>
         <ul className={styles.progress}>

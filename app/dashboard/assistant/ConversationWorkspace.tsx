@@ -59,6 +59,13 @@ export function ConversationWorkspace(props: Props) {
   const last = turns.at(-1)
   const busy = working || running(last)
   const selected = turns.find((t) => t.id === panel)
+  const scopeLabel = thread
+    ? (props.sites.find((s) => s.id === thread.location_id)?.name ?? 'All locations') +
+      ' · ' +
+      thread.start_day +
+      ' – ' +
+      thread.end_day
+    : ''
   useEffect(() => () => controller.current?.abort(), [])
   useEffect(() => {
     if (follow.current && feed.current) feed.current.scrollTop = feed.current.scrollHeight
@@ -253,9 +260,7 @@ export function ConversationWorkspace(props: Props) {
         <div className={styles.scope} data-selecting={!thread} data-expanded={showScope}>
           {thread ? (
             <span title="Saved conversation context">
-              {assistantFocus[thread.focus]} ·{' '}
-              {props.sites.find((s) => s.id === thread.location_id)?.name ?? 'All locations'} ·{' '}
-              {thread.start_day} – {thread.end_day}
+              {assistantFocus[thread.focus]} · {scopeLabel}
             </span>
           ) : (
             <>
@@ -432,6 +437,7 @@ export function ConversationWorkspace(props: Props) {
       {selected && (
         <ExecutionPanel
           turn={selected}
+          scopeLabel={scopeLabel}
           onClose={() => setPanel('')}
           approving={approving}
           onApprove={() => void approve()}
