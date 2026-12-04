@@ -66,6 +66,8 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
       !accountOnlyRoutes.has(pathname)
       && !pathname.startsWith('/dashboard/youtube')
       && !pathname.startsWith('/dashboard/playbook')
+      && pathname !== '/dashboard/knowledge'
+      && !pathname.startsWith('/dashboard/knowledge/')
     ) redirect('/dashboard')
 
     const trialEnd = new Date(new Date(account.created_at).getTime() + 30 * 24 * 60 * 60 * 1000)

@@ -32,6 +32,8 @@ export function Editor({
       onSubmit={(e) => {
         e.preventDefault()
         const values = new FormData(e.currentTarget)
+        const upload = e.currentTarget.elements.namedItem('file')
+        if (upload instanceof HTMLInputElement && !upload.files?.length) values.delete('file')
         startTransition(() => action(values))
       }}
     >

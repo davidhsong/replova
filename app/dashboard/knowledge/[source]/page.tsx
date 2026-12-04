@@ -136,7 +136,13 @@ export default async function Detail({
       {current && (
         <details className={styles.edit}>
           <summary>Edit, replace or archive</summary>
-          <Editor workspace={w} row={row} sites={activeSites(owner)} categories={categories} />
+          <Editor
+            key={row.version}
+            workspace={w}
+            row={row}
+            sites={activeSites(owner)}
+            categories={categories}
+          />
         </details>
       )}
     </section>

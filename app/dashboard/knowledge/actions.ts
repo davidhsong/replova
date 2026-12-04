@@ -55,5 +55,7 @@ export async function saveKnowledge(_: string, form: FormData) {
   })
   if (result.error) return 'Could not save. Check the dates and fields, and reload if another edit was saved.'
   revalidatePath('/dashboard/knowledge')
-  redirect('/dashboard/knowledge/' + checked(result))
+  const path = '/dashboard/knowledge/' + checked(result)
+  revalidatePath(path)
+  redirect(path + '?version=' + (Number(field('version')) + 1))
 }
