@@ -1,0 +1,57 @@
+export const assistantFocus = {
+  auto: 'Business context',
+  feedback: 'Customer feedback',
+  knowledge: 'Procedures',
+  actions: 'Corrective actions',
+  team: 'Team directory',
+}
+export type Focus = keyof typeof assistantFocus
+export const conversationStarters = [
+  'What are customers complaining about most?',
+  'Investigate recurring problems from this week.',
+  'Why has customer satisfaction declined?',
+  'Which issues should I address first?',
+  'Create an action plan for our most common complaint.',
+  'What has improved since our last corrective action?',
+]
+export type Conversation = {
+  id: string
+  title: string
+  location_ids: string[]
+  location_id: string | null
+  start_day: string
+  end_day: string
+  focus: Focus
+  pinned: boolean
+  updated_at: string
+}
+export type Source = {
+  label: string
+  detail: string
+  href: string
+  kind: 'Feedback' | 'Procedure' | 'Workflow' | 'Team' | 'Metric' | 'Investigation'
+}
+export type Evidence = {
+  sources?: Source[]
+  metrics?: { label: string; current: number | null; previous: number | null }[]
+  proposal?: {
+    theme: string
+    key: string
+    location: string
+    locationName: string
+    feedbackUrl?: string
+    issueUrl?: string
+    count: number
+  }
+  result?: { id: string; href: string }
+}
+export type AssistantTurn = {
+  id: string
+  question: string
+  status: 'sending' | 'retrieving' | 'generating' | 'complete' | 'failed' | 'stopped'
+  answer: string
+  evidence: Evidence
+  follow_ups: string[]
+  message: string | null
+  created_at: string
+}
