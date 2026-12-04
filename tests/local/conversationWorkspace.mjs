@@ -1,0 +1,265 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { checkAccessibility } from './checkAccessibility.mjs'
+
+export async function checkConversationWorkspace({
+  page,
+  client,
+  origin,
+  location,
+  workspace,
+  session,
+  browser,
+  secondSession,
+  output,
+}) {
+  const base = origin + '/dashboard/assistant'
+  const shots = output + '/assistant'
+  await mkdir(shots, { recursive: true })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.setDefaultTimeout(18000)
+  async function shot(name) {
+    await page.evaluate(() => document.fonts.ready)
+    const mark = await page.evaluateHandle(() => {
+      const el = document.createElement('div')
+      el.textContent = 'Synthetic test workspace'
+      el.setAttribute('aria-hidden', 'true')
+      el.style.cssText =
+        'position:fixed;right:6px;bottom:3px;z-index:9999;padding:1px 6px;background:#fff;color:#51554b;font:10px system-ui;pointer-events:none'
+      document.body.appendChild(el)
+      return el
+    })
+    try {
+      await page.screenshot({ path: shots + '/' + name + '.png' })
+    } finally {
+      await mark.evaluate((el) => el.remove())
+    }
+  }
+  const second = (
+    await client.query(
+      "insert into restaurants(workspace_id,owner_email,name,active,pilot_timezone) values($1,$2,'North office',true,'UTC') returning id",
+      [workspace.id, session.user.email],
+    )
+  ).rows[0]
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(base + '?location=' + location.id)
+  await page.getByRole('heading', { name: 'What would you like to improve?' }).waitFor()
+  await checkAccessibility(page, 'conversation start')
+  await shot('new-conversation-desktop')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('new-conversation-phone')
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const question = 'Create an action plan for our most common complaint.'
+  await page.getByRole('button', { name: question }).click()
+  const review = page.getByRole('button', { name: /Review action proposal/ })
+  await review.waitFor()
+  await review.click()
+  await page.getByRole('button', { name: 'Approve and create plan' }).waitFor()
+  const url = page.url()
+  const id = new URL(url).searchParams.get('conversation')
+  assert.ok(id)
+  const {
+    rows: [turn],
+  } = await client.query('select * from assistant_turns where conversation_id=$1', [id])
+  assert.equal(turn.status, 'complete')
+  assert.equal(turn.evidence.proposal.location, location.id)
+  assert.equal(turn.evidence.result, undefined)
+  assert.ok(turn.evidence.sources.some((s) => s.kind === 'Feedback'))
+  assert.ok(turn.evidence.sources.some((s) => s.kind === 'Workflow'))
+  assert.equal(turn.snapshot.period.location, location.id)
+  assert.deepEqual(
+    (await client.query('select location_ids from assistant_conversations where id=$1', [id])).rows[0]
+      .location_ids,
+    [location.id],
+  )
+  await checkAccessibility(page, 'conversation evidence')
+  await shot('investigation-desktop')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('evidence-phone')
+  await page.getByRole('button', { name: 'Approve and create plan' }).click()
+  await page.getByRole('link', { name: /Open corrective plan/ }).waitFor()
+  await shot('approved-plan-phone')
+  assert.ok(
+    (await client.query('select evidence from assistant_turns where id=$1', [turn.id])).rows[0].evidence
+      .result.id,
+  )
+  await page.getByRole('button', { name: 'Close investigation details' }).click()
+  await page.reload()
+  await page.getByRole('button', { name: /Review action proposal/ }).waitFor()
+  await page
+    .getByRole('navigation', { name: 'Conversation controls' })
+    .getByRole('button', { name: 'History', exact: true })
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'Conversation history' })
+  await dialog
+    .getByRole('button', { name: 'Rename' })
+    .click()
+    .catch(async (error) => {
+      throw new Error(
+        error.message + '\nRendered content: ' + (await page.locator('main').innerText()).slice(-1700),
+      )
+    })
+  await dialog.getByRole('textbox', { name: 'Conversation title' }).fill('Weekly operations review')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Weekly operations review', exact: true }).waitFor()
+  await dialog.getByRole('button', { name: 'Pin', exact: true }).click()
+  await dialog.getByText(/Pinned ·/).waitFor()
+  await shot('conversation-history-phone')
+  await dialog.getByRole('searchbox').fill('Weekly operations')
+  await dialog.getByRole('button', { name: 'Weekly operations review' }).click()
+  await page.getByRole('heading', { name: 'Weekly operations review' }).waitFor()
+  await page.getByRole('button', { name: 'New conversation' }).click()
+  await page.getByRole('button', { name: /Context ·/ }).click()
+  await page.getByRole('combobox', { name: 'Location', exact: true }).selectOption(second.id)
+  await page.getByRole('button', { name: 'What are customers complaining about most?' }).click()
+  await page
+    .getByText(/There is no customer feedback yet/i)
+    .first()
+    .waitFor()
+  const emptyId = new URL(page.url()).searchParams.get('conversation')
+  assert.deepEqual(
+    (await client.query('select snapshot from assistant_turns where conversation_id=$1', [emptyId])).rows[0]
+      .snapshot.records,
+    [],
+  )
+  await page.route(
+    '**/api/dashboard/assistant',
+    (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'Temporary test failure.' }),
+      }),
+    { times: 1 },
+  )
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Which issue should I investigate?')
+  await page.getByRole('button', { name: 'Send question' }).click()
+  await page.getByRole('button', { name: 'Retry', exact: true }).click()
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll('article').length >= 2 &&
+      !document.querySelector('[aria-label="Stop answer"]'),
+  )
+  const retryRows = (
+    await client.query(
+      'select question,status from assistant_turns where conversation_id=$1 order by created_at',
+      [emptyId],
+    )
+  ).rows
+  assert.equal(retryRows.length, 2)
+  assert.equal(retryRows[1].status, 'complete')
+  const grants = (
+    await client.query(
+      "select has_table_privilege('authenticated','assistant_turns','SELECT') as client_read, has_table_privilege('anon','assistant_conversations','INSERT') as guest_write",
+    )
+  ).rows[0]
+  assert.deepEqual(grants, { client_read: false, guest_write: false })
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Examine the customer handoff procedure.')
+  await page.getByRole('button', { name: 'Send question' }).click()
+  await page.getByRole('status').filter({ hasText: 'Preparing answer' }).waitFor()
+  await page.getByRole('button', { name: 'Details', exact: true }).click()
+  await page
+    .getByRole('complementary', { name: 'Investigation details' })
+    .getByText(/^North office ·/)
+    .waitFor()
+  await page
+    .getByRole('complementary', { name: 'Investigation details' })
+    .getByText('Preparing answer', { exact: true })
+    .waitFor()
+  await shot('retrieving-answer-phone')
+  await page.getByRole('button', { name: 'Close investigation details' }).click()
+  await page.getByRole('button', { name: 'Stop answer' }).click()
+  await page.getByText('Generation stopped.', { exact: false }).first().waitFor()
+  await page.reload()
+  await page.getByText('Generation stopped.', { exact: false }).first().waitFor()
+  assert.equal(
+    (
+      await client.query(
+        'select status from assistant_turns where conversation_id=$1 order by created_at desc limit 1',
+        [emptyId],
+      )
+    ).rows[0].status,
+    'stopped',
+  )
+  const stopped = (
+    await client.query(
+      'select evidence from assistant_turns where conversation_id=$1 order by created_at desc limit 1',
+      [emptyId],
+    )
+  ).rows[0]
+  assert.ok(
+    stopped.evidence.sources.some(
+      (s) =>
+        s.kind === 'Procedure' &&
+        s.label.includes('Customer handoff') &&
+        new URL(s.href, origin).searchParams.has('procedure'),
+    ),
+  )
+  await page.goto(base + '?location=' + location.id)
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Who works here?')
+  await page.getByRole('button', { name: 'Send question' }).click()
+  await page.getByRole('button', { name: /View evidence/ }).waitFor()
+  const rosterId = new URL(page.url()).searchParams.get('conversation')
+  const roster = (
+    await client.query('select snapshot from assistant_turns where conversation_id=$1', [rosterId])
+  ).rows[0]
+  assert.ok(roster.snapshot.directoryAnswer)
+  assert.equal(roster.snapshot.evidence.sources[0].kind, 'Team')
+  await page.getByRole('button', { name: 'New conversation' }).click()
+  await page.getByRole('textbox', { name: 'Your question' }).fill('What did our last investigation find?')
+  await page.getByRole('button', { name: 'Send question' }).click()
+  await page.getByRole('button', { name: /View evidence/ }).waitFor()
+  const historicalId = new URL(page.url()).searchParams.get('conversation')
+  const historical = (
+    await client.query('select evidence from assistant_turns where conversation_id=$1', [historicalId])
+  ).rows[0].evidence.sources.filter((s) => s.kind === 'Investigation')
+  assert.ok(historical.some((s) => new URL(s.href, origin).searchParams.get('conversation') === id))
+  assert.ok(historical.every((s) => new URL(s.href, origin).searchParams.get('conversation') !== emptyId))
+  const other = await browser.newContext()
+  try {
+    await other.addCookies([
+      {
+        name: 'sb-127-auth-token',
+        value: 'base64-' + Buffer.from(JSON.stringify(secondSession)).toString('base64url'),
+        url: origin,
+      },
+    ])
+    const response = await other.request.post(origin + '/api/dashboard/assistant', {
+      headers: { origin },
+      data: { id: turn.id, threadId: id, question },
+    })
+    assert.equal(response.status(), 403)
+  } finally {
+    await other.close()
+  }
+  await client.query('update restaurants set active=false where id=$1', [second.id])
+  try {
+    const revoked = await page.request.post(origin + '/api/dashboard/assistant', {
+      headers: { origin },
+      data: { id: turn.id, threadId: emptyId, question },
+    })
+    assert.equal(revoked.status(), 403)
+  } finally {
+    await client.query('update restaurants set active=true where id=$1', [second.id])
+  }
+  await page.goto(url)
+  await page.getByRole('heading', { name: 'Weekly operations review' }).waitFor()
+  await page
+    .getByRole('navigation', { name: 'Conversation controls' })
+    .getByRole('button', { name: 'History', exact: true })
+    .click()
+  const item = dialog.locator('article').filter({ hasText: 'Weekly operations review' })
+  await item.getByRole('button', { name: 'Unpin' }).click()
+  await item.getByRole('button', { name: 'Archive' }).click()
+  await item.waitFor({ state: 'detached' })
+  assert.equal(
+    (await client.query('select archived from assistant_conversations where id=$1', [id])).rows[0].archived,
+    true,
+  )
+  assert.deepEqual(errors, [])
+  console.log(
+    'Passed conversation retrieval, persisted dates and location, tenant denial, approval, history, failure recovery, desktop and phone checks.',
+  )
+}

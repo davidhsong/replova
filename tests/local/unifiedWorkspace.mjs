@@ -11,7 +11,7 @@ const sections = [
   ['team','/dashboard/team'], ['billing','/dashboard/billing'], ['review-center','/dashboard/reviews'],
 ]
 
-export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, client }) {
+export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, client, secondSession }) {
   const origin = fixtureOrigin.replace('127.0.0.1', 'localhost')
   const output = process.env.REPLOVA_SCREENSHOTS || 'tmp/unified-workspace/rendered'
   await mkdir(output,{ recursive:true })
@@ -55,6 +55,11 @@ export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, cl
     const context = await browser.newContext({ reducedMotion:'reduce' })
     await context.addCookies([{name:'sb-127-auth-token',value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url'),url:origin}])
     const page = await context.newPage()
+    if(process.argv.includes('--conversation-workspace')){
+      const {checkConversationWorkspace}=await import('./conversationWorkspace.mjs')
+      await checkConversationWorkspace({page,browser,origin,client,session,secondSession,workspace,location,output})
+      if (!process.argv.includes('--dashboard-regression')) return
+    }
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     for (const [width,height] of viewports) {

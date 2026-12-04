@@ -215,9 +215,13 @@ async function run() {
           const offTopic = /planet uranus|unrelated limerick/i.test(question)
           const scope = offTopic ? 'off_topic' : 'business'
           if(profile)scopedCalls.push(JSON.parse(request.input))
-          await delay(250)
+          await delay(process.argv.includes('--conversation-workspace') && question==='Examine the customer handoff procedure.' ? 5000 : 250)
           if (request.stream && feature === 'workspace_feedback_answer') {
-            const answer = '**What needs attention**\n- Pickup waits drew the most complaints this week.\n  - 27 of 177 responses mentioned the wait (15.3%).\n\n**What to do next**\n- Give a pickup estimate at checkout.\n  - Check next week?s results.'
+            const input = JSON.parse(request.input)
+            const topic = input.topics?.[0]
+            const answer = input.metrics && topic
+              ? '**What needs attention**\n'+topic.name+' appears in '+topic.concern+' concerns in the selected period.\n\n**Recommendation**\nReview the supporting responses before choosing a corrective action.'
+              : '**What needs attention**\n- Pickup waits drew the most complaints this week.\n  - 27 of 177 responses mentioned the wait (15.3%).\n\n**What to do next**\n- Give a pickup estimate at checkout.\n  - Check next week?s results.'
             const result = JSON.stringify({ scope, answer:offTopic ? 'Unrelated answer should never be visible.' : emptyWorkspace ? 'There is no customer feedback yet.' : answer, followUps: [
               'Which comments mention pickup delays?', 'How should I measure improvements to pickup time?',
             ] })
@@ -422,7 +426,7 @@ net.Socket.prototype.connect=function(...args){
     await checkPublicNavigation(origin)
     if (!phoneAndAi) return
   }
-  if (unified) await (await import('./unifiedWorkspace.mjs')).checkUnifiedWorkspace({origin,session,client})
+  if (unified) await (await import('./unifiedWorkspace.mjs')).checkUnifiedWorkspace({origin,session,client,secondSession})
   else if (phoneAndAi) await (await import('./phoneAndAI.mjs')).checkPhoneAndAI({origin,session,secondSession,client})
   else if (publicAuth) await (await import('./authAndPreview.mjs')).checkAuthAndPreview({origin,session})
   else if (polish) await (await import('./dashboardPolish.mjs')).checkDashboardPolish({origin,session,secondSession,client})
