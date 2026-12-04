@@ -366,6 +366,7 @@ export async function benchmark({ origin, cron, client }) {
   }
   assert.ok(quietTick)
   // Advance only retry eligibility, avoiding a real two-minute sleep in the disposable database.
+  await sql("update model_jobs set lease_until=now() where result='rate_limited'")
   await sql(
     "update tap_feedback set next_attempt=now() where analysis_status='failed' and id=any($1)",
     [ids],

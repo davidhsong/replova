@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core'
 
 export async function scopedAnalysis({ origin, cron, client, session, scopedCalls }) {
   assert.equal(origin, 'http://127.0.0.1:3673')
+  origin = origin.replace('127.0.0.1','localhost')
   const sql = async (query, params = []) => (await client.query(query, params)).rows
   const [a] = await sql('select id,account_id from business_workspaces limit 1')
   const [b] = await sql("insert into accounts(owner_email) values('scope-b@example.invalid') returning id")
@@ -31,7 +32,7 @@ export async function scopedAnalysis({ origin, cron, client, session, scopedCall
       await form.locator('.ratings label').nth(1).click()
       await form.getByLabel('Comment (optional)').fill(comment)
       await form.getByRole('button',{name:'Send feedback'}).click()
-      assert.ok(await form.getByText('Your feedback was received.',{exact:false}).isVisible())
+      await form.getByText('Your feedback was received.',{exact:false}).waitFor()
       await form.goto(site.url+'?visit='+id)
       assert.ok(await form.getByRole('heading',{name:'Thank you'}).isVisible())
       assert.ok((await sql("select status from tap_resume($1,$2)",[site.url.split('/').pop(),id]))[0].status==='received')
@@ -60,6 +61,7 @@ export async function scopedAnalysis({ origin, cron, client, session, scopedCall
     assert.deepEqual(scopedCalls,[written])
     assert.equal((await sql('select analysis_status from tap_feedback where id=$1',[id]))[0].analysis_status,'failed')
     await sql('select tap_retry_analysis($1,$2)',[a1.id,id])
+    await sql("update model_jobs set lease_until=now() where result='rate_limited'")
     assert.equal(await tick(),1)
     assert.deepEqual(scopedCalls,[written,written])
     assert.equal((await sql('select remaining_claims from tap_analysis_locations where location_id=$1',[a1.id]))[0].remaining_claims,0)
@@ -72,10 +74,11 @@ export async function scopedAnalysis({ origin, cron, client, session, scopedCall
     for (const [loc,total] of [[a1,3],[a2,2]]) {
       const switchLocation = await owner.request.post(origin+'/api/active-location',{data:{restaurantId:loc.id}})
       assert.equal(switchLocation.status(),200)
-      await page.goto(origin+'/dashboard/feedback',{waitUntil:'domcontentloaded',timeout:90000})
+      await page.goto(origin+'/dashboard/feedback?legacy=1',{waitUntil:'networkidle',timeout:90000})
       assert.equal(await page.locator('.pilot-row').count(),total)
       assert.ok(await page.getByText(total+' submissions in this period.',{exact:false}).count())
-      assert.ok(await page.getByText('Saved · analysis not scheduled',{exact:true}).count())
+      const status = loc.id === a1.id ? 'Saved · analysis not scheduled' : 'Saved · analysis is off'
+      assert.ok(await page.getByText(status,{exact:true}).count())
       assert.equal(await page.getByRole('button',{name:'Retry analysis'}).count(),0)
     }
     assert.equal((await sql('select count(*)::int n from tap_feedback where location_id=$1',[b1.id]))[0].n,2)

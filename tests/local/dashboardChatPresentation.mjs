@@ -11,10 +11,13 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     try {
       await page.goto(site)
       await page.locator('[data-preview]').scrollIntoViewIfNeeded()
-      const panel=page.frameLocator('iframe[title="Replova dashboard demo"]').locator('#ask-replova-panel')
+      const preview=page.frameLocator('iframe[title="Replova dashboard demo"]')
+      await preview.getByRole('button',{name:'Open ask Replova AI'}).click()
+      const panel=preview.locator('#ask-replova-panel')
       await panel.getByRole('button',{name:'Which themes repeat?'}).click()
       await panel.getByRole('textbox').fill('What should I improve?')
       await panel.getByRole('button',{name:'Send question'}).click()
+      await panel.getByRole('link',{name:'Request a demo'}).nth(1).waitFor()
       assert.deepEqual(await panel.getByRole('link',{name:'Request a demo'}).allTextContents(),['Request a demo','Request a demo'])
       assert.equal(calls,0)
     } finally { page.off('request',count) }
@@ -32,7 +35,7 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     // Hold this request until the browser aborts it with the Stop control.
     if (turn.question === 'Stop this answer') return
     await new Promise(resolve => setTimeout(resolve, delay))
-    await route.fulfill({json: fail ? {error:'Please try again.'} : {answer:'The most frequent theme is pickup.\nTwo respondents mentioned clearer instructions.'}, status:fail ? 503 : 200})
+    await route.fulfill({json: fail ? {error:'Please try again.'} : {answer:'- The most frequent theme is pickup.\n- Two respondents mentioned clearer instructions.'}, status:fail ? 503 : 200})
   })
   try {
     await page.goto(site + (signedIn ? '/dashboard' : '/'))
@@ -44,14 +47,15 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     const input = panel.getByRole('textbox')
     const pending = panel.getByText('Thinking...', {exact:true})
     const toggle = root.locator('button[aria-controls="ask-replova-panel"]')
-    await panel.getByRole('heading',{name:'How can I help?'}).waitFor()
-    assert.equal(await toggle.innerText(),'ask Replova AI')
+    await toggle.click()
+    await panel.getByRole('heading',{name:'What would you like to improve?'}).waitFor()
+    assert.equal(await toggle.innerText(),'Ask Replova')
     if (signedIn) {
       await page.waitForFunction(() => {
         const p = document.querySelector('#ask-replova-panel').getBoundingClientRect()
-        return Math.abs(p.width - 310) < 1 && Math.abs(p.right - innerWidth + 8) < 1
+        return p.width >= 320 && p.width <= 380 && Math.abs(p.right - innerWidth) <= 10
       })
-      assert.equal(await page.locator('main h1').first().evaluate(h => getComputedStyle(h).fontSize),'20px')
+      assert.match(await page.locator('main h1').first().evaluate(h => getComputedStyle(h).fontFamily), /Replova Editorial/)
     }
     if (output && signedIn) {
       await mkdir(output,{recursive:true})
@@ -89,8 +93,11 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     assert.equal(ids[2],ids[3])
     await page.setViewportSize({width:390,height:700})
     await page.emulateMedia({reducedMotion:'reduce'})
-    if (signedIn) await toggle.click()
-    await input.focus()
+    if (signedIn) {
+      await page.waitForFunction(()=>document.querySelector('[aria-controls="ask-replova-panel"]').getAttribute('aria-expanded')==='false')
+      await toggle.click()
+    }
+    await input.fill('A draft on the phone')
     // Emulate the reduced visual viewport while the software keyboard is visible.
     await page.setViewportSize({width:390,height:410})
     if (!signedIn) await root.scrollIntoViewIfNeeded()
@@ -100,7 +107,7 @@ export async function checkChatPresentation(page, site, { signedIn = false, outp
     assert.equal(await panel.evaluate(el=>getComputedStyle(el).transitionDuration),'0s')
     await page.keyboard.press('Escape')
     assert.equal(await toggle.getAttribute('aria-expanded'),'false')
-    assert.ok(await toggle.evaluate(el=>el===document.activeElement))
+    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-controls')==='ask-replova-panel')
     await toggle.click()
     assert.equal(await panel.getByText(/The most frequent theme/).count(),3)
     assert.equal(calls,4)

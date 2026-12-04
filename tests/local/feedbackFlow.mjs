@@ -44,7 +44,7 @@ export async function rehearseFlow({ origin, session, client, scopedCalls, block
   const snapshot = await before()
   const browser = await chromium.launch()
   const date = 'start=2026-11-01&end=2026-11-30'
-  const url = origin + '/dashboard/feedback?' + date
+  const url = origin + '/dashboard/feedback?legacy=1&' + date
   async function select(c, location) {
     assert.equal(
       (
@@ -76,9 +76,11 @@ export async function rehearseFlow({ origin, session, client, scopedCalls, block
       ])
       await select(c, id)
       const p = await c.newPage()
+      p.setDefaultNavigationTimeout(90000)
       try {
-        await p.goto(url + '#feedback-flow')
+        await p.goto(url + '#feedback-flow', {waitUntil:'domcontentloaded'})
         const card = p.locator('#feedback-flow')
+        await p.locator('#feedback-flow[data-motion]').waitFor()
         await card.scrollIntoViewIfNeeded()
         const graphic = card.locator('svg:visible')
         await graphic
@@ -87,7 +89,13 @@ export async function rehearseFlow({ origin, session, client, scopedCalls, block
             exact: true,
           })
           .waitFor()
-        await p.waitForTimeout(1450)
+        await p.waitForFunction(() => {
+          const chart = [...document.querySelectorAll('#feedback-flow svg')].find(svg => svg.getBoundingClientRect().width > 0)
+          return chart && [...chart.querySelectorAll('g[class]')].every(group => Number(getComputedStyle(group).opacity) === 1)
+        }).catch(async error => {
+          const state = await card.evaluate(el => ({motion:el.dataset.motion,top:el.getBoundingClientRect().top,height:el.clientHeight}))
+          throw new Error('Feedback flow failed to appear at '+width+'px '+JSON.stringify(state), {cause:error})
+        })
         assert.equal(
           await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           true,
@@ -121,7 +129,7 @@ export async function rehearseFlow({ origin, session, client, scopedCalls, block
         const inbox = p.locator('#evidence')
         await inbox.getByRole('heading', { name: 'Urgent', exact: true }).waitFor()
         assert.deepEqual(
-          (await inbox.locator('article').evaluateAll((els) => els.map((e) => e.id))).sort(),
+          (await inbox.locator('article:visible').evaluateAll((els) => els.map((e) => e.id))).sort(),
           [1, 2].map((n) => 'entry-7170de00-69ce-4280-854c-ba19c732560' + n),
         )
         assert.match(p.url(), /start=2026-11-01/)
@@ -162,13 +170,13 @@ export async function rehearseFlow({ origin, session, client, scopedCalls, block
           await p.goto(origin + '/favicon.ico')
           await save(p.locator('img'), 'favicon')
           await select(c, second)
-          await p.goto(origin + '/dashboard/feedback')
+          await p.goto(origin + '/dashboard/feedback?legacy=1')
           await p
             .locator('#feedback-flow')
             .getByRole('link', { name: /With a comment → Analysis pending · 1 submission/ })
             .first()
             .waitFor()
-          await p.goto(origin + '/dashboard/feedback?start=2000-01-01&end=2000-01-02')
+          await p.goto(origin + '/dashboard/feedback?legacy=1&start=2000-01-01&end=2000-01-02')
           await p
             .locator('#feedback-flow')
             .getByText('No submissions match these filters.')

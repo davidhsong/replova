@@ -42,7 +42,7 @@ test('dashboard shell is responsive, reduced-motion aware, and locally scoped', 
   assert.match(shell, /event\.key !== 'Escape'/)
   assert.match(shell, /replova:close-assistant/)
   assert.match(shell, /replova:close-feedback-recovery/)
-  assert.ok(css.includes('(max-width:899px)'))
+  assert.ok(css.includes('(max-width:1099px)'))
   assert.ok(css.includes('(prefers-reduced-motion:reduce)'))
   assert.ok(css.includes('300ms cubic-bezier(.4,0,.2,1)'))
 })

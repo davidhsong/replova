@@ -21,14 +21,15 @@ test('the public assistant replies locally with a booking link', async () => {
   assert.match(chat, /href="\/demo" target="_top">\{publicDemoReply\}/)
 })
 
-test('preview begins with both rails closed and scales the same desktop viewport', async () => {
+test('preview shows the desktop navigation and opens the assistant on demand', async () => {
   const shell = await readFile('components/dashboard/shell/WorkspaceFrame.tsx','utf8')
   const frame = await readFile('components/marketing/FeedbackDashboard.tsx','utf8')
   const css = await readFile('components/marketing/FeedbackDashboard.module.css','utf8')
-  assert.match(shell, /useState\(!overviewDemo\)/)
-  assert.match(shell, /useState\(Boolean\(overviewDemo\)\)/)
-  assert.match(shell, /sidebarTimer = setTimeout[\s\S]+assistantTimer = setTimeout/)
+  assert.match(shell, /\[sampleCollapsed, setSampleCollapsed\] = useState\(false\)/)
+  assert.match(shell, /\[desktopChat, setDesktopChat\] = useState\(false\)/)
+  assert.doesNotMatch(shell, /sidebarTimer|assistantTimer/)
   assert.match(frame, /<iframe[^>]+src="\/dashboard-preview\/frame"/)
   assert.match(css, /width:1440px; height:800px/)
   assert.match(css, /transform:scale\(/)
+  assert.match(css, /@media\(max-width:600px\)[\s\S]*?width:100%; height:100%; transform:none/)
 })

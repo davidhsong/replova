@@ -74,10 +74,11 @@ export async function checkAuthAndPreview({ origin: fixtureOrigin, session }) {
       const demo = guest.getByRole('region',{name:'Replova overview preview'})
       await demo.scrollIntoViewIfNeeded()
       const sample=demo.frameLocator('iframe')
-      await sample.getByRole('heading',{name:'Overview',exact:true}).waitFor()
+      await sample.getByRole('heading',{name:'Command center',exact:true}).waitFor()
       const nav=sample.getByRole('navigation',{name:'Workspace navigation'})
-      await nav.getByRole('link',{name:'Overview',exact:true}).waitFor()
+      await nav.getByRole('link',{name:'Command center',exact:true}).waitFor()
       assert.equal(await nav.getByRole('link').count(),1)
+      await sample.getByRole('button',{name:'Open ask Replova AI'}).click()
       await sample.getByRole('textbox',{name:'Your question'}).waitFor()
     }
     const phone = await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium'})

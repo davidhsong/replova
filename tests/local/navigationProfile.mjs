@@ -25,7 +25,7 @@ export async function profileNavigation({origin, session, client, trips}) {
         },{once:true,capture:true})})
         const before=trips.length,start=Date.now()
         if(cold)await page.goto(origin+path,{waitUntil:'commit'})
-        else await page.locator('a:is([href="'+path+'"],[href^="'+path+'?"]):visible').last().click()
+        else await page.locator('a:is([href="'+path+'"],[href^="'+path+'?"]):visible:not([href*="legacy=1"])').first().click()
         await page.waitForURL(u=>u.pathname===path)
         await page.locator('main h1').first().waitFor({state:'attached'})
         // App Router may update the address while the destination is still loading.
@@ -49,7 +49,7 @@ export async function profileNavigation({origin, session, client, trips}) {
         requestAnimationFrame(next)
       },{once:true,capture:true})})
       await page.locator('a[href="/"]:visible').first().click()
-      await page.getByRole('heading',{level:1,name:/Turn every feedback/i}).waitFor()
+      await page.getByRole('heading',{level:1,name:/Turn feedback into repeat business/i}).waitFor()
       const timing=await page.evaluate(()=>({feedback:Math.round(window.publicFeedback??performance.now()-window.publicClick),usable:Math.round(performance.now()-window.publicClick)}))
       publicSamples.push({...timing,auth:trips.slice(before).filter(x=>x.startsWith('/auth/')).length,db:trips.slice(before).filter(x=>x.startsWith('/rest/')).length})
     }

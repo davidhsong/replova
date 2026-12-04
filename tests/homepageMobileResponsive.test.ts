@@ -19,7 +19,8 @@ test('marketing header exposes an accessible animated mobile menu', async () => 
   assert.match(mobileMenu, /event\.key === 'Tab'/)
   assert.match(mobileMenu, /document\.body\.style\.overflow = 'hidden'/)
   assert.match(mobileMenu, /Products/)
-  assert.match(mobileMenu, /Industries/)
+  assert.match(mobileMenu, /Solutions/)
+  assert.match(mobileMenu, /Company/)
   assert.match(mobileMenu, /Resources/)
   assert.match(mobileMenu, /Sign in/)
   assert.match(mobileMenu, /<DemoCta industry=/)
@@ -32,16 +33,15 @@ test('marketing header exposes an accessible animated mobile menu', async () => 
   assert.match(css, /\.mobile-marketing-menu-layer\[data-open='true'\][\s\S]*visibility: visible/)
 })
 
-test('homepage mobile layout centers the hero action', async () => {
-  const [home, hero, globalCss] = await Promise.all([
+test('homepage mobile layout stacks the booking action and the product preview', async () => {
+  const [home, editorial, globalCss] = await Promise.all([
     readFile(path.join(root, 'app/page.tsx'), 'utf8'),
-    readFile(path.join(root, 'components/marketing/MarketingPage.tsx'), 'utf8'),
+    readFile(path.join(root, 'app/editorial-home.css'), 'utf8'),
     readFile(path.join(root, 'app/globals.css'), 'utf8'),
   ])
 
-  assert.match(home, /<PageHero\s/)
-  assert.match(hero, /hero-actions hero-actions-centered/)
-  assert.match(globalCss, /\.hero-actions-centered \{ width: 100%; align-items: center; justify-content: center; \}/)
+  assert.match(home, /className="opening-copy"[\s\S]*?<DemoCta \/>[\s\S]*?<LiveDashboardDemo \/>/)
+  assert.match(editorial, /@media\(max-width:760px\)[\s\S]*?\.opening-copy[^{]*\{\s*grid-template-columns:\s*minmax\(0,1fr\)/)
   assert.doesNotMatch(globalCss, /\.trusted-business/)
   assert.match(globalCss, /\.lp-footer-grid \{ padding: 52px 22px 24px; grid-template-columns: 1fr 1fr/)
 })

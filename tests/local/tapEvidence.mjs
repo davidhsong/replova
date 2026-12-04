@@ -222,6 +222,7 @@ export async function evidenceRehearsal({
   }
   const second = await context(secondSession, 1280)
   const denied = await second.newPage()
+  denied.setDefaultNavigationTimeout(90000)
   try {
     const select = async (c, site) =>
       assert.equal(
@@ -239,7 +240,7 @@ export async function evidenceRehearsal({
       const p = await c.newPage()
       p.setDefaultTimeout(60000)
       try {
-        await p.goto(origin + '/dashboard/feedback', { waitUntil: 'domcontentloaded' })
+        await p.goto(origin + '/dashboard/feedback?legacy=1', { waitUntil: 'networkidle' })
         const row = p.getByRole('link', { name: /Cleanliness & environment · 2 of 9/ })
         await row.scrollIntoViewIfNeeded()
         if (width === 390) await p.waitForTimeout(650)
@@ -267,10 +268,14 @@ export async function evidenceRehearsal({
           assert.ok([200, 404].includes(forged.status()))
           assert.match(await forged.text(), /404|NEXT_HTTP_ERROR_FALLBACK/)
         }
-        await p.getByText('View details · Original evidence', { exact: true }).click()
+        await p.getByRole('button', { name: 'View details · Original evidence' }).click()
         assert.equal(await p.getByRole('link', { name: 'Open source submission' }).count(), 2)
         await p.getByText('dirt near the entrance', { exact: true }).waitFor()
-        await p.getByText('View details · Original evidence', { exact: true }).click()
+        const evidencePanel = p.getByRole('dialog', { name: 'View details · Original evidence' })
+        if (process.env.REPLOVA_SCREENSHOTS) {
+          await p.screenshot({ path: process.env.REPLOVA_SCREENSHOTS + '/workflow-evidence-' + width + '.jpg', type:'jpeg', quality:86, style:'nextjs-portal{display:none!important}' })
+        }
+        await evidencePanel.getByRole('button', { name:'Close panel' }).click()
         await tick()
         await p.reload()
         for (const title of [
@@ -321,7 +326,7 @@ export async function evidenceRehearsal({
           assert.equal(updated.added_evidence.length, 1)
           assert.equal(updated.owner_context, 'Team inspected the entry.')
           assert.deepEqual(updated.snapshot, saved.snapshot)
-          await p.goto(origin + '/dashboard/feedback?theme=Odor')
+          await p.goto(origin + '/dashboard/feedback?legacy=1&theme=Odor')
           await p.getByRole('link', { name: 'Open Playbook', exact: true }).click()
           await p.waitForURL((u) => u.pathname === '/dashboard/playbooks/' + id)
           assert.equal(new URL(p.url()).pathname.split('/').pop(), id)
@@ -330,12 +335,12 @@ export async function evidenceRehearsal({
             await denied.locator('body').innerText(),
             /Team inspected|Sample Facilities|SIM-|dirt near/,
           )
-          await denied.goto(origin + '/dashboard/feedback?location=' + site.id)
+          await denied.goto(origin + '/dashboard/feedback?legacy=1&location=' + site.id)
           assert.doesNotMatch(
             await denied.locator('body').innerText(),
             /dust on the counter|Team inspected/i,
           )
-          await p.goto(origin + '/dashboard/feedback?theme=staff-conduct')
+          await p.goto(origin + '/dashboard/feedback?legacy=1&theme=staff-conduct')
           await p.getByText('Correct themes', { exact: true }).click()
           await p
             .getByLabel('Themes, separated by commas')

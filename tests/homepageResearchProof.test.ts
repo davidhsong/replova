@@ -23,14 +23,14 @@ test('published findings use the matching artwork and publisher source in homepa
   }
 })
 
-test('the homepage and evidence brief share the accessible plaque renderer', async () => {
+test('the homepage links to the published evidence and accessible source plaques', async () => {
   const [home, component, brief, css] = await Promise.all([
     readFile('app/page.tsx', 'utf8'),
     readFile('components/marketing/ResearchProof.tsx', 'utf8'),
     readFile('app/resources/customer-review-research/page.tsx', 'utf8'),
     readFile('app/globals.css', 'utf8'),
   ])
-  assert.match(home, /<ResearchProof \/>/)
+  assert.match(home, /href="\/resources\/customer-review-research"/)
   assert.match(component, /<a className="research-plaque" href=\{study.href\}[^>]*>\s*<Image/)
   assert.match(component, /alt=\{[^\n]*study.source[^\n]*study.finding/)
   assert.match(brief, /<ResearchPlaque study=\{item\} \/>/)

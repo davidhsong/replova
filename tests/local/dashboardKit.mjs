@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { readFile, mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
-const labels = ['Overview', 'All Feedback', 'Themes', 'Playbooks', 'Live Devices']
+const labels = ['Command center', 'Feedback inbox', 'Recurring issues', 'Playbooks', 'Live devices']
+const headings = ['Command center', 'Feedback inbox', 'Recurring issues', 'Business playbooks', 'Live devices']
 const paths = ['/dashboard', '/dashboard/feedback', '/dashboard/themes', '/dashboard/playbooks', '/dashboard/devices']
 
 export async function checkDashboardKit({ origin, session, client }) {
+  origin = origin.replace('127.0.0.1','localhost')
   const { rows: [workspace] } = await client.query('select id from business_workspaces where account_id=(select id from accounts where auth_user_id=$1)',[session.user.id])
   await client.query('delete from restaurants where workspace_id=$1',[workspace.id])
   const fixture = JSON.parse(await readFile(process.env.DASHBOARD_KIT_FIXTURE ?? 'tmp/dashboard-codex-kit/reference-fixture.json','utf8'))
@@ -42,30 +44,21 @@ export async function checkDashboardKit({ origin, session, client }) {
       const page = await context.newPage()
       page.on('pageerror',error=>console.error('Browser error',new URL(page.url()).pathname,error.message))
       await page.goto(origin+paths[0]+scope,{waitUntil:'domcontentloaded',timeout:90000})
-      const top = page.getByRole('navigation',{name:'Dashboard tabs'})
       const side = page.getByRole('navigation',{name:'Workspace navigation'})
-      async function selectBar(useSide) {
-        if (width===1440 && useSide !== await side.isVisible()) {
-          await page.getByRole('button',{name:useSide ? 'Expand navigation' : 'Collapse navigation'}).click()
-        }
-        return useSide ? side : top
-      }
+      const navigation = width === 1440 ? side : page.getByRole('navigation',{name:'Dashboard tabs'})
       if (chatOnly) {
-        await selectBar(false)
-        await checkChatAndNavigation({origin,page,top})
+        await checkChatAndNavigation({origin,page,top:navigation})
         break
       }
       for(const [i,label] of labels.entries()){
-        const bar = await selectBar(width===1440 && i % 2 === 1)
-        await bar.getByRole('link',{name:label,exact:true}).click()
+        await navigation.getByRole('link',{name:label,exact:true}).click()
         await page.waitForURL(url=>url.pathname===paths[i])
-        await page.getByRole('heading',{level:1,name:label,exact:true}).waitFor({state:'attached'})
-        assert.equal(await bar.getByRole('link',{name:label,exact:true}).getAttribute('aria-current'),'page')
+        await page.getByRole('heading',{level:1,name:headings[i],exact:true}).waitFor({state:'attached'})
+        assert.equal(await navigation.getByRole('link',{name:label,exact:true}).getAttribute('aria-current'),'page')
         await page.evaluate(()=>document.fonts.ready)
         await page.screenshot({path:output+'/'+width+'-'+i+'.png',caret:'initial'})
       }
-      await selectBar(false)
-      await top.getByRole('link',{name:'Themes',exact:true}).focus()
+      await navigation.getByRole('link',{name:'Recurring issues',exact:true}).focus()
       await page.keyboard.press('Enter')
       await page.waitForURL(url=>url.pathname===paths[2])
       await page.getByRole('heading',{name:'Pickup waits',exact:true}).waitFor()
@@ -91,7 +84,7 @@ export async function checkDashboardKit({ origin, session, client }) {
         await page.getByText('Open · Workspace owner',{exact:true}).first().waitFor()
         await page.reload()
         await page.getByText('Open · Workspace owner',{exact:true}).first().waitFor()
-        await checkChatAndNavigation({origin,page,top})
+        await checkChatAndNavigation({origin,page,top:navigation})
       }
       await context.close()
     }
@@ -106,20 +99,22 @@ async function checkChatAndNavigation({origin,page,top}) {
   const controls = page.locator('[aria-controls="ask-replova-panel"]')
   await page.getByRole('button',{name:'Collapse navigation',exact:true}).click()
   assert.equal(await frame.getAttribute('data-navigation-collapsed'),'true')
-  await page.waitForFunction(() => document.querySelector('#dashboard-navigation').getBoundingClientRect().width < 1)
+  await page.waitForFunction(() => Math.round(document.querySelector('#dashboard-navigation').getBoundingClientRect().width) === 56)
   assert.equal(new URL(page.url()).pathname,paths[0])
   await page.getByRole('button',{name:'Expand navigation',exact:true}).click()
   assert.equal(await frame.getAttribute('data-navigation-collapsed'),'false')
   await page.emulateMedia({reducedMotion:'no-preference'})
   await controls.click()
+  await panel.getByRole('textbox').waitFor()
+  await controls.click()
   await page.waitForFunction(() => {
     const panel = document.querySelector('#ask-replova-panel')
     return panel.getAttribute('aria-hidden') === 'true' && panel.getBoundingClientRect().width < 1
   })
-  assert.notEqual(await controls.locator('svg').last().evaluate(svg=>getComputedStyle(svg).transform),'none')
+  assert.equal(await controls.getAttribute('aria-expanded'),'false')
   await controls.click()
   await panel.getByRole('textbox').waitFor()
-  assert.match(await panel.evaluate(el=>getComputedStyle(el).fontFamily),/Canva Sans/)
+  assert.match(await panel.evaluate(el=>getComputedStyle(el).fontFamily),/Replova UI/)
   assert.doesNotMatch(await panel.evaluate(el=>getComputedStyle(el).fontFamily),/Montserrat/)
   const question = panel.getByRole('textbox')
   // Compile the endpoint before measuring when the fixture runs against next dev.
@@ -182,9 +177,9 @@ async function checkChatAndNavigation({origin,page,top}) {
   await panel.getByText('Answer stopped.',{exact:false}).waitFor()
   await page.unroute('**/api/dashboard/chat')
   console.log('PASS stop square, animated rails, dashboard font stack and clickable follow-ups')
-  await top.getByRole('link',{name:'All Feedback',exact:true}).click()
+  await top.getByRole('link',{name:'Feedback inbox',exact:true}).click()
   await page.waitForURL(url=>url.pathname===paths[1])
-  await page.getByRole('heading',{name:'Customer feedback',exact:true}).waitFor()
+  await page.getByRole('heading',{name:'Feedback inbox',exact:true}).waitFor()
   const rating = page.getByLabel('Rating',{exact:true})
   await rating.focus()
   const feedbackMatch = '**/dashboard/feedback?**'
@@ -199,10 +194,10 @@ async function checkChatAndNavigation({origin,page,top}) {
   const before = Date.now()
   await rating.click()
   await page.getByRole('button',{name:'1 stars',exact:true}).click()
-  const overlay = page.getByRole('status').filter({hasText:'Loading All Feedback results'})
+  const overlay = page.getByRole('status').filter({hasText:'Loading Feedback inbox results'})
   await overlay.waitFor()
   const overlayBox = await overlay.locator('..').boundingBox()
-  assert.deepEqual(overlayBox,{x:0,y:0,width:1440,height:810})
+  assert.deepEqual(overlayBox,await page.locator('[data-part="center"]').boundingBox())
   assert.equal(await page.locator('[data-part="center"]').getAttribute('inert'),'')
   await overlay.waitFor({state:'hidden'})
   await page.unrouteAll({behavior:'wait'})
@@ -214,7 +209,7 @@ async function checkChatAndNavigation({origin,page,top}) {
   await page.getByRole('button',{name:'Mark reviewed',exact:true}).click()
   await page.getByRole('link',{name:'Reviewed',exact:true}).click()
   await page.waitForURL(url=>url.searchParams.get('review')==='reviewed')
-  await page.getByText(/^1 responses/).waitFor()
+  await page.getByText(/^1 response ·/).waitFor()
   console.log('PASS response review status persists and filters the inbox')
   const slowScope = '?location=all&range=7&start=2026-11-23&end=2026-11-30'
   await page.emulateMedia({ reducedMotion:'no-preference' })
@@ -226,10 +221,9 @@ async function checkChatAndNavigation({origin,page,top}) {
   })
   await page.goto(origin+paths[0]+slowScope)
   const playbooks = top.getByRole('link',{name:'Playbooks',exact:true})
-  const devices = top.getByRole('link',{name:'Live Devices',exact:true})
+  const devices = top.getByRole('link',{name:'Live devices',exact:true})
   await playbooks.click()
-  await page.waitForFunction(() => [...document.querySelectorAll('a[aria-current="page"]')]
-    .filter(a=>a.textContent==='Playbooks').length===2)
+  await page.waitForFunction(() => document.querySelector('nav[aria-label="Workspace navigation"] a[aria-current=page]')?.textContent==='Playbooks')
   await page.getByRole('status').filter({hasText:'Loading Playbooks'}).waitFor()
   await devices.click()
   await page.waitForURL(url=>url.pathname===paths[4])
@@ -239,6 +233,6 @@ async function checkChatAndNavigation({origin,page,top}) {
   assert.equal(await playbooks.getAttribute('aria-current'),null)
   assert.equal(await devices.getAttribute('aria-current'),'page')
   await page.unrouteAll({behavior:'wait'})
-  console.log('PASS delayed route loader, both active indicators and rapid change of destination')
+  console.log('PASS delayed route loader, active navigation and rapid change of destination')
 
 }

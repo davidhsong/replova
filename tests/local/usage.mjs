@@ -4,6 +4,7 @@ import { chromium } from 'playwright-core'
 
 export async function verifyUsage({ origin, session, client, modelCalls, cron }) {
   assert.equal(origin, 'http://127.0.0.1:3673')
+  origin = origin.replace('127.0.0.1','localhost')
   const scalar = async (sql, params = []) => Object.values((await client.query(sql, params)).rows[0])[0]
   const location = await scalar("select tap_first_location(id,'Test location','America/Los_Angeles',true) from business_workspaces limit 1")
   const review = await scalar("insert into reviews(restaurant_id,rating,review_text) values($1,5,'Great visit') returning id", [location])
@@ -14,18 +15,19 @@ export async function verifyUsage({ origin, session, client, modelCalls, cron })
   try {
     const page = await browser.newPage()
     await page.context().addCookies([{ name: 'sb-127-auth-token', value: 'base64-' + Buffer.from(JSON.stringify(session)).toString('base64url'), url: origin }])
-    await page.goto(origin + '/dashboard/playbooks/' + run)
-    await page.getByText('View details and provider activity', { exact: true }).click()
-    await page.getByRole('link', { name: 'Older activity' }).click()
+    await page.goto(origin + '/dashboard/playbooks/' + run, {waitUntil:'networkidle',timeout:90000})
+    await page.getByRole('button',{name:'View details and provider activity'}).click()
+    const activity = page.getByRole('dialog',{name:'View details and provider activity'})
+    await activity.waitFor()
+    assert.equal(await activity.locator('article').count(),25)
+    await activity.getByRole('link', { name: 'Older activity' }).click()
     await page.getByRole('link', { name: 'Latest activity' }).waitFor()
     await page.waitForTimeout(12500)
     await page.reload()
     assert.equal(await scalar('select count(*)::int from issue_activity where run_id=$1', [run]), 30)
     assert.deepEqual(modelCalls, [])
     const post = async (path, body) => {
-      // Next normalizes the loopback request URL to localhost in development.
-      const base = path === '/api/demo/chat' ? origin.replace('127.0.0.1', 'localhost') : origin
-      const response = await page.request.post(base + path, { headers: { Origin: base }, data: body })
+      const response = await page.request.post(origin + path, { headers: { Origin: origin }, data: body })
       assert.equal(response.status(), 200, await response.text())
       return response.json()
     }

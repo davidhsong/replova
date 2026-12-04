@@ -189,20 +189,19 @@ test('FAQ starts collapsed and remains a single-expanded accessible accordion wi
   assert.match(stylesheet, /@media \(max-width: 560px\)/)
 })
 
-test('homepage replacement leaves its established non-pricing sections in place', async () => {
+test('homepage presents its product, evidence, privacy and conversion sections in order', async () => {
   const [page, marketingChrome] = await Promise.all([
     readFile(path.join(repoRoot, 'app', 'page.tsx'), 'utf8'),
     readFile(path.join(repoRoot, 'components', 'MarketingChrome.tsx'), 'utf8'),
   ])
   assert.match(page, /<MarketingHeader tapHome \/>/)
   assert.doesNotMatch(page, /<ProductPreview\s*\/>/)
-  assert.match(page, /<VisitStory\s*\/>/)
-  assert.match(page, /<VisitWorkflow\s*\/>/)
-  assert.doesNotMatch(page, /className="promise-section"/)
-  assert.match(page, /className="security-section"/)
-  assert.equal(page.match(/className="security-icon /g)?.length, 4)
-  assert.match(page, /function GoogleIcon\(\)/)
-  assert.match(page, /function OpenAIIcon\(\)/)
+  const sections = ['<LiveDashboardDemo', 'id="platform"', 'id="replova-ai"', '<ProductShowcase',
+    '<HomeStories', 'className="demo-shelf"', 'className="measure-section"', 'privacy-layout', '<HomeFaq', 'className="home-close"']
+  const positions = sections.map(section => page.indexOf(section))
+  assert.ok(positions.every((position, index) => position >= 0 && (!index || position > positions[index - 1])))
+  assert.match(page, /Anonymous feedback/)
+  assert.match(page, /Approval and history/)
   assert.match(marketingChrome, /<NavItemIcon name=\{icon\} \/>/)
   assert.doesNotMatch(page, /className="lp-container industries-section"/)
   assert.match(page, /<MarketingFooter tapHome \/>/)

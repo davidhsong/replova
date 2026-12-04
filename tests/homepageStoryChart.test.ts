@@ -12,7 +12,7 @@ test('legacy sentiment chart replays synchronized greyscale segments with minima
     readFile(path.join(repoRoot, 'app', 'globals.css'), 'utf8'),
   ])
 
-  assert.match(page, /id="sample-feedback"/)
+  assert.match(page, /<LiveDashboardDemo \/>/)
   assert.doesNotMatch(page, /<AnimatedStoryBarChart\s*\/>/)
   assert.match(component, /^'use client'/)
   assert.match(component, /const Observer = window\.IntersectionObserver/)

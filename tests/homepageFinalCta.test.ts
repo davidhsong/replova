@@ -18,7 +18,8 @@ test('home, Resources and industries close with a primary CTA and a separate ord
     'components/marketing/ClosingDemo.tsx', 'components/MarketingChrome.tsx',
     'components/marketing/IndustryBooking.tsx',
   ].map(path => readFile(path, 'utf8')))
-  for (const page of [home, resources]) assert.match(page, /<ClosingDemo \/>\s*<\/main>/)
+  assert.match(home, /className="home-close"[\s\S]*?accent="customers return to\."[\s\S]*?<DemoCta \/>[\s\S]*?<\/section>\s*<\/main>/)
+  assert.match(resources, /<ClosingDemo \/>\s*<\/main>/)
   assert.match(industry, /<ClosingDemo industry=\{slug\} \/>\s*<\/MarketingPage>/)
   assert.match(closing, /<HeadingText display accent="in action">See Replova<\/HeadingText><\/h2>\s*<DemoCta industry=\{industry\} \/>/)
   assert.match(chrome, /<IndustryDemoLink key=\{label\} industry=\{industry\}>\{label\}<\/IndustryDemoLink>/)

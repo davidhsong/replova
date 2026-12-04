@@ -21,9 +21,9 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     const tabs = pc.getByRole('navigation',{name:'Dashboard tabs'})
     assert.equal(await tabs.count(),0)
     await pc.getByRole('button',{name:'Collapse navigation'}).click()
-    await tabs.waitFor()
-    assert.equal(await pc.getByRole('navigation',{name:'Workspace navigation'}).count(),0)
-    assert.match(await tabs.evaluate(el=>getComputedStyle(el.parentElement.parentElement).transitionProperty),/opacity/)
+    await pc.locator('.app[data-navigation-collapsed=true]').waitFor()
+    assert.equal(await tabs.count(),0)
+    assert.ok(await pc.getByRole('navigation',{name:'Workspace navigation'}).isVisible())
     await pc.getByRole('button',{name:'Expand navigation'}).click()
     await tabs.waitFor({state:'hidden'})
     await pc.getByRole('button',{name:'Add device'}).click()
@@ -91,20 +91,17 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     await client.query("update tap_placards set device_name='North counter device' where id=$1",[device.id])
     const devicesPath='/dashboard/devices?location='+locations[1].id
     await pc.goto(origin+devicesPath)
-    const node=pc.getByRole('button',{name:/North counter device, .*1 response/})
-    await node.hover()
-    const tip=pc.getByRole('tooltip')
-    assert.match(await tip.innerText(),/Responses\s+1/)
-    assert.match(await tip.innerText(),/Location\s+North branch/)
-    assert.match(await tip.innerText(),/Placement\s+QA front counter/)
-    assert.notEqual(await tip.evaluate(el=>getComputedStyle(el).animationName),'none')
+    const deviceRow=pc.getByRole('row').filter({has:pc.getByRole('link',{name:'North counter device'})})
+    await deviceRow.getByText('1 response',{exact:true}).waitFor()
+    assert.match(await deviceRow.innerText(),/QA front counter · North branch/)
     const mobileOwner=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium',reducedMotion:'reduce'})
     await mobileOwner.addCookies(signedIn(session,origin))
     const ownerPage=await mobileOwner.newPage()
     await ownerPage.goto(origin+devicesPath)
     await ownerPage.getByRole('navigation',{name:'Dashboard tabs'}).waitFor()
-    await ownerPage.getByRole('button',{name:/North counter device, .*1 response/}).tap()
-    await ownerPage.getByRole('tooltip').getByText('North branch').waitFor()
+    await ownerPage.getByRole('link',{name:'North counter device'}).tap()
+    await ownerPage.waitForURL(url=>url.pathname==='/dashboard/feedback' && url.searchParams.get('source')===device.id)
+    await ownerPage.getByRole('heading',{name:'Feedback inbox'}).waitFor()
 
     await pc.goto(origin+'/dashboard/settings')
     assert.equal(await tabs.count(),0)
@@ -184,6 +181,9 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     assert.deepEqual((await client.query('select dashboard_plan from issue_playbooks where id=$1',[book.id]))
       .rows[0].dashboard_plan.steps.action,{owner:'Front desk lead',ownerId:assignee.id,done:true,note})
 
+    const {rows:[frontTag]}=await client.query("insert into tap_placards(location_id,placement) values($1,'Pickup desk') returning id",[locations[0].id])
+    const {rows:[frontVisit]}=await client.query('select encounter from tap_open($1,false)',[frontTag.id])
+    await client.query("select tap_submit($1,$2,2,'Pickup took longer than expected.')",[frontTag.id,frontVisit.encounter])
     const route=origin+'/api/dashboard/chat'
     const body = question => ({product:'Dot',question,workspace:{id:workspace.id,location:locations[0].id},turnId:randomUUID()})
     const refused = await desktop.request.post(route,{headers:{Origin:origin,accept:'application/x-ndjson'},data:body('Tell me about the planet Uranus')})
@@ -205,29 +205,33 @@ export async function checkPhoneAndAI({origin,session,secondSession,client}) {
     assert.deepEqual(await demoReply.json(),{answer:'Request a demo',followUps:[]})
 
     for(const path of ['/','/products/replova-ai']){
-      await pc.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
+      await pc.goto(origin+path,{waitUntil:'domcontentloaded',timeout:60000})
       await pc.locator('[data-preview]').scrollIntoViewIfNeeded()
       const preview=pc.frameLocator('iframe[title="Replova dashboard demo"]')
-      await preview.getByRole('heading',{name:'Overview',exact:true}).waitFor()
+      await preview.getByRole('heading',{name:'Command center',exact:true}).waitFor()
       const nav=preview.getByRole('navigation',{name:'Workspace navigation'})
-      await nav.getByRole('link',{name:'Overview',exact:true}).waitFor()
+      await nav.getByRole('link',{name:'Command center',exact:true}).waitFor()
       assert.equal(await nav.getByRole('link').count(),1)
+      await preview.getByRole('button',{name:'Open ask Replova AI'}).click()
       for(const [index,question] of ['What are my top customer concerns?','What is the capital of France?'].entries()){
         await preview.getByRole('textbox',{name:'Your question'}).fill(question)
         await preview.getByRole('button',{name:'Send question'}).click()
         assert.equal(await preview.getByRole('link',{name:'Request a demo'}).nth(index).getAttribute('href'),'/demo')
       }
-      await mobile.goto(origin+path,{waitUntil:'networkidle',timeout:60000})
+      await mobile.goto(origin+path,{waitUntil:'domcontentloaded',timeout:60000})
       const phoneDemo=mobile.getByRole('region',{name:'Replova overview preview'})
       await phoneDemo.scrollIntoViewIfNeeded()
       assert.equal(await phoneDemo.isVisible(),true)
       assert.ok(await phoneDemo.evaluate(el=>{
         const frame=el.getBoundingClientRect()
         const canvas=el.firstElementChild.getBoundingClientRect()
-        return frame.right<=innerWidth+1 && Math.abs(canvas.height-frame.height)<2
+        return frame.right<=innerWidth+1 && Math.abs(canvas.height-el.clientHeight)<2
       }))
-      await phoneDemo.frameLocator('iframe').getByRole('textbox',{name:'Your question'}).waitFor()
+      const phoneFrame=phoneDemo.frameLocator('iframe')
+      await phoneFrame.locator('#dashboard-navigation[aria-hidden="true"]').waitFor({state:'attached'})
+      await phoneFrame.getByRole('button',{name:'Open ask Replova AI'}).click()
+      await phoneFrame.getByRole('textbox',{name:'Your question'}).waitFor()
     }
-    console.log('PASS scoped QR setup, animated menus and exclusive navigation, graph hover and tap, Playbook step save, Settings, business-only AI streaming, and scaled Overview demos')
+    console.log('PASS scoped QR setup, responsive device directory and evidence, Playbook step save, Settings, business-only AI streaming, and public Overview demos')
   } finally { await browser.close() }
 }

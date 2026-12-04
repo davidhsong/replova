@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 export async function rehearse({ origin, cron, session, service, client }) {
   assert.equal(origin, 'http://127.0.0.1:3673')
+  origin = origin.replace('127.0.0.1', 'localhost')
   const browser = await chromium.launch({ headless: true })
   const owner = await browser.newContext({ viewport: { width: 1440, height: 950 } })
   await owner.addCookies([
@@ -14,11 +15,10 @@ export async function rehearse({ origin, cron, session, service, client }) {
   const page = await owner.newPage()
   page.setDefaultTimeout(45000)
   const message = () => page.locator('body').innerText()
-  async function font(p, sel) {
+  async function font(p, sel, expected) {
     await p.evaluate(() => document.fonts.ready)
     const el = p.locator(sel).first()
-    assert.match(await el.evaluate((n) => getComputedStyle(n).fontFamily), /Montserrat/i)
-    assert.ok(await p.evaluate(() => document.fonts.check('500 16px Montserrat')))
+    assert.match(await el.evaluate((n) => getComputedStyle(n).fontFamily), expected)
   }
   async function tick() {
     const res = await fetch(origin + '/api/cron/pilot', {
@@ -45,7 +45,7 @@ export async function rehearse({ origin, cron, session, service, client }) {
     await page.getByText(text, { exact: false }).filter({ visible: true }).first().waitFor()
   }
   try {
-    await page.goto(origin + '/dashboard', { waitUntil: 'domcontentloaded' })
+    await page.goto(origin + '/dashboard?legacy=1', { waitUntil: 'networkidle' })
     await see('Your first location')
     await page.getByRole('link', { name: 'Set up your Tap' }).click()
     await page.getByLabel('Location name').fill('Pilot front desk')
@@ -59,7 +59,7 @@ export async function rehearse({ origin, cron, session, service, client }) {
       .getByRole('link', { name: 'Preview and test form' })
       .getAttribute('href')
     assert.ok(link)
-    await font(page, 'button')
+    await font(page, '.pilot button', /Replova UI/i)
     console.log(
       'Desktop workspace created a location, generated a QR and opened its test destination',
     )
@@ -72,7 +72,7 @@ export async function rehearse({ origin, cron, session, service, client }) {
     for (const isTest of [true, true, false, false]) {
       await form.goto(isTest ? link : link.split('?')[0])
       assert.equal(await form.locator('script').count(), 0)
-      await font(form, 'legend')
+      await font(form, 'legend', /Montserrat/i)
       await form.locator('label').filter({ hasText: /^2$/ }).click()
       await form
         .getByLabel('Comment (optional)')
@@ -125,10 +125,11 @@ export async function rehearse({ origin, cron, session, service, client }) {
     await see('Analysis failed')
     await click('Retry analysis')
     await see('Analysis pending')
+    await client.query("update model_jobs set lease_until=now() where result='rate_limited'")
     await tick()
-    await page.goto(origin + '/dashboard/feedback')
+    await page.goto(origin + '/dashboard/feedback?legacy=1')
     await see('Pests and hygiene · 2 of 2 submissions')
-    await font(page, '.issue-bar span')
+    await font(page, '.issue-bar span', /Replova UI|Montserrat/i)
     await page.getByRole('link', { name: 'Pests and hygiene · 2 of 2 submissions' }).click()
     await see('2 matching submissions')
     await page.goto(origin + '/dashboard/feedback?test=1')
@@ -164,8 +165,9 @@ export async function rehearse({ origin, cron, session, service, client }) {
     for (let i = 0; i < 4; i++) await tick()
     await page.reload()
     await see('Booking confirmed')
-    await page.getByText('View details and provider activity').click()
+    await page.getByRole('button',{name:'View details and provider activity'}).click()
     await see('Provider result recorded')
+    await page.getByRole('button', { name: 'Close panel' }).click()
     assert.ok(await page.getByText('Sample service A', { exact: true }).first().count())
     await page.getByLabel('What did you observe?').fill('Entrance inspected and clear')
     await click('Save verification')
@@ -206,11 +208,11 @@ export async function rehearse({ origin, cron, session, service, client }) {
     assert.ok(!(await message()).includes('Private neighboring location evidence'))
     console.log('Cross-location Playbook read rejected')
     await page.goto(origin + '/')
-    await font(page, 'h1')
+    await font(page, 'h1', /Replova Editorial/i)
     await page.goto(origin + '/dashboard-preview')
-    await font(page, 'summary')
+    await page.frameLocator('iframe').getByRole('heading', { name:'Command center' }).waitFor()
     console.log(
-      'Mobile pause, budget change, resume, provider activity, confirmed sample booking, verification and reopening passed. Montserrat checked on marketing, owner, chart and customer controls.',
+      'Mobile pause, authorization changes, resume, provider activity, confirmed sample booking, verification and reopening passed.',
     )
   } catch (e) {
     console.error('Page:', page.url(), (await message().catch(() => '')).slice(0, 1000))
