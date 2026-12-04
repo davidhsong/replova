@@ -1,6 +1,6 @@
 'use client'
 
-import { industryLinks } from '@/lib/marketingNavigation'
+import { industryLinks, resourceLinks, companyLinks } from '@/lib/marketingNavigation'
 import { ProductNavGroups } from './ProductNavGroups'
 import { NavItemIcon, type NavIconName } from './NavItemIcon'
 import { NavDestination } from './NavDestination'
@@ -23,18 +23,8 @@ type MobileNavGroup = {
 
 const menuGroups: readonly (MobileNavGroup | { label: 'Products' })[] = [
   { label: 'Products' },
-  {
-    label: 'Industries',
-    items: industryLinks.map(([label, detail, href, icon]) => ({ label, detail, href, icon })),
-  },
-  {
-    label: 'Resources',
-    items: [
-      { label: 'Resource center', detail: 'Practical guidance for customer-focused operators.', href: '/resources', icon: 'guide' },
-      { label: 'Customer review research', detail: 'Published evidence behind review intelligence.', href: '/resources/customer-review-research', icon: 'research' },
-      { label: 'Replying to reviews', detail: 'Write useful replies for every review type.', href: '/resources#replying', icon: 'reply' },
-    ],
-  },
+  ...([['Solutions', industryLinks], ['Resources', resourceLinks], ['Company', companyLinks]] as const)
+    .map(([label, links]) => ({ label, items: links.map(([name, detail, href, icon]) => ({ label: name, detail, href, icon })) })),
 ] as const
 
 function MenuChevron() {
@@ -141,7 +131,7 @@ export function MobileMarketingNav({ tapHome = false, industry }: { tapHome?: bo
       </button>
 
       <div className="mobile-marketing-menu-layer" data-open={open} aria-hidden={!open} inert={!open} onClick={event => { if (event.target === event.currentTarget) closeMenu(true) }}>
-        <aside ref={panelRef} id="mobile-marketing-menu" className="mobile-marketing-menu-panel" aria-label="Mobile navigation" tabIndex={-1}>
+        <aside ref={panelRef} id="mobile-marketing-menu" className="mobile-marketing-menu-panel" role="dialog" aria-modal={open || undefined} aria-label="Mobile navigation" tabIndex={-1}>
           <nav className="mobile-marketing-menu-groups" aria-label="Mobile main navigation">
             {menuGroups.map((group, index) => {
               const expanded = expandedGroup === group.label
@@ -154,7 +144,7 @@ export function MobileMarketingNav({ tapHome = false, industry }: { tapHome?: bo
                     aria-controls={submenuId}
                     tabIndex={open ? 0 : -1}
                     onClick={() => {
-                      if (!expanded && group.label === 'Industries') trackIndustry('industry_menu_open')
+                      if (!expanded && group.label === 'Solutions') trackIndustry('industry_menu_open')
                       setExpandedGroup(expanded ? null : group.label)
                     }}
                   >
@@ -165,7 +155,7 @@ export function MobileMarketingNav({ tapHome = false, industry }: { tapHome?: bo
                     <div>
                       {'items' in group ? group.items.map(item => (
                         <NavDestination href={tapHome && item.href.startsWith('/#') ? item.href.slice(1) : item.href} key={item.label} tabIndex={open && expanded ? 0 : -1} onClick={() => {
-                          if (group.label === 'Industries' && item.href.startsWith('/industries/')) trackIndustry('industry_select', item.href.split('/')[2])
+                          if (group.label === 'Solutions' && item.href.startsWith('/industries/')) trackIndustry('industry_select', item.href.split('/')[2])
                           closeMenu()
                         }}>
                           <NavItemIcon name={item.icon} className="mobile-marketing-submenu-icon" />

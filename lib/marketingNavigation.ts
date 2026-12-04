@@ -1,6 +1,6 @@
-export const dotProduct = ['Replova Dot', 'surface-mounted nfc feedback', '/products/replova-dot', 'dot'] as const
-export const tapProduct = ['Replova Tap', 'freestanding nfc feedback', '/products/replova-tap', 'tap'] as const
-export const coreProduct = ['Replova Core', 'business context and autonomous workflows', '/products/replova-core', 'core'] as const
+export const dotProduct = ['Replova Dot', 'Surface-mounted feedback device', '/products/replova-dot', 'dot'] as const
+export const tapProduct = ['Replova Tap', 'Freestanding feedback display', '/products/replova-tap', 'tap'] as const
+export const coreProduct = ['Replova Core', 'Feedback intelligence and playbooks', '/products/replova-core', 'core'] as const
 
 export const productGroups = [
   { label: 'physical products', links: [dotProduct, tapProduct] },
@@ -22,3 +22,15 @@ export const featuredIndustries = [
 export const industryLinks = featuredIndustries.map(([name, description, slug, icon]) =>
   [name, description, `/industries/${slug}`, icon] as const,
 )
+
+export const resourceLinks = [
+  ['Resource center', 'Guides to working with customer feedback.', '/resources', 'guide'],
+  ['Customer review research', 'Read the studies behind the guidance.', '/resources/customer-review-research', 'research'],
+  ['Replying to reviews', 'Help your team write a useful response.', '/resources#replying', 'reply'],
+] as const
+
+export const companyLinks = [
+  ['Careers', 'Explore student internships at Replova.', '/careers', 'team'],
+  ['Contact', 'Get in touch with our team.', 'mailto:support@replova.app', 'mail'],
+  ['Privacy', 'Learn how Replova handles information.', '/privacy', 'controls'],
+] as const

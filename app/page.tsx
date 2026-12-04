@@ -1,19 +1,18 @@
-import { ClosingDemo } from '@/components/marketing/ClosingDemo'
-import { HeadingText } from '@/components/HeadingText'
+import Image from 'next/image'
+import Link from 'next/link'
 import type { Metadata } from 'next'
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
+import { ArrowIcon, MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
 import { DemoCta } from '@/components/marketing/IndustryBooking'
-import { MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
-import { VisitWorkflow } from '@/components/marketing/VisitWorkflow'
-import { HomeFaq } from '@/components/marketing/HomeFaq'
 import { LiveDashboardDemo } from '@/components/marketing/LiveDashboardDemo'
-import { PageHero } from '@/components/marketing/MarketingPage'
-import { ResearchProof } from '@/components/marketing/ResearchProof'
-import { Eyebrow } from '@/components/marketing/Eyebrow'
-import { LiveAccountCount } from '@/components/marketing/LiveAccountCount'
-import { ProductEcosystem } from '@/components/marketing/ProductEcosystem'
-import { ConnectedContext } from '@/components/marketing/ConnectedContext'
-import styles from '@/components/marketing/ProductDirection.module.css'
+import { HomeFaq } from '@/components/marketing/HomeFaq'
+import { ProductShowcase } from '@/components/marketing/ProductShowcase'
+import { HomeStories } from '@/components/marketing/HomeStories'
+import { NavItemIcon } from '@/components/marketing/NavItemIcon'
+import tea from './industries/[slug]/Replova-Dot-Boba-Shop.png'
+import lobby from './industries/[slug]/Replova-Tap-Multifamily.png'
 import { createPageMetadata, SITE_TITLE, SITE_URL, BRAND_ORIGIN, SITE_DESCRIPTION } from '@/lib/seo'
+import './editorial-home.css'
 
 export const metadata: Metadata = createPageMetadata({
   title: SITE_TITLE,
@@ -51,104 +50,73 @@ const structuredData = {
   ],
 }
 
-function SessionAccessIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none">
-      <path d="M12 2.75 19 5.8v5.45c0 4.48-2.78 8.13-7 9.95-4.22-1.82-7-5.47-7-9.95V5.8l7-3.05Z" />
-      <circle cx="12" cy="10.15" r="1.6" />
-      <path d="M12 11.75v3.1" />
-    </svg>
-  )
-}
-
-function GoogleIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28">
-      <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48Z" />
-    </svg>
-  )
-}
-
-function OpenAIIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28">
-      <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729Zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944Zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464ZM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872Zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667Zm2.0107-3.0231-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66ZM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813Zm1.0976-2.3654 2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z" />
-    </svg>
-  )
-}
-
-function DataControlIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none">
-      <ellipse cx="11.5" cy="5.5" rx="7.25" ry="2.75" />
-      <path d="M4.25 5.5v5c0 1.52 3.25 2.75 7.25 2.75s7.25-1.23 7.25-2.75v-5" />
-      <path d="M4.25 10.5v5c0 1.52 3.25 2.75 7.25 2.75 1.08 0 2.1-.09 3-.27" />
-      <path d="m15.6 17.15 1.55 1.55 3.15-3.65" />
-    </svg>
-  )
-}
-
-function VisitStory() {
-  return (
-    <section id="platform" className={styles.section} aria-labelledby="sample-feedback">
-      <div className={styles.intro}>
-        <p className={styles.kicker}>how replova works</p>
-        <h2 id="sample-feedback"><HeadingText display accent="to a fix">from feedback</HeadingText></h2>
-        <p>collect feedback, see what repeats and track fixes today. this is the workflow we’re building toward with connected context and ai agents.</p>
-      </div>
-      <VisitWorkflow />
-    </section>
-  )
-}
+const demonstrations = [
+  ['The customer visit', 'Follow a customer visit', '/products/replova-dot', '/tap-showcase/tap.png'],
+  ['The workspace', 'Explore the command center', '/dashboard-preview', '/product-showcase/feedback-analytics-focus.png'],
+  ['The device', 'See how Replova Tap works', '/products/replova-tap#how-it-works', '/tap-showcase/tap-film-poster.webp'],
+]
 
 export default function Home() {
-  return (
-    <div className="marketing-shell tap-home">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData).replace(/</g, '\\u003c'),
-        }}
-      />
-      <MarketingHeader tapHome />
-      <main id="main-content" className={`homepage ${styles.homePage}`}>
-        <PageHero
-          label="tap-to-feedback for businesses"
-          title={<span className="heading-text heading-long">
-            fix issues early. <span className="heading-accent">earn repeat business.</span>
-          </span>}
-          lead={<>
-            <span>collect anonymous feedback with a phone tap, find recurring issues and track fixes in playbooks.</span>
-            <span className={styles.heroSupport}>we’re building ai agents that use your business context to investigate issues and run authorized workflows.</span>
-          </>}
-          media={<LiveDashboardDemo />}
-        >
-          <DemoCta />
-          <LiveAccountCount />
-        </PageHero>
-
-        <ProductEcosystem />
-        <VisitStory />
-        <ConnectedContext compact />
-        <ResearchProof />
-
-        <section className="security-section">
-          <div className="lp-inner security-card">
-            <div className="section-intro"><Eyebrow>privacy and access</Eyebrow><h2 className="split-heading"><HeadingText display accent="stays private">customer feedback</HeadingText></h2><p>customers can send a rating from their phone. your team signs in to read it.</p></div>
-            <div className="security-grid">
-              <article><span className="security-icon security-icon-stroke"><SessionAccessIcon /></span><strong>session-based access</strong><p>verified email, password sign-in and server-side access checks.</p></article>
-              <article><span className="security-icon security-icon-brand"><GoogleIcon /></span><strong>optional google connection</strong><p>connect a business profile separately if you use google review tools.</p></article>
-              <article><span className="security-icon security-icon-brand"><OpenAIIcon /></span><strong>ai response storage disabled</strong><p>replova sends feedback analysis requests to openai with response storage turned off.</p></article>
-              <article><span className="security-icon security-icon-stroke"><DataControlIcon /></span><strong>location-specific inboxes</strong><p>each device sends feedback to its own location.</p></article>
-            </div>
+  return <div className="editorial-home">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
+    <MarketingHeader tapHome />
+    <main id="main-content">
+      <section className="home-opening">
+        <div className="editorial-wrap">
+          <div className="opening-copy">
+            <EditorialTitle level={1} lead="Turn feedback into" accent="repeat business." />
+            <div><p>Replova collects customer feedback with a simple tap and uses AI to identify problems, take action and improve the customer experience.</p><DemoCta /></div>
           </div>
-        </section>
+          <figure className="workspace-window"><LiveDashboardDemo />
+            <figcaption><span>Replova Command Center</span><span>Demonstration data</span></figcaption>
+          </figure>
+        </div>
+      </section>
 
-        <HomeFaq />
+      <section id="platform" className="editorial-wrap home-section">
+        <div className="section-pair"><EditorialTitle lead="One platform for" accent="customer experience." />
+          <p>Connect customer feedback, business knowledge and intelligent workflows to resolve problems before they cost you repeat business.</p></div>
+        <div className="audience-panels">
+          <article><Image src={tea} sizes="(max-width: 700px) 92vw, 46vw" alt="Replova Dot beside a drink on a shop table" />
+            <h3>For individual businesses</h3><p>Hear what customers experience firsthand. Find the recurring problem, read the comments behind it and track a fix in one workspace.</p></article>
+          <article><Image src={lobby} sizes="(max-width: 700px) 92vw, 46vw" alt="Replova Tap on a reception counter" />
+            <h3>For multi-location businesses</h3><p>Compare experiences across locations, then narrow the view to one team, one device or one recurring concern.</p></article>
+        </div>
+      </section>
 
-        <ClosingDemo />
-      </main>
-      <MarketingFooter tapHome />
-    </div>
-  )
+      <section className="home-ai" id="replova-ai"><div className="editorial-wrap ai-composition">
+        <div><EditorialTitle lead="Introducing" accent="Replova AI." /><p>Find recurring concerns in customer feedback. See the evidence, decide what needs to change and track the actions your team approves.</p>
+          <Link href="/products/replova-core" className="editorial-link">Explore Replova AI <ArrowIcon /></Link></div>
+        <div className="workflow-paper"><header><NavItemIcon name="guide" /><strong>Pickup handoff</strong><small>Illustrative playbook</small></header>
+          <ol><li><strong>Read the customer feedback</strong><p>Several visitors describe waiting beside the pickup shelves.</p></li>
+          <li><strong>Investigate a possible cause</strong><p>Check whether the shelf labels match the handoff procedure.</p></li>
+          <li><strong>Review a corrective action</strong><p>The owner can assign a labeling change and compare later feedback.</p></li></ol></div>
+      </div></section>
+
+      <section className="editorial-wrap home-section"><EditorialTitle lead="Intelligence built" accent="for your business." /><ProductShowcase /></section>
+      <section className="home-stories"><div className="editorial-wrap home-section"><div className="section-pair"><EditorialTitle lead="Customer feedback" accent="in practice." />
+        <p>Illustrative use cases from three kinds of businesses.</p></div><HomeStories /></div></section>
+
+      <section className="editorial-wrap home-section"><EditorialTitle lead="See Replova" accent="in action." />
+        <div className="demo-shelf">{demonstrations.map(([section, name, href, photo]) => <Link key={href} href={href}>
+          <div><Image src={photo} width={580} height={340} sizes="(max-width: 700px) 76vw, 30vw" alt="" /></div>
+          <small>{section}</small><h3>{name} <ArrowIcon diagonal /></h3></Link>)}</div>
+      </section>
+      <section className="measure-section"><div className="editorial-wrap home-section">
+        <div className="section-pair"><EditorialTitle lead="From feedback to" accent="measurable improvement." />
+          <p>Choose a date range and compare it with the previous period. Each change can be traced back to the responses behind it.</p></div>
+        <div className="measure-grid">{[['Customer satisfaction','Average rating and share of four- and five-star visits.'],['Issue frequency','How often a concern appears in customer responses.'],['Corrective actions','Assigned steps, approval status and owner verification.']].map(([title, detail]) => <article key={title}><h3>{title}</h3><p>{detail}</p></article>)}</div>
+        <Link className="editorial-link" href="/resources/customer-review-research">Read the published research <ArrowIcon /></Link>
+      </div></section>
+      <section className="editorial-wrap home-section privacy-layout"><EditorialTitle lead="Built around" accent="privacy and control." />
+        <dl>{[['Anonymous feedback','Visitors can leave a rating and an optional comment without creating an account.'],['Workspace access','Team views are scoped to the authorized workspace and its locations.'],['Approval and history','Supported provider workflows record authorization, activity and owner verification.']].map(([title, body]) => <div key={title}><dt>{title}</dt><dd>{body}</dd></div>)}</dl>
+      </section>
+      <HomeFaq />
+      <section className="home-close"><div className="editorial-wrap section-pair">
+        <EditorialTitle lead="Build a business" accent="customers return to." />
+        <div><p>Understand what matters to your customers and turn their feedback into meaningful improvements.</p><DemoCta /></div>
+      </div></section>
+    </main>
+    <MarketingFooter tapHome />
+  </div>
 }

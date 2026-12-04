@@ -15,6 +15,6 @@ export function FeedbackDashboard() {
     return () => resize.disconnect()
   },[])
   return <section ref={frame} className={styles.preview} data-preview="" aria-label="Replova overview preview">
-    <iframe className={styles.canvas} src="/dashboard-preview/frame" title="Replova dashboard demo" loading="lazy" />
+    <iframe className={styles.canvas} src="/dashboard-preview/frame" title="Replova dashboard demo" loading="eager" />
   </section>
 }

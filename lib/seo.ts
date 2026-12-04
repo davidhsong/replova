@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 export const SITE_NAME = 'Replova'
 export const SITE_URL = 'https://www.replova.app'
-export const SITE_TITLE = 'Replova | Fix issues early. Earn repeat business.'
+export const SITE_TITLE = 'Replova | Turn feedback into repeat business.'
 export const SITE_DESCRIPTION =
   'Collect anonymous feedback with Replova Dot and Tap, find recurring issues in Core, and track fixes in Playbooks. Connected AI workflows are in development.'
 

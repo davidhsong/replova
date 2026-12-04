@@ -21,7 +21,7 @@ export function DropdownInteraction({ label, children }: { label: string; childr
 
   useEffect(() => {
     if (!open) return
-    if (label === 'Industries') trackIndustry('industry_menu_open')
+    if (label === 'Solutions') trackIndustry('industry_menu_open')
     function dismiss(event: PointerEvent) {
       if (!root.current?.contains(event.target as Node)) setMode('closed')
     }
@@ -80,7 +80,7 @@ export function DropdownInteraction({ label, children }: { label: string; childr
       }}>
       {label}<svg className="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>
-    <div className="nav-popover" id={id} aria-label={label + ' menu'} aria-hidden={!open}
+    <div className="nav-popover" id={id} aria-label={label + ' menu'} aria-hidden={!open} inert={!open}
       onClick={event => {
         const link = (event.target as HTMLElement).closest('a')
         if (!link) return

@@ -1,5 +1,5 @@
 import { HeadingText } from '@/components/HeadingText'
-import { productLinks, industryLinks } from '@/lib/marketingNavigation'
+import { productLinks, industryLinks, resourceLinks, companyLinks } from '@/lib/marketingNavigation'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { FooterSocials } from './marketing/FooterSocials'
@@ -70,7 +70,7 @@ function XIcon() {
 
 export function MarketingHeader({ tapHome = false, industry }: { tapHome?: boolean; industry?: string }) {
   return (
-    <header className="lp-header">
+    <header className="lp-header public-masthead">
       <div className="lp-nav-inner">
         <MobileMarketingNav tapHome={tapHome} industry={industry} />
         <Link href="/" aria-label="Replova home" className="lp-home-link"><BrandLogo placement="navbar" height={28} eager /></Link>
@@ -79,13 +79,14 @@ export function MarketingHeader({ tapHome = false, industry }: { tapHome?: boole
             <div className="nav-popover-links"><ProductNavGroups /></div>
           </DropdownInteraction>
           <NavDropdown
-            label="Industries"
+            label="Solutions"
             links={industryLinks}
           />
-          <NavDestination href="/resources">Resources</NavDestination>
+          <NavDropdown label="Resources" links={resourceLinks} />
+          <NavDropdown label="Company" links={companyLinks} />
         </nav>
         <nav className="lp-account" aria-label="Account">
-          <Link href="/signin" target="_blank" rel="noopener noreferrer" className="btn btn-quiet lp-signin">Sign in</Link>
+          <Link href="/signin" className="btn btn-quiet lp-signin">Sign in</Link>
           <DemoCta industry={industry} />
         </nav>
       </div>
@@ -99,7 +100,7 @@ const footerGroups = [
     links: productLinks.map(([label, , href]) => [label, href] as const),
   },
   {
-    title: 'Industries',
+    title: 'Solutions',
     links: industryLinks.map(([label, , href]) => [label, href] as const),
   },
   {
@@ -135,7 +136,7 @@ export function MarketingFooter({ tapHome = false, industry }: { tapHome?: boole
     preview: existsSync(join(process.cwd(), 'public', profile.preview)) ? profile.preview : null,
   }))
   return (
-    <footer className="lp-footer">
+    <footer className="lp-footer public-footer">
       <div className="lp-footer-grid">
         <div className="lp-footer-brand">
           <BrandLogo placement="footer" height={32} />
