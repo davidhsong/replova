@@ -97,6 +97,9 @@ export async function checkFeedbackInbox({
   const concern = 'The wait at reception was long.'
   const praise = 'The instructions were very clear.'
   const comment = concern + ' ' + praise
+  await query(`insert into tap_feedback(id,location_id,placard_id,rating,comment,is_test,analysis_status,themes)
+    values(gen_random_uuid(),$1,$2,2,'The front desk wait was long.',false,'ready',$3)`,
+    [location.id,device.id,JSON.stringify([{name:'Wait times',polarity:'concern',excerpt:'The front desk wait was long.'}])])
   const visitor = await browser.newContext({ javaScriptEnabled: false })
   const publicForm = await visitor.newPage()
   await publicForm.goto(origin + '/t/' + device.id)
@@ -141,7 +144,7 @@ export async function checkFeedbackInbox({
   await panel.getByRole('button', { name: 'Mark to review' }).waitFor()
   assert.match(
     await panel.getByRole('link', { name: /View recurring issue/ }).getAttribute('href'),
-    /theme=wait-times/,
+      /pattern=[a-f0-9]{32}/,
   )
   await panel.getByText('Correct topics', { exact: true }).click()
   await panel.getByLabel('Praise topics, separated by commas').fill('Communication, Handoff')

@@ -43,8 +43,7 @@ export async function beginIssueInvestigation(q: Query) {
   if (!thread) throw new Error('Could not start investigation.')
   return {
     id: thread.id,
-    question:
-      'Investigate this recurring issue. Separate confirmed observations, supported contributing factors, unverified hypotheses, missing information and recommended next steps. Check the procedures and operational constraints. Identify missing schedule evidence. Never assign responsibility or infer misconduct from anonymous feedback or staffing correlations.',
+    question: `Investigate ${issue.title.toLowerCase()} at ${scope.location?.name || 'this location'}. What does the evidence support, and what should we check next?`,
   }
 }
 export async function changeIssue(q: Query, previous: number, stage: string, form: FormData) {

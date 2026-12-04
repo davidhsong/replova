@@ -57,7 +57,12 @@ export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, cl
     const page = await context.newPage()
     if(process.argv.includes('--feedback-inbox')){
       const {checkFeedbackInbox}=await import('./feedbackInbox.mjs')
-      return await checkFeedbackInbox({page,browser,origin,client,secondSession,location,device,output,cron})
+      await checkFeedbackInbox({page,browser,origin,client,secondSession,location,device,output,cron})
+      if(!process.argv.includes('--recurring-issues'))return
+    }
+    if(process.argv.includes('--recurring-issues')){
+      const {checkRecurringIssues}=await import('./recurringIssues.mjs')
+      return await checkRecurringIssues({page,browser,origin,client,secondSession,location,workspace,session,device,output})
     }
     if(process.argv.includes('--business-knowledge')){
       const {checkKnowledge}=await import('./businessKnowledge.mjs')

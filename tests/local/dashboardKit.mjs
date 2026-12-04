@@ -61,6 +61,7 @@ export async function checkDashboardKit({ origin, session, client }) {
       await navigation.getByRole('link',{name:'Recurring issues',exact:true}).focus()
       await page.keyboard.press('Enter')
       await page.waitForURL(url=>url.pathname===paths[2])
+      await page.getByRole('link',{name:'Browse feedback themes'}).click()
       await page.getByRole('heading',{name:'Pickup waits',exact:true}).waitFor()
       await page.getByRole('link',{name:'View all 27 responses'}).click()
       await page.getByText(/^27 responses/).waitFor()

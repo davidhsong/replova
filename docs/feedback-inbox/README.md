@@ -5,13 +5,13 @@ The inbox at `/dashboard/feedback` shows original submissions from the owner's a
 ## Reading and acting on feedback
 
 - Search matches the written comment or recorded placement. The database applies filters before computing counts, pagination and CSV export. Device, location, review status, rating, date, category, topic, employee mention and processing state can be combined. Growth and Agency workspaces can also filter by recorded sentiment, including mixed experiences.
-- A recurring issue requires two distinct submissions reporting a concern in the same operational category at the same location during the selected period. The detail panel keeps individual observations and their supporting passages visible, including multiple observations within one category.
+- A recurring issue requires two distinct first-party submissions reporting the same experience at the same location during the selected period. The detail panel links each qualifying pattern to its issue workspace and keeps individual observations and their supporting passages visible. The matching rules are documented in [Recurring issue intelligence](../recurring-issues/README.md).
 - Owners can review a submission, correct concern and praise topics, retry eligible failed analysis, inspect related issues, and create or open a corrective plan. Investigations retain a link to the selected response and check its location and date scope when retrieving evidence.
 - Existing devices continue to use the anonymous encounter form. The inbox excludes test visits. Previously imported demonstration reviews retain their provenance, original publication dates and transcription flags.
 
 ## Data and release requirements
 
-Apply migration `064_feedback_inbox.sql` after the preceding workspace migrations and before deploying the application. The new query functions are available to the service role. The application supplies location IDs resolved from the authenticated workspace.
+Apply migrations `064_feedback_inbox.sql` and `065_recurring_issue_intelligence.sql` in order after the preceding workspace migrations and before deploying the application. The query functions are available to the service role. The application supplies location IDs resolved from the authenticated workspace.
 
 Newly analyzed comments can include a stored AI summary. Older records retain their original analysis and excerpts. Processing history shows the timestamps and attempt count available for each submission. Owner topic corrections preserve the original comment. Rating-only submissions require no model call.
 

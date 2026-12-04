@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { rm } from 'node:fs/promises'
 import { createServer as createSocketServer } from 'node:net'
 import { setTimeout as delay } from 'node:timers/promises'
 import { profileNavigation } from './navigationProfile.mjs'
@@ -22,7 +23,6 @@ import {
   openSync,
   writeFileSync,
   closeSync,
-  rmSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -82,7 +82,7 @@ async function close() {
     path.dirname(path.resolve(lab)) === path.resolve(tmpdir()) &&
     path.basename(lab).startsWith('replova-run-')
   ) {
-    rmSync(lab, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+    await rm(lab, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
   }
 }
 async function run() {
@@ -244,6 +244,9 @@ async function run() {
             return res.end()
           }
           const result = feature === 'auto_reply' ? { reply: 'Thank you for visiting us.' }
+            : request.text.format.schema.properties.factors ? {scope,factors:[],hypotheses:['Pickup estimates may differ from actual collection times.'],
+              missing:['The feedback does not record promised and actual pickup times or shift coverage.'],nextSteps:['Compare promised and actual collection times using the approved procedure.'],
+              followUps:['Which original submissions mention collection times?'],interestTopic:'none'}
             : feature === 'dashboard_playbook_draft' ? {title:'Reduce reception waits',owner_id:null,target:4,days:7,action:'Review wait times with the reception team.'}
             : feature === 'demo_feedback_answer' ? { scope, points:['Sample feedback answer.'] }
             : { scope, answer:emptyWorkspace ? 'There is no customer feedback yet.' : 'Sample answer.', followUps:[] }

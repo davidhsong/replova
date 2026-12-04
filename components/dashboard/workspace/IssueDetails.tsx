@@ -95,8 +95,8 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
     polarity: undefined,
   })
   const eventForm = (stage: string) => changeIssue.bind(null, query, latest?.id ?? 0, stage)
-  const evidenceLink = (id: string) =>
-    dashboardUrl('/dashboard/feedback', { location: issue.location, entry: id })
+  const evidenceLink = (id: string, historical = false) =>
+    dashboardUrl('/dashboard/feedback', historical ? {} : scope.query, { location: issue.location, entry: id })
   return (
     <div className={styles.view + ' ' + css.workspace} data-view="themes">
       <Link className={css.back} href={back}>
@@ -411,7 +411,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
                 {(saved ?? []).slice(0, 10).map((r: { id: string; at: string; passage: string }) => (
                   <div key={r.id}>
                     <p>{r.passage}</p>
-                    <Link href={evidenceLink(r.id)}>Open original · {dateLabel(r.at)}</Link>
+                    <Link href={evidenceLink(r.id, true)}>Open original · {dateLabel(r.at)}</Link>
                   </div>
                 ))}
                 {!saved?.length && <p>No matching observations on this page.</p>}
