@@ -3,8 +3,8 @@ import type { Day } from '@/lib/workspaceFeedback'
 import { DeviceChartPoints } from './DeviceChartPoints'
 import styles from './WorkspaceViews.module.css'
 
-const ratingColors = ['#294b6c','#a9b8c5','#b98260']
-const lineColors = ['#23496e','#468277','#526fb3','#835988','#8f9ba6']
+const ratingColors = ['var(--chart-primary)','var(--chart-secondary)','var(--chart-light)']
+const lineColors = ['#344258','#71839a','#525e65','#84857d','#6a6779']
 export type Column = { label: string; values: number[]; day?: string; through?: string }
 export type Series = { id: string; name: string; values: number[]; color?: string }
 const pointDate = new Intl.DateTimeFormat('en-US',{ month:'short', day:'numeric', year:'numeric', timeZone:'UTC' })
@@ -22,7 +22,7 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
   seriesMax?: number
 }) {
   const w = 368, h = large ? 196 : 135, bottom = h - (mode === 'themes' ? 34 : 20), top = 15, left = 24, right = w - 10
-  const palette = mode === 'themes' ? ['#527e73','#ad7758'] : ratingColors
+  const palette = mode === 'themes' ? ['#344258','#a9b3c0'] : ratingColors
   const totals = columns.map(column => column.values.reduce((a, b) => a + b, 0))
   const max = Math.max(1, seriesMax ?? Math.max(...totals))
   const step = series ? Math.ceil(max / 4) : max <= 4 ? 1 : Math.ceil(max / 4 / 5) * 5
@@ -38,7 +38,7 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
     <div className={styles.chartPlot}>
     <svg viewBox={`0 0 ${w} ${h}`} role={destinations ? 'group' : 'img'} aria-label={label}>
       {Array.from({ length: 5 }, (_, i) => <g key={i}>
-        <line x1={left} x2={right} y1={y(i * step)} y2={y(i * step)} stroke="#dce4e9" strokeDasharray={i ? '2 3' : undefined} />
+        <line x1={left} x2={right} y1={y(i * step)} y2={y(i * step)} stroke="var(--workspace-rule)" />
         <text x={left - 5} y={y(i * step) + 3} textAnchor="end">{i * step}</text>
       </g>)}
       {columns.map(({ label, values }, i) => {
@@ -81,7 +81,7 @@ export function Chart({ columns, series, mode = 'ratings', label, large = false,
 
 export function Legend({ labels, mode }: { labels: string[]; mode?: 'themes' | 'devices' }) {
   return <div className={styles.legend + (mode === 'devices' ? ' ' + styles.deviceLegend : mode === 'themes' ? ' ' + styles.themeLegend : '')}>{labels.map((label, i) => <span key={label}>
-    <i style={{ background: (mode === 'devices' ? lineColors : mode === 'themes' ? ['#527e73','#ad7758'] : ratingColors)[i] }} />{label}
+    <i style={{ background: (mode === 'devices' ? lineColors : mode === 'themes' ? ['#344258','#a9b3c0'] : ratingColors)[i] }} />{label}
   </span>)}</div>
 }
 

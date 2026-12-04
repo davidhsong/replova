@@ -93,9 +93,9 @@ export default function DashboardHeader({
           aria-expanded={navigationOpen}
           onClick={onNavigationToggle}
         >
-          {primary ? <ReplovaLogo height={22} decorative /> : <MenuIcon />}
+          <MenuIcon />
         </button>
-        {!sideOnly && <button
+        {!primary && <button
           type="button"
           className={styles.collapseButton}
           aria-label={navigationCollapsed ? 'Expand navigation' : 'Collapse navigation'}
@@ -105,7 +105,7 @@ export default function DashboardHeader({
         >
           <NavigationRailIcon collapsed={navigationCollapsed} />
         </button>}
-        {primary && !sideOnly && <button type="button" className={styles.crumbToggle}
+        {primary && <button type="button" className={styles.crumbToggle}
           aria-label={navigationCollapsed ? 'Expand navigation' : 'Collapse navigation'}
           aria-controls="dashboard-navigation" aria-expanded={!navigationCollapsed}
           onClick={onNavigationCollapseToggle}>
@@ -126,14 +126,14 @@ export default function DashboardHeader({
         {plan && !primary && <span className={styles.planLabel}>{PLAN_LABELS[plan]}</span>}
         <button
           type="button"
-          ref={trigger} className={styles.assistantToggle}
+          hidden={pathname === '/dashboard/assistant'} ref={trigger} className={styles.assistantToggle}
           aria-label={assistantOpen ? 'Close ask Replova AI' : 'Open ask Replova AI'}
           aria-controls="ask-replova-panel"
           aria-expanded={assistantOpen}
           onClick={onAssistantToggle}
         >
           <span className={styles.assistantIcon}><ReplovaLogo variant="icon" surface="dark" height={12} decorative /></span>
-          <span>ask Replova AI</span>
+          <span>Ask Replova</span>
           {pathname && <svg className={styles.assistantChevron} viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>}
         </button>
       </div>

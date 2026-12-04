@@ -6,12 +6,13 @@ import { createContext, useContext, type ReactNode } from 'react'
 import styles from './DashboardNavigation.module.css'
 
 export const primaryPages = [
-  ['/dashboard', 'Overview'],
-  ['/dashboard/feedback', 'All Feedback'],
-  ['/dashboard/themes', 'Themes'],
+  ['/dashboard', 'Command center'],
+  ['/dashboard/feedback', 'Feedback inbox'],
+  ['/dashboard/themes', 'Recurring issues'],
   ['/dashboard/playbooks', 'Playbooks'],
-  ['/dashboard/devices', 'Live Devices'],
+  ['/dashboard/devices', 'Live devices'],
   ['/dashboard/team', 'Team'],
+  ['/dashboard/assistant', 'Ask Replova'],
 ] as const
 
 export function usesWorkspaceShell(pathname: string) {
@@ -68,6 +69,7 @@ const icons = [
   'M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 3h8v4H8zM8 14l2.5 2.5L16 11',
   'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Zm3 13v2m10-2v2M9 9a4 4 0 0 1 0 5m3-7a7 7 0 0 1 0 9',
   'M15 20v-2a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v2m18 0v-2a3 3 0 0 0-3-3M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm3-3.5a3.5 3.5 0 0 1 0 7',
+  'M4 5h16v12H9l-5 4V5zM8 10h8M8 13h5',
 ]
 
 export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
@@ -80,7 +82,7 @@ export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
     {primaryPages.map(([path, label], i) => overviewOnly && i !== index ? <span key={path} className={styles.sampleItem} aria-disabled="true">
       {variant === 'side' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[i]} /></svg>}{label}
     </span> : <Link key={path} href={overviewOnly ? '#overview' : preview ? previewHref(path) : path + scope}
-      aria-current={i === index ? 'page' : undefined}
+      aria-label={label} title={label} aria-current={i === index ? 'page' : undefined}
       onMouseEnter={() => { if (!preview && !overviewOnly && i !== index) router.prefetch(path + scope) }}
       onFocus={() => { if (!preview && !overviewOnly && i !== index) router.prefetch(path + scope) }}
       onNavigate={event => { event.preventDefault(); navigate(path + scope) }}>

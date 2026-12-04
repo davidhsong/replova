@@ -1,3 +1,4 @@
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import { checked, pilotContext } from '@/lib/pilot/access'
 import type { Query } from '@/lib/pilot/feedback'
@@ -64,7 +65,7 @@ export async function WorkspaceDevices({ query: filters }: { query: Query }) {
   const types = [...Map.groupBy(matching, ({ device }) => device.type ?? 'Unspecified')]
 
   return <div className={styles.view} data-view="devices">
-    <h1 className={styles.srOnly}>Live Devices</h1>
+    <EditorialTitle level={1} lead="Live" accent="devices" />
     <ViewFilters path={path} scope={scope}><ScopeBar scope={scope} action={<DeviceSetup launch={query.setup} />}>
       <Select name="type" label="Device type" value={query.type} options={[[ '', 'All types'], ['Tap','Replova Tap'], ['Dot','Replova Dot']]} />
       <Select name="source" label="Device" value={query.source} options={[

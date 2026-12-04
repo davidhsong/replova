@@ -199,7 +199,7 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
     <header className={styles.header}>
       {workspace || publicPreview ? <button type="button" className={styles.newChat} onClick={newChat}>New chat</button>
         : <span>{turns.length ? 'Conversation' : 'New chat'}</span>}
-      <button type="button" onClick={onClose} aria-label="Close Ask Replova">×</button>
+      {onClose && <button type="button" onClick={onClose} aria-label="Close Ask Replova">×</button>}
     </header>
     <div ref={log} className={styles.thread} role="log" tabIndex={0} aria-label="Conversation" aria-live="polite" aria-relevant="additions text"
       onScroll={event=>{
@@ -214,7 +214,7 @@ export function DemoChat({ product, workspace, onClose, publicPreview }: {
       }}>
       <div ref={content}>
       {!turns.length && <div className={styles.welcome}>
-        <h3>How can I help?</h3>
+        <h3>What would you like to improve?</h3>
         <div className={styles.presets}>{(suggestionsUrl?starters.suggestions:defaultChatSuggestions).map(question => <button type="button" key={question} onClick={() => send(question)}>
           <span className={styles.tile}><ReplovaLogo variant="icon" surface="dark" height={12} decorative /></span>
           {question}<span aria-hidden="true" className={styles.arrow}>→</span>

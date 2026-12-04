@@ -1,3 +1,4 @@
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import type { ReactNode } from 'react'
 import { DashboardFilterLink, DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
 import { createDashboardPlan, updateDashboardPlan } from '@/app/dashboard/workspace-actions'
@@ -52,7 +53,7 @@ export async function WorkspacePlaybooks({ query }: { query: Query }) {
   const details = selected?.book
   const allowCreate = scope.locations.length > 0 && filtered.length > 0
   return <div className={styles.view} data-view="playbooks">
-    <h1 className={styles.srOnly}>Playbooks</h1>
+    <EditorialTitle level={1} lead="Business" accent="playbooks" />
     <ViewFilters path={path} scope={scope}><ScopeBar scope={scope} comparison="Evidence period for suggested playbooks">
       {query.theme && <input type="hidden" name="theme" value={query.theme} />}
       {query.plan && <input type="hidden" name="plan" value={query.plan} />}

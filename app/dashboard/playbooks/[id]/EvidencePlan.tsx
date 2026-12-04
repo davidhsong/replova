@@ -1,3 +1,4 @@
+import { ActivityPanel } from '@/components/dashboard/workspace/ActivityPanel'
 import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import { checked, type pilotContext } from '@/lib/pilot/access'
@@ -197,14 +198,13 @@ export default async function EvidencePlan({
           {format(snap.evidence[snap.evidence.length - 1].at)} – {format(snap.evidence[0].at)} ·{' '}
           {snap.timezone}
         </p>
-        <details open={s.route === 'safety'}>
-          <summary>View details · Original evidence</summary>
+        <ActivityPanel title="View details · Original evidence" initiallyOpen={s.route === 'safety'}>
           <p>
             {snap.evidence.length} of {snap.total} eligible submissions. Saved{' '}
             {format(snap.captured)}.
           </p>
           {visits(snap.evidence)}
-        </details>
+        </ActivityPanel>
         {b.added_evidence.length > 0 && (
           <details>
             <summary>View details · Added evidence ({b.added_evidence.length})</summary>

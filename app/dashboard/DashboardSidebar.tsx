@@ -14,6 +14,8 @@ import { getSupabaseBrowser } from '@/utils/supabase/client'
 import type { Plan } from '@/lib/planLimits'
 import { dashboardProducts, productRoutes, selectedProduct, type DashboardProduct } from '@/lib/dashboardProduct'
 import styles from './DashboardSidebar.module.css'
+import { WorkspaceSearch } from '@/components/dashboard/shell/WorkspaceSearch'
+import { NavItemIcon } from '@/components/marketing/NavItemIcon'
 import { DashboardNavigation, WorkspaceNavigation, usesWorkspaceShell } from '@/components/dashboard/shell/DashboardNavigation'
 
 type Location = { id: string; name: string; active: boolean }
@@ -28,6 +30,7 @@ interface Props {
   locations: Location[]
   activeLocationId: string | null
   locationLimit: number
+  recruiting?: boolean
   overviewOnly?: boolean
 }
 
@@ -62,6 +65,7 @@ export function DashboardSidebarContent({
   activeLocationId,
   locationLimit,
   overviewOnly,
+  recruiting,
   pathname,
   product,
 }: Props & { pathname:string; product:DashboardProduct }) {
@@ -85,8 +89,9 @@ export function DashboardSidebarContent({
       if (!accountMenuRef.current?.contains(event.target)) setAccountMenuOpen(false)
     }
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && accountMenuOpen) {
         setAccountMenuOpen(false)
+        accountTrigger.current?.focus()
       }
     }
     document.addEventListener('pointerdown', closeMenus)
@@ -113,7 +118,7 @@ export function DashboardSidebarContent({
         <ReplovaLogo
           className={styles.brandFull}
           variant="primary"
-          surface="light"
+          surface="dark"
           height={32}
           decorative
           eager
@@ -121,13 +126,14 @@ export function DashboardSidebarContent({
         <ReplovaLogo
           className={styles.brandIcon}
           variant="icon"
-          surface="light"
+          surface="dark"
           height={22}
           decorative
           eager
         />
       </Link>
 
+      {!overviewOnly && <WorkspaceSearch locations={locations} />}
       {!isWorkspace && <>
       <label className={styles.productPicker}><span>Product</span><b className={styles.compactProduct} aria-hidden="true">{product}</b>
         <select aria-label="Switch product" value={product} onChange={e=>router.push(productRoutes[e.target.value as DashboardProduct])}>
@@ -162,26 +168,33 @@ export function DashboardSidebarContent({
 
 
       </>}
+      <div className={styles.railScroll}><span className={styles.groupTitle}>Workspace</span>
       <DashboardNavigation variant="side" />
+      {!overviewOnly && <nav className={styles.knowledgeNav} aria-label="Business knowledge">
+        <span className={styles.groupTitle}>Business knowledge</span>
+        <Link href="/dashboard/playbook" aria-label="Procedure library" title="Procedure library" aria-current={pathname === '/dashboard/playbook' ? 'page' : undefined}><NavItemIcon name="document" /><span>Procedure library</span></Link>
+        <Link href="/dashboard/playbooks?legacy=1" aria-label="Workflow history" title="Workflow history"><NavItemIcon name="tasks" /><span>Workflow history</span></Link>
+      </nav>}
+      {!overviewOnly && <details className={styles.tools}><summary>Business tools</summary>
+        <Link href="/dashboard/reviews">Review center</Link>
+        {plan !== 'starter' && locations.length > 0 && <Link href="/dashboard/competitors">Competitors</Link>}
+        <Link href="/dashboard/tap">Tap placements</Link>
+        {recruiting && <Link href="/dashboard/applicants">Applicants</Link>}
+        <a href="mailto:support@replova.app">Contact support</a>
+      </details>}
       {!isWorkspace && (
       <div className={styles.navigation}>
         {product === 'AI' && <div className="secondary-tools">
-          <Link href="/dashboard/playbook">Procedure library</Link>
           <Link href="/dashboard/playbook?view=review">
             Needs action {pendingReviewCount || ''}
           </Link>
           <Link href="/dashboard/playbook?view=tasks">Team tasks</Link>
-          <Link href="/dashboard/reviews">Review center</Link>
           <Link href="/dashboard/feedback-demo">Feedback demo</Link>
-          {locations.length > 0 && (
-            <>
-              <Link href="/dashboard/competitors">Competitors</Link>
-              <Link href="/dashboard/review-requests">Review requests</Link>
-            </>
-          )}
+
         </div>}
       </div>
       )}
+      </div>
       <div className={styles.accountArea} ref={accountMenuRef}>
         <div id="dashboard-account-menu" className={styles.accountMenu} role="menu" data-open={accountMenuOpen}
           aria-hidden={!accountMenuOpen} inert={!accountMenuOpen} onClick={() => setAccountMenuOpen(false)}>

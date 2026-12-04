@@ -1,3 +1,4 @@
+import { ActivityPanel } from '@/components/dashboard/workspace/ActivityPanel'
 import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
 import EvidencePlan, {usesEvidenceWorkflow, type EvidencePlanRecord} from './EvidencePlan'
@@ -373,8 +374,7 @@ export default async function Issue({
         </div>
         {s.kind !== 'internal' && <div className="pilot-desktop-compare">{compare}</div>}
       </div>
-      <details open={before > 0 || undefined}>
-        <summary>View details and provider activity</summary>
+      <ActivityPanel title="View details and provider activity" initiallyOpen={before > 0}>
         {!log?.length && <p>No actions recorded yet.</p>}
         {log?.slice(0, 25).map((a) => (
           <article className="pilot-row" key={a.id}>
@@ -394,7 +394,7 @@ export default async function Issue({
         ))}
         {log && log.length > 25 && <Link href={`?before=${log[24].revision}`}>Older activity</Link>}
         {before > 0 && <Link href={`/dashboard/playbooks/${id}`}>Latest activity</Link>}
-      </details>
+      </ActivityPanel>
       <div className="pilot-links">
         <Link href="/dashboard/playbooks">All Playbooks</Link>
         <Link href="/dashboard/settings/providers">Provider integrations</Link>

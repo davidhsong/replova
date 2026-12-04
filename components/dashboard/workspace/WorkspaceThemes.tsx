@@ -1,3 +1,4 @@
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import Link from 'next/link'
 import { dashboardUrl, dateLabel, feedbackPage, feedbackScope, percent, share, workspaceSummary } from '@/lib/workspaceFeedback'
@@ -27,7 +28,7 @@ export async function WorkspaceThemes({ query }: { query: Query }) {
   const related = (playbooks ?? []).find(p => p.location_id === matches?.rows[0]?.location_id) ?? playbooks?.[0]
   const target = related?.location_id ?? scope.location?.id ?? matches?.rows[0]?.location_id
   return <div className={styles.view} data-view="themes">
-    <h1 className={styles.srOnly}>Themes</h1>
+    <EditorialTitle level={1} lead="Recurring" accent="issues" />
     <ViewFilters path={path} scope={scope}>
       {query.theme && <input type="hidden" name="theme" value={query.theme} />}
       {query.polarity && <input type="hidden" name="polarity" value={query.polarity} />}

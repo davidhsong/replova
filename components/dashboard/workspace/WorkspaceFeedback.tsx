@@ -1,3 +1,4 @@
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import Link from 'next/link'
 import { dashboardUrl, dateLabel, feedbackPage, feedbackScope, workspaceSummary, workspaceDevices, pageSize } from '@/lib/workspaceFeedback'
@@ -31,7 +32,7 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
     </span>)}{comment.slice(mentions[mentions.length - 1].end)}</> : comment
   }
   return <div className={styles.view} data-view="feedback" data-employee-filter={mentioned ? true : undefined}>
-    <h1 className={styles.srOnly}>All Feedback</h1>
+    <EditorialTitle level={1} lead="Feedback" accent="inbox" />
     <ViewFilters path={path} scope={scope} card="feedback-results">
       {query.entry && <input type="hidden" name="entry" value={query.entry} />}
       <ScopeBar scope={scope}>

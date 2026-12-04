@@ -1627,3 +1627,9 @@
     animation: none;
   }
 }
+
+.page { --ink:var(--workspace-ink); --muted:var(--workspace-muted); --line:var(--workspace-rule); --paper:var(--workspace-surface); --soft:var(--workspace-canvas); background:var(--soft); }
+.topbar { padding:clamp(18px,2.6cqw,38px); background:transparent; }
+.topbar h1 { font:430 clamp(34px,3.4cqw,48px)/1.05 var(--editorial-face); }
+.page :is(.primaryButton,.secondaryButton) { border-radius:var(--control-radius); }
+.page .primaryButton { background:var(--workspace-ink); }

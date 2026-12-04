@@ -1,7 +1,8 @@
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
 import { feedbackPage, share, shiftDay, signed, workspaceScope, workspaceSummary, type WorkspaceScope, type Summary, type FeedbackRow } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
-import { Chart, chartPeriods, dayColumns, Legend } from './Charts'
+import { chartPeriods, dayColumns } from './Charts'
 import { CollapsibleChart, TrendChart } from './TrendChart'
 import { Card, Empty, EvidenceLink, ScopeBar, ViewFilters, styles } from './ViewParts'
 
@@ -44,21 +45,26 @@ export function OverviewView({ scope, summary, example, preview }: {
   const columns = longRange?.columns ?? dayColumns(scope.start, scope.days, current)
   const ratingLabels = ['4–5 stars', '3 stars', '1–2 stars']
   return <div className={styles.view} data-view="overview">
-    <h1 className={styles.srOnly}>Overview</h1>
+    <EditorialTitle level={1} lead="Command" accent="center" />
     <ViewFilters path={preview ? '#overview' : '/dashboard'} scope={scope}><ScopeBar scope={scope} comparison="prior" allowAllDates={!preview} /></ViewFilters>
-    <div className={styles.columns}>
+    {leader && <aside className={styles.recommendation}>
+      <span aria-hidden="true">↗</span>
+      <p><strong>{leader.name}</strong> appeared in {leader.concern} of {total} responses. Review the comments with your team.</p>
+      {!preview && <EvidenceLink scope={scope} query={{ theme: leader.key, polarity: 'concern' }}>View evidence</EvidenceLink>}
+    </aside>}
+    <div className={styles.overviewGrid}>
       <Card title="Customer experience" description={total ? `${Math.round(share(sum(current, 'high'), total))}% of respondents rated their visit 4 or 5 stars.` : 'Ratings and responses for the selected period'}>
         <div className={styles.metrics}>
           <div><strong>{total.toLocaleString()}</strong>{previous > 0 && <small>{signed(total - previous)}<br /><span>vs. prior {scope.days} days</span></small>}<p>Feedback submissions</p></div>
           <div><strong>{total ? average.toFixed(1) : '—'}</strong>{total > 0 && <span> / 5</span>}{previous > 0 && total > 0 && <small>{signed(average - previousAverage, 1)}<br /><span>vs. prior {scope.days} days</span></small>}<p>Average rating</p></div>
         </div>
-        {preview ? <><Chart columns={columns} label="Daily rating distribution" /><Legend labels={ratingLabels} /></>
-          : <CollapsibleChart inline title="Ratings over time" description={longRange ? `Responses per ${longRange.interval}-day interval` : 'Daily responses'}>
+        <CollapsibleChart inline title="Ratings over time" description={longRange ? `Responses per ${longRange.interval}-day interval` : 'Daily responses'}>
             <TrendChart columns={columns} series={ratingLabels.map((name, index) => ({ id: name, name, values: columns.map(column => column.values[index]) }))}
               label="Rating distribution over time" />
-          </CollapsibleChart>}
-        <div className={styles.section}>
-          <h2>What changed in customer feedback</h2>
+          </CollapsibleChart>
+      </Card>
+      <Card title="What changed in customer feedback">
+        <div className={styles.changes}>
           {scope.q.range !== 'all' && <p>See which concerns made up more or less of your feedback than in the previous {scope.days} {scope.days === 1 ? 'day' : 'days'}.</p>}
           {total && previous && movers.length ? <ul className={styles.concernChanges}>
             {movers.map(topic => {
@@ -86,17 +92,15 @@ export function OverviewView({ scope, summary, example, preview }: {
             : 'You’ll see a comparison once both periods have customer feedback.'}</Empty>}
         </div>
       </Card>
-      <div className={styles.stack}>
         <Card title="What customers mention" description="Most-mentioned topics in written feedback">
           {topics.some(t => t.praise || t.concern) ? <>
-            <table className={styles.table}>
-              <thead><tr><th>Topic</th><th>Praise</th><th>Concerns</th></tr></thead>
-              <tbody>{topics.filter(t => t.praise || t.concern).slice(0, 4).map(t => <tr key={t.key}><th>
+            <ul className={styles.topicBars}>{topics.filter(t => t.praise || t.concern).slice(0, 5).map(t =>
+              <li key={t.key}>
                 <DashboardPanelLink href={'/dashboard/themes?' + new URLSearchParams({ location: scope.location?.id ?? 'all', start: scope.start, end: scope.end, theme: t.key })}>{t.name}</DashboardPanelLink>
-              </th>
-                <td>{t.praise}<meter aria-label={t.name + ' praise'} max={maximum} value={t.praise} /></td>
-                <td>{t.concern}<meter aria-label={t.name + ' concerns'} max={maximum} value={t.concern} /></td></tr>)}</tbody>
-            </table><p className={styles.note}>A response can mention more than one topic.</p>
+                <div className={styles.barPair}>{[['Praise', t.praise], ['Concerns', t.concern]].map(([label, count]) =>
+                  <div key={label} title={label + ': ' + count}><i style={{ width: (Number(count) / maximum * 100) + '%' }} /><span aria-label={label + ': ' + count}>{count}</span></div>)}</div>
+              </li>)}</ul>
+            <div className={styles.barKey}><span>Praise</span><span>Concerns</span></div><p className={styles.note}>A response can mention more than one topic.</p>
           </> : <Empty>Customer themes will appear as written feedback is analyzed.</Empty>}
         </Card>
         <Card title="Where to focus next" description={leader ? `${leader.name} drew the most concerns (${leader.concern} of ${total} responses).` : undefined}>
@@ -110,7 +114,6 @@ export function OverviewView({ scope, summary, example, preview }: {
           </div> : <Empty>{total ? 'No analyzed concerns in this period.' : 'Collect customer feedback to identify your next opportunity.'}</Empty>}
           {!preview && !scope.locations.length && <DashboardPanelLink className={styles.button} href="/dashboard/devices?setup=open">Create a location and set up a device</DashboardPanelLink>}
         </Card>
-      </div>
     </div>
 
   </div>

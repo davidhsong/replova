@@ -48,6 +48,7 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
   if (!restaurants || restaurants.length === 0) {
     const accountOnlyRoutes = new Set([
       '/dashboard',
+      '/dashboard/assistant',
       '/dashboard/feedback-demo',
       '/dashboard/feedback',
       '/dashboard/themes',
@@ -85,7 +86,7 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
           workspaceName={workspace.name} workspaceId={workspace.id} userId={user.id} locationId={selectedLocation && selectedLocation.workspace_id === workspace.id ? selectedLocation.id : null}
           locationNames={Object.fromEntries(restaurants.filter(r => r.workspace_id === workspace.id).map(r => [r.id, r.name]))} plan={plan}
           sidebar={(
-            <DashboardSidebar
+            <DashboardSidebar recruiting={isCareersAdmin}
               restaurantName={workspace.name}
               plan={plan}
               displayName={displayName}
@@ -194,7 +195,7 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
         workspaceName={workspace.name} workspaceId={workspace.id} userId={user.id} locationId={selectedLocation && selectedLocation.workspace_id === workspace.id ? selectedLocation.id : null}
         locationNames={Object.fromEntries(restaurants.filter(r => r.workspace_id === workspace.id).map(r => [r.id, r.name]))} plan={plan}
         sidebar={(
-          <DashboardSidebar
+          <DashboardSidebar recruiting={isCareersAdmin}
             restaurantName={activeRestaurant.name}
             plan={plan}
             displayName={displayName}
