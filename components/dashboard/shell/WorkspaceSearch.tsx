@@ -13,7 +13,7 @@ export function WorkspaceSearch({ locations }: { locations: { id: string; name: 
   const search = query.trim().toLowerCase()
   const destinations = [
     ...primaryPages.map(([path, name]) => ({ name, href: path + scope, group: 'Workspace' })),
-    ...[['Operational agents','/dashboard/agents'], ['Procedure library','/dashboard/playbook'], ['Workflow history','/dashboard/playbooks?legacy=1'], ['Settings','/dashboard/settings'], ['Billing','/dashboard/billing']]
+    ...[['Business knowledge','/dashboard/knowledge'], ['Operational agents','/dashboard/agents'], ['Procedure library','/dashboard/playbook'], ['Workflow history','/dashboard/playbooks?legacy=1'], ['Settings','/dashboard/settings'], ['Billing','/dashboard/billing']]
       .map(([name, href]) => ({ name, href, group: 'Workspace' })),
     ...locations.map(({ id, name }) => {
       const params = new URLSearchParams(scope)

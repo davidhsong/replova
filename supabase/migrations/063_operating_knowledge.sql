@@ -50,4 +50,20 @@ language sql stable set search_path=public,pg_temp as $$
 $$;
 revoke all on function public.match_operating_knowledge(uuid,uuid,text[]) from public,anon,authenticated;
 grant execute on function public.match_operating_knowledge(uuid,uuid,text[]) to service_role;
+create view public.operating_source_directory with(security_invoker=true) as
+ select workspace_id,location_id,source_id as id,title,category,
+ case when status='Approved' and effective>current_date then 'Scheduled' when status='Approved' and expires<current_date then 'Expired' else status end as status,
+ updated_at as date,'/dashboard/knowledge/'||source_id as href from operating_knowledge_current
+ union all select workspace_id,null,id,title,'Standard operating procedures',status,updated_at,
+ '/dashboard/knowledge/procedure?procedure='||id||'&version='||current_version from playbook_procedures
+ union all select workspace_id,null,id,display_name,'People and responsibilities',job_title,updated_at,
+ '/dashboard/team?member='||id from playbook_people where active
+ union all select r.workspace_id,r.id,b.id,b.theme,'Business Playbooks','Saved plan',
+ greatest(b.created_at,(select max(a.created_at) from issue_activity a where a.run_id=b.id)),
+ '/dashboard/playbooks/'||b.id from issue_playbooks b join restaurants r on r.id=b.location_id where not b.is_test and b.archived_at is null
+ union all select workspace_id,id,id,name,'Locations','Active',null,'/dashboard?location='||id from restaurants where active
+ union all select workspace_id,null,id,name,'Employee roles','Active',updated_at,'/dashboard/knowledge/role?role='||id from playbook_roles where active
+ union all select id,null,id,name,'Business information','Workspace profile',null,'/dashboard/settings' from business_workspaces where status='active';
+revoke all on public.operating_source_directory from public,anon,authenticated;
+grant select on public.operating_source_directory to service_role;
 commit;

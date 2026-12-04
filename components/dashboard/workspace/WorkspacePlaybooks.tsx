@@ -143,6 +143,9 @@ async function PlanDetails({ book, scope }: { book: WorkspaceBook; scope: Worksp
         <FormButton>Save plan</FormButton>
       </form>
     </details>
+    {!!saved.knowledge?.length && <details className={styles.planEdit}><summary>Operating guidance used for this plan</summary>
+      {saved.knowledge.map(source=><div key={source.href}><a href={source.href}>{source.label}</a><p>{source.detail}</p></div>)}
+    </details>}
     <div className={styles.inset}>
       <h3>{book.theme} concerns</h3>
       <div className={styles.metrics}><div><strong>{percent(share(baselineConcern,baselineTotal))}</strong><p>Starting share</p></div>

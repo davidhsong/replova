@@ -16,7 +16,7 @@ export const primaryPages = [
 ] as const
 
 export function usesWorkspaceShell(pathname: string) {
-  return pathname === '/dashboard/agents' || pathname.startsWith('/dashboard/agents/') || primaryPages.some(([path]) => pathname === path) || pathname === '/dashboard/billing' || pathname.startsWith('/dashboard/settings')
+  return pathname === '/dashboard/knowledge' || pathname.startsWith('/dashboard/knowledge/') || pathname === '/dashboard/agents' || pathname.startsWith('/dashboard/agents/') || primaryPages.some(([path]) => pathname === path) || pathname === '/dashboard/billing' || pathname.startsWith('/dashboard/settings')
 }
 
 export const WorkspaceNavigation = createContext<{
