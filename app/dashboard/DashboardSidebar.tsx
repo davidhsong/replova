@@ -70,7 +70,7 @@ export function DashboardSidebarContent({
   product,
 }: Props & { pathname:string; product:DashboardProduct }) {
   const router = useRouter()
-  const { navigate, workflowHistory } = useContext(WorkspaceNavigation)
+  const { navigate, workflowHistory, scope } = useContext(WorkspaceNavigation)
   const isWorkspace = overviewOnly || usesWorkspaceShell(pathname)
   const shared = (path: string) => product === 'Dot' ? path : path + '?product=' + product
   const [pendingReviewCount, setPendingReviewCount] = useState(0)
@@ -170,12 +170,12 @@ export function DashboardSidebarContent({
       </details>}
       <div className={styles.railScroll}><span className={styles.groupTitle}>Workspace</span>
       <DashboardNavigation variant="side" />
-      {!overviewOnly && <nav className={styles.knowledgeNav} aria-label="Business knowledge">
-        <span className={styles.groupTitle}>Business knowledge</span>
-        <Link href="/dashboard/knowledge" aria-label="Business knowledge" title="Business knowledge" aria-current={pathname.startsWith('/dashboard/knowledge') ? 'page' : undefined}><NavItemIcon name="document" /><span>Source directory</span></Link>
+      {!overviewOnly && <nav className={styles.knowledgeNav} aria-label="Knowledge and automation">
+        <span className={styles.groupTitle}>Knowledge and automation</span>
+        <Link href="/dashboard/knowledge" aria-label="Business knowledge" title="Business knowledge" aria-current={pathname.startsWith('/dashboard/knowledge') ? 'page' : undefined}><NavItemIcon name="document" /><span>Business knowledge</span></Link>
         <Link href="/dashboard/agents" aria-label="Operational agents" title="Operational agents" aria-current={pathname.startsWith('/dashboard/agents') ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Operational agents</span></Link>
         <Link href="/dashboard/playbook" aria-label="Procedure library" title="Procedure library" aria-current={pathname === '/dashboard/playbook' ? 'page' : undefined}><NavItemIcon name="document" /><span>Procedure library</span></Link>
-        <Link href="/dashboard/workflows" aria-label="Workflows" title="Workflows" aria-current={workflowHistory || pathname === '/dashboard/workflows' ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Workflows</span></Link>
+        <Link href={'/dashboard/workflows' + scope} aria-label="Workflows" title="Workflows" aria-current={workflowHistory || pathname === '/dashboard/workflows' ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Workflows</span></Link>
       </nav>}
       {!overviewOnly && <details className={styles.tools}><summary>Business tools</summary>
         <Link href="/dashboard/reviews">Review center</Link>

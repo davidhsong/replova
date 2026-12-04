@@ -257,7 +257,7 @@ export async function IssueDetails({ scope, issue }: { scope: WorkspaceScope; is
             <div className={css.body}>
               <strong>{status}</strong>
               {issue.count>=2 && <p><Link href={dashboardUrl('/dashboard/playbooks',{generate:'1',pattern:issue.pattern,location:issue.location,start:scope.start,end:scope.end})}>Draft playbook from this issue</Link></p>}
-              <p>{issue.count>=2 && <Link href={dashboardUrl('/dashboard/corrective-actions',query,{new:'1'})}>Draft corrective action</Link>} {issue.count>=2 && '· '}<Link href={dashboardUrl('/dashboard/corrective-actions',{location:issue.location,pattern:issue.pattern})}>View linked actions</Link></p>
+              <p>{issue.count>=2 && <><Link href={dashboardUrl('/dashboard/corrective-actions',query,{new:'1'})}>Draft corrective action</Link> · <Link href={dashboardUrl('/dashboard/workflows',{edit:'1',location:issue.location,pattern:issue.pattern})}>Configure feedback workflow</Link> · </>}<Link href={dashboardUrl('/dashboard/corrective-actions',{location:issue.location,pattern:issue.pattern})}>View linked actions</Link></p>
               {plan?.archived_at && <p>Archived playbook · {plan.dashboard_plan?.title || plan.theme}</p>}
               {plan && !plan.archived_at && (
                 <Link

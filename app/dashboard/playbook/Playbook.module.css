@@ -332,8 +332,8 @@
   white-space: nowrap;
 }
 .procedureLinks small {
-  color: #969690;
-  font-size: 8.5px;
+  color: var(--workspace-muted, #595953);
+  font-size: 10px;
   text-transform: uppercase;
 }
 .newProcedureButton {
@@ -674,7 +674,7 @@
   overflow-x: auto;
 }
 .taskHeader,
-.taskTable > button {
+.taskRow {
   min-width: 720px;
   display: grid;
   grid-template-columns: minmax(260px, 2fr) minmax(140px, 1fr) 110px 90px;
@@ -691,7 +691,8 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.taskTable > button {
+.taskRow {
+  position: relative;
   width: 100%;
   min-height: 68px;
   padding: 10px;
@@ -704,19 +705,31 @@
   text-align: left;
   cursor: pointer;
 }
-.taskTable > button:hover {
+.taskRow:focus-within, .taskRow:hover {
   background: #fafaf8;
 }
-.taskTable > button > span:first-child {
+.taskRow > span:first-child {
   display: grid;
   gap: 4px;
   color: var(--ink);
 }
-.taskTable > button strong {
+.taskName {
+  justify-self: start;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
   font-size: 12px;
   font-weight: 620;
 }
-.taskTable > button small {
+.taskName::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.taskRow small {
   color: #898983;
   font-size: 10px;
 }
@@ -1532,7 +1545,7 @@
     height: 44px;
   }
   .taskHeader,
-  .taskTable > button {
+  .taskRow {
     min-width: 650px;
   }
   .comparison {

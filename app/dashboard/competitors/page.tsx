@@ -251,7 +251,7 @@ export default function CompetitorsPage() {
         {atLimit && <p className="simple-message">Limit reached. <a href="/dashboard/billing">View plans</a></p>}
 
         {entries.length > 0 ? (
-          <div className="competitor-table-wrap">
+          <div className="competitor-table-wrap" role="region" aria-label="Competitor comparison" tabIndex={0}>
             <table className="competitor-table">
               <thead>
                 <tr><th>Rank</th><th>Business</th><th>Rating</th><th>Reviews</th><th>vs. you</th><th><span className="sr-only">Actions</span></th></tr>

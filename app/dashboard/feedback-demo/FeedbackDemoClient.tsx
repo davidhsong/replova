@@ -670,7 +670,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
               </div>
               <small>{metrics.totalFeedback} records</small>
             </div>
-            <div className={styles.sentimentBar} aria-label={`${metrics.sentiment.positive} positive, ${metrics.sentiment.neutral} neutral, ${metrics.sentiment.negative} negative`}>
+            <div className={styles.sentimentBar} role="img" aria-label={`${metrics.sentiment.positive} positive, ${metrics.sentiment.neutral} neutral, ${metrics.sentiment.negative} negative`}>
               <span data-tone="positive" style={{ width: `${(metrics.sentiment.positive / sentimentTotal) * 100}%` }} />
               <span data-tone="neutral" style={{ width: `${(metrics.sentiment.neutral / sentimentTotal) * 100}%` }} />
               <span data-tone="negative" style={{ width: `${(metrics.sentiment.negative / sentimentTotal) * 100}%` }} />

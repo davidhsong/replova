@@ -88,7 +88,7 @@ export async function ActionDetail({ a, scope }: { a: CorrectiveAction; scope: W
             <input name="note" required minLength={3} maxLength={1200} />
           </label>
         )}
-        <FormButton primary={['submit', 'approve', 'start', 'complete', 'review outcome'].includes(op)}>
+        <FormButton requireHydration primary={['submit', 'approve', 'start', 'complete', 'review outcome'].includes(op)}>
           {label}
         </FormButton>
       </form>

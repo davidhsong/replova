@@ -46,7 +46,7 @@ function clampPercentage(value: number, max: number) {
 }
 
 function MetricHelp({ label, children }: { label: string; children: ReactNode }) {
-  const anchorRef = useRef<HTMLSpanElement>(null)
+  const anchorRef = useRef<HTMLButtonElement>(null)
   const tooltipRef = useRef<HTMLSpanElement>(null)
   const tooltipId = useId()
   const [open, setOpen] = useState(false)
@@ -96,12 +96,12 @@ function MetricHelp({ label, children }: { label: string; children: ReactNode })
   }
 
   return (
-    <span
+    <button type="button"
       ref={anchorRef}
       className={styles.help}
-      tabIndex={0}
-      aria-label={`${label}: ${String(children)}`}
+      aria-label={`About ${label}`}
       aria-describedby={open ? tooltipId : undefined}
+      onClick={showTooltip}
       onMouseEnter={showTooltip}
       onMouseLeave={() => setOpen(false)}
       onFocus={showTooltip}
@@ -125,7 +125,7 @@ function MetricHelp({ label, children }: { label: string; children: ReactNode })
             document.body,
           )
         : null}
-    </span>
+    </button>
   )
 }
 

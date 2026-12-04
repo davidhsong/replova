@@ -1,7 +1,7 @@
 'use client'
 
 import { HeadingText } from '@/components/HeadingText'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Plan } from '@/lib/planLimits'
 
 const PLAN_META: Record<Plan, { label: string; price: number; color: string }> = {
@@ -45,6 +45,13 @@ export default function TermsModal({ plan, trialEndDate }: Props) {
   const [done, setDone] = useState(false)
   const [error, setError] = useState(false)
 
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const panel = dialog.current
+    if (!done && panel && !panel.open) panel.showModal()
+    return () => panel?.close()
+  }, [done])
+
   const meta = PLAN_META[plan]
   const features = PLAN_FEATURES[plan]
 
@@ -68,15 +75,16 @@ export default function TermsModal({ plan, trialEndDate }: Props) {
   return (
     <>
       {/* Backdrop */}
-      <div className="terms-modal-backdrop" role="presentation" style={{
+      <dialog ref={dialog} className="terms-modal-backdrop" aria-labelledby="terms-modal-title" onCancel={event => event.preventDefault()} style={{
+        width: '100%', height: '100%', maxHeight: 'none', maxWidth: 'none', border: 0,
         position: 'fixed', inset: 0, zIndex: 1000,
         background: 'rgba(0,0,0,0.65)',
         backdropFilter: 'blur(4px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        alignItems: 'center', justifyContent: 'center',
         padding: '16px',
       }}>
         {/* Modal */}
-        <div className="terms-modal-panel" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title" style={{
+        <div className="terms-modal-panel" style={{
           background: 'var(--surface-1)',
           border: '1px solid var(--border)',
           borderRadius: 20,
@@ -185,7 +193,7 @@ export default function TermsModal({ plan, trialEndDate }: Props) {
           </label>
 
           {error && (
-            <p style={{ fontSize: 12, color: 'var(--err)', textAlign: 'center', marginBottom: 12 }}>
+            <p role="alert" style={{ fontSize: 12, color: 'var(--err)', textAlign: 'center', marginBottom: 12 }}>
               Something went wrong saving your agreement. Please try again.
             </p>
           )}
@@ -228,9 +236,9 @@ export default function TermsModal({ plan, trialEndDate }: Props) {
             Cancel anytime · No credit card required during trial
           </p>
         </div>
-      </div>
+      </dialog>
 
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <style>{`.terms-modal-backdrop[open]{display:flex}.terms-modal-backdrop::backdrop{background:transparent}@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </>
   )
 }

@@ -1,3 +1,4 @@
+import IntelligencePanel from '@/components/dashboard/IntelligencePanel'
 import { HeadingText } from '@/components/HeadingText'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -41,7 +42,10 @@ type Review = {
 
 type ReputationScore = {
   score: number | null
-  reviews_this_month: number | null
+  rating_score: number | null
+  volume_score: number | null
+  response_score: number | null
+  sentiment_score: number | null
   score_date: string
 }
 
@@ -93,10 +97,12 @@ export default async function DashboardPage({
   const currentTime = currentDate.getTime()
   const sevenDaysAgo = new Date(currentTime - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
 
-  const [repScoreResult, priorScoreResult, reviewsResult, allStatsResult] = await Promise.all([
+  type Summary = { total: number; unreplied: number; urgent: number; positive: number; rated: number; average: number | null; this_month: number }
+  type Intelligence = {keywords:string[]; mentions:string[]; sentiment:number | null; weeks:{week:string;score:number}[]; competitors:boolean}
+  const [repScoreResult, priorScoreResult, reviewsResult, allStatsResult, intelligenceResult] = await Promise.all([
     admin
       .from('reputation_scores')
-      .select('score, reviews_this_month, score_date')
+      .select('score, rating_score, volume_score, response_score, sentiment_score, score_date')
       .eq('restaurant_id', restaurant.id)
       .order('score_date', { ascending: false })
       .limit(1)
@@ -116,30 +122,19 @@ export default async function DashboardPage({
       .order('review_timestamp', { ascending: false, nullsFirst: false })
       .limit(25)
       .returns<Review[]>(),
-    admin
-      .from('reviews')
-      .select('rating, status, review_timestamp')
-      .eq('restaurant_id', restaurant.id),
+    admin.rpc('review_center_summary', { p_actor: user.id, p_location: restaurant.id }).single<Summary>(),
+    plan === 'starter' ? null : admin.rpc('review_center_intelligence', { p_actor:user.id, p_location:restaurant.id }).single<Intelligence>(),
   ])
 
+  if (intelligenceResult?.error || allStatsResult.error || !allStatsResult.data || reviewsResult.error) throw new Error('Review metrics unavailable.')
+  const intelligence = intelligenceResult?.data
   const repScore = repScoreResult.data
   const priorScore = priorScoreResult.data
   const reviews = reviewsResult.data ?? []
-  const allRows = allStatsResult.data ?? []
-
-  const unrepliedCount = allRows.filter(row => row.status !== 'replied').length
-  const repliedCount = allRows.length - unrepliedCount
-  const urgentCount = allRows.filter(row => row.status !== 'replied' && row.rating != null && row.rating <= 2).length
-  const positiveCount = allRows.filter(row => row.rating != null && row.rating >= 4).length
-  const responseRate = allRows.length > 0 ? Math.round((repliedCount / allRows.length) * 100) : 0
-  const nowSeconds = Math.floor(currentTime / 1000)
-  const ninetyDaysAgoSeconds = nowSeconds - 90 * 24 * 60 * 60
-  const monthStartSeconds = Math.floor(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).getTime() / 1000)
-  const recentRatedRows = allRows.filter(row => row.rating != null && (row.review_timestamp ?? 0) >= ninetyDaysAgoSeconds)
-  const computedAvgRating = recentRatedRows.length > 0
-    ? recentRatedRows.reduce((sum, row) => sum + (row.rating ?? 0), 0) / recentRatedRows.length
-    : null
-  const reviewsThisMonth = allRows.filter(row => (row.review_timestamp ?? 0) >= monthStartSeconds).length
+  const { total, unreplied: unrepliedCount, urgent: urgentCount, positive: positiveCount,
+    rated, average: computedAvgRating, this_month: reviewsThisMonth } = allStatsResult.data
+  const repliedCount = total - unrepliedCount
+  const responseRate = total ? Math.round(repliedCount / total * 100) : 0
   const scoreDelta = plan !== 'starter' && repScore?.score != null && priorScore?.score != null
     ? Math.round((repScore.score - priorScore.score) * 10) / 10
     : null
@@ -150,7 +145,7 @@ export default async function DashboardPage({
         <div>
           <div className={styles.eyebrow}><span>Workspace</span><span aria-hidden="true">›</span><span>Review center</span></div>
           <h1><HeadingText display>{restaurant.name}</HeadingText></h1>
-          <p>Review operations · Auto-syncs every 6 hours</p>
+          <p>Review operations · Scheduled Google review sync</p>
         </div>
         <div className={styles.monitoring}><span aria-hidden="true" />Monitoring</div>
       </header>
@@ -191,11 +186,11 @@ export default async function DashboardPage({
             value={computedAvgRating != null ? (
               <span className={styles.ratingValue}>{computedAvgRating.toFixed(1)}<span aria-hidden="true">★</span></span>
             ) : '–'}
-            sub={`${recentRatedRows.length} review${recentRatedRows.length === 1 ? '' : 's'} · last 90 days`}
+            sub={`${rated} review${rated === 1 ? '' : 's'} · last 90 days`}
           />
           <StatTile
             label="New reviews"
-            value={repScore?.reviews_this_month ?? reviewsThisMonth}
+            value={reviewsThisMonth}
             sub="received this month"
           />
           <StatTile
@@ -221,7 +216,7 @@ export default async function DashboardPage({
                 <DemoMode />
               ) : (
                 <ReviewList
-                  reviews={reviews}
+                  reviews={plan === 'starter' ? reviews.map(review => ({ ...review, sentiment_label: null })) : reviews}
                   currentPage={1}
                   totalPages={1}
                   sentimentEnabled={plan !== 'starter'}
@@ -240,14 +235,25 @@ export default async function DashboardPage({
             <div className={styles.rateBlock}>
               <div><span>Response rate</span><strong>{responseRate}%</strong></div>
               <div className={styles.rateTrack} aria-hidden="true"><span style={{ width: `${responseRate}%` }} /></div>
-              <small>{repliedCount} of {allRows.length} reviews marked replied</small>
+              <small>{repliedCount} of {total} reviews marked replied</small>
             </div>
             <dl className={styles.queueMetrics}>
               <div><dt>Urgent</dt><dd data-tone={urgentCount > 0 ? 'negative' : 'positive'}>{urgentCount}</dd></div>
               <div><dt>Awaiting reply</dt><dd>{unrepliedCount}</dd></div>
               <div><dt>Positive ratings</dt><dd data-tone="positive">{positiveCount}</dd></div>
-              <div><dt>Total reviews</dt><dd>{allRows.length}</dd></div>
+              <div><dt>Total reviews</dt><dd>{total}</dd></div>
             </dl>
+            {intelligence && <details className={styles.scopeNote}>
+              <summary>Reputation intelligence</summary>
+              <IntelligencePanel plan={plan} restaurantId={restaurant.id} score={repScore?.score ?? null} scoreDelta={scoreDelta}
+                avgRating={computedAvgRating} reviewsThisMonth={reviewsThisMonth} responseRate={total ? repliedCount/total : null}
+                avgSentiment={intelligence.sentiment} ratingScore={repScore?.rating_score ?? null} volumeScore={repScore?.volume_score ?? null}
+                responseScore={repScore?.response_score ?? null} sentimentScore={repScore?.sentiment_score ?? null}
+                topKeywords={intelligence.keywords} staffShoutouts={intelligence.mentions} hasCompetitors={intelligence.competitors} />
+              {intelligence.weeks.length > 0 && <details><summary>Weekly sentiment over the past 30 days</summary>
+                <dl>{intelligence.weeks.map(({week,score}) => <div key={week}><dt>Week of {week}</dt><dd>{score.toFixed(2)} on a scale of ?1 to 1</dd></div>)}</dl>
+              </details>}
+            </details>}
             <div className={styles.scopeNote}>
               <strong>Live workspace data</strong>
               <p>This overview uses only authorized reviews for this location. Synthetic demo records stay isolated in Feedback Demo.</p>

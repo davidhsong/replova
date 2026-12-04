@@ -79,6 +79,11 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  const expectedLocation = req.headers.get('X-Replova-Location')
+  if (expectedLocation && expectedLocation !== ctx.restaurantId) {
+    return NextResponse.json({ error: 'The selected location changed. Refresh settings before saving.' }, { status: 409 })
+  }
+
   let body: Record<string, unknown>
   try {
     body = await req.json()

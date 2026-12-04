@@ -30,7 +30,8 @@ export default function LocationSwitcherClient({ locations, activeLocationId, lo
       if (!response.ok) return
       if (window.location.pathname.startsWith('/dashboard/playbooks/') ||
           (window.location.pathname === '/dashboard/feedback' && window.location.search)) {
-        window.location.assign('/dashboard/feedback')
+        router.replace('/dashboard/feedback?location=' + encodeURIComponent(newId))
+        router.refresh()
       } else {
         router.refresh()
       }

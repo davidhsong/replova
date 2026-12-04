@@ -8,6 +8,8 @@ import { checked, pilotContext } from '@/lib/pilot/access'
 import { statusText, type Book } from '@/lib/pilot/workflow'
 import { saveQuarter } from '../pilot-actions'
 import { Setup } from '../PilotSetup'
+import { BookmarkLocation } from '../BookmarkLocation'
+import { notFound } from 'next/navigation'
 export default async function Playbooks({
   searchParams,
 }: {
@@ -16,7 +18,12 @@ export default async function Playbooks({
   const q = await searchParams
   if (!q.legacy) return q.view==='plans' || q.plan || q.theme || q.status || q.polarity
     ? <WorkspacePlaybooks query={{...q,view:'plans'}} /> : <PlaybookLibrary q={q}/>
-  const { admin, workspace, location: l } = await pilotContext()
+  const { admin, workspace, locations, location: l } = await pilotContext()
+  if (q.location && q.location !== 'all' && q.location !== l?.id) {
+    const target = locations.find(site => site.workspace_id === workspace.id && site.id === q.location)
+    if (!target) notFound()
+    return <BookmarkLocation id={target.id} name={target.name} />
+  }
   if (!l) return <Setup name={workspace.name} />
   const books = checked(
     await admin

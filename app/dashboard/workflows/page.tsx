@@ -164,7 +164,7 @@ export default async function Workflows({ searchParams }: { searchParams: Promis
       <Card title="Provider workflows">
         <div className={css.stack}>
           <p>Review provider requests, appointment confirmations and recorded outcomes.</p>
-          <Link href="/dashboard/playbooks?legacy=1">Open provider workflow history ↗</Link>
+          <Link href={dashboardUrl('/dashboard/playbooks',{legacy:'1',location:scope.location?.id})}>Open provider workflow history ↗</Link>
         </div>
       </Card>
     </div>

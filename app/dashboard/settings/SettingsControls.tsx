@@ -36,32 +36,33 @@ function Toggle({ on, onChange, disabled = false, label }: {
   )
 }
 
-type ReplySettings = {auto_reply_enabled: boolean; auto_reply_delay_hours: number}
-type SettingsProps = {email:string; emailChange?:string; workspaceName:string; locations:{id:string;name:string}[]; integrations:boolean; provider:boolean; initial:ReplySettings | null; feedback: { id: string; name: string; enabled: boolean; exhausted: boolean } | null}
+type ReplySettings = {auto_reply_enabled: boolean; auto_reply_delay_hours: number; notify_negative_reviews:boolean; negative_threshold:number; reply_persona:string}
+type SettingsProps = {locationId?:string; agency:boolean; logo:string; email:string; emailChange?:string; workspaceName:string; locations:{id:string;name:string}[]; integrations:boolean; provider:boolean; initial:ReplySettings | null; feedback: { id: string; name: string; enabled: boolean; exhausted: boolean } | null}
 
-export default function SettingsControls({ email, emailChange, workspaceName, locations, integrations, provider, initial, feedback }: SettingsProps) {
+export default function SettingsControls({ locationId, agency, logo, email, emailChange, workspaceName, locations, integrations, provider, initial, feedback }: SettingsProps) {
   const router = useRouter()
   const [panel, setPanel] = useState('account')
   const categories = [['account','Account'], ['workspace','Workspace & locations'], ['feedback','Feedback'],
-    ...(initial ? [['replies','Reply automation']] : []),
+    ...(initial ? [['replies','Reply automation'], ['reports','Report branding']] : []),
     ...(provider || integrations ? [['integrations','Integrations']] : [])]
   const [savingSettings, setSavingSettings] = useState(false)
   const [settingsResult, setSettingsResult] = useState<{ ok: boolean; message: string } | null>(null)
-  const [replySettings, setReplySettings] = useState(initial ?? {auto_reply_enabled:false,auto_reply_delay_hours:2})
+  const [replySettings, setReplySettings] = useState(initial ?? {auto_reply_enabled:false,auto_reply_delay_hours:2,notify_negative_reviews:true,negative_threshold:3,reply_persona:''})
+  const [logoUrl, setLogoUrl] = useState(logo)
   const [savingAnalysis, startAnalysisUpdate] = useTransition()
   const [analysisMessage, setAnalysisMessage] = useState('')
 
-  async function saveReplySettings() {
+  async function saveSettings(data: Record<string, unknown>) {
     setSavingSettings(true)
     setSettingsResult(null)
     try {
       const response = await fetch('/api/settings', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(replySettings),
+        headers: { 'Content-Type': 'application/json', 'X-Replova-Location': locationId ?? '' },
+        body: JSON.stringify(data),
       })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error ?? 'Could not save settings.')
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error ?? 'Could not save settings.')
       setSettingsResult({ ok: true, message: 'Saved.' })
       router.refresh()
     } catch (error) {
@@ -83,7 +84,7 @@ export default function SettingsControls({ email, emailChange, workspaceName, lo
         <div className={styles.layout}>
           <nav aria-label="Settings categories" className={styles.categories}>
             {categories.map(([id,label]) => <button type="button" key={id} aria-current={panel === id ? 'true' : undefined}
-              onClick={() => setPanel(id)}>{label}</button>)}
+              onClick={() => { setPanel(id); setSettingsResult(null) }}>{label}</button>)}
           </nav>
           <div className={styles.panels}>
             {panel === 'account' && <section className={styles.panel}>
@@ -138,10 +139,23 @@ export default function SettingsControls({ email, emailChange, workspaceName, lo
           </> : <p>Add or select an active workspace location to manage automatic analysis.</p>}
         </section>}
 
+            {panel === 'reports' && <section className={styles.panel}>
+              <h2>Report branding</h2>
+              {agency ? <form className={styles.replyForm} onSubmit={event => {event.preventDefault(); void saveSettings({report_logo_url:logoUrl.trim() || null})}}>
+                <div className={styles.replyRow}><label htmlFor="reportLogo">Report logo URL</label>
+                  <input id="reportLogo" type="url" maxLength={2048} value={logoUrl} onChange={event => setLogoUrl(event.target.value)} /></div>
+                <footer className={styles.replyFooter}><span role="status">{settingsResult?.message}</span>
+                  <button className="btn btn-quiet" disabled={savingSettings}>Save report branding</button></footer>
+              </form> : <Link href="/dashboard/billing">Upgrade to Agency for branded reports</Link>}
+            </section>}
             {panel === 'replies' && initial !== null && <section className={styles.panel}>
               <h2>Reply automation</h2>
               <p className={styles.replyIntro}>Manage how Replova responds to positive Google reviews.</p>
-              <form className={styles.replyForm} onSubmit={event => { event.preventDefault(); void saveReplySettings() }}>
+              <form className={styles.replyForm} onSubmit={event => { event.preventDefault(); void saveSettings({
+                  auto_reply_enabled:replySettings.auto_reply_enabled, auto_reply_delay_hours:replySettings.auto_reply_delay_hours,
+                  notify_negative_reviews:replySettings.notify_negative_reviews, negative_threshold:replySettings.negative_threshold,
+                  ...(agency ? {reply_persona:replySettings.reply_persona} : {}),
+                }) }}>
                 <div className={styles.replyRow}>
                   <div><strong>Auto-reply</strong><p>Automatically reply to eligible 4- and 5-star reviews.</p></div>
                   <Toggle label="Auto-reply" on={replySettings.auto_reply_enabled} disabled={savingSettings}
@@ -155,6 +169,24 @@ export default function SettingsControls({ email, emailChange, workspaceName, lo
                     {Array.from({ length:24 }, (_, index) => index + 1).map(hours =>
                       <option key={hours} value={hours}>{hours} {hours === 1 ? 'hour' : 'hours'}</option>)}
                   </select>
+                </div>
+                <div className={styles.replyRow}>
+                  <strong>Low-rating email alerts</strong>
+                  <Toggle label="Low-rating email alerts" on={replySettings.notify_negative_reviews} disabled={savingSettings}
+                    onChange={value => setReplySettings(current => ({ ...current, notify_negative_reviews:value }))} />
+                </div>
+                <div className={styles.replyRow}>
+                  <label htmlFor="alertThreshold">Alert at or below</label>
+                  <select id="alertThreshold" value={replySettings.negative_threshold} disabled={!replySettings.notify_negative_reviews || savingSettings}
+                    onChange={event => setReplySettings(current => ({ ...current, negative_threshold:Number(event.target.value) }))}>
+                    {[1,2,3,4,5].map(n => <option key={n} value={n}>{n} {n === 1 ? 'star' : 'stars'}</option>)}
+                  </select>
+                </div>
+                <div className={styles.replyRow}>
+                  <label htmlFor="replyVoice">Reply voice</label>
+                  {agency ? <textarea id="replyVoice" value={replySettings.reply_persona} maxLength={2000} disabled={savingSettings}
+                    onChange={event => setReplySettings(current => ({ ...current, reply_persona:event.target.value }))} />
+                    : <Link href="/dashboard/billing">Upgrade to Agency</Link>}
                 </div>
                 <footer className={styles.replyFooter}>
                   <div role="status">
@@ -209,7 +241,7 @@ function DeleteAccountControl() {
     setError(null)
     try {
       const response = await fetch('/api/account/delete', { method: 'POST' })
-      const data = await response.json().catch(() => ({}))
+      const result = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error ?? 'Account deletion failed.')
       await getSupabaseBrowser().auth.signOut()
       window.location.replace('/')

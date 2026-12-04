@@ -133,7 +133,7 @@ export default function IntelligencePanel({
             )}
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
-            <ScoreGauge value={score ?? 0} size={160} mode="arc" />
+            {score != null ? <ScoreGauge value={score} size={160} mode="arc" /> : <span>Score pending</span>}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

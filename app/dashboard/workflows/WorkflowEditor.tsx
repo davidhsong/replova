@@ -92,6 +92,10 @@ export async function WorkflowEditor({
       (!b.basis || (b.basis.site === site.id && issues.some((i) => i.pattern === b.basis.pattern))),
   )
   const issue = issues.find((i) => i.pattern === q.pattern)
+  if (q.pattern && !issue) return <Card title="Issue outside the workflow window">
+    <div className={css.stack}><p>This issue needs two matching submissions at this location in the past 14 days.</p>
+      <Link href={dashboardUrl(path,{location:site.id})}>Return to workflows</Link></div>
+  </Card>
   const book = eligible.find((b) => b.id === q.book && (!b.basis || b.basis.pattern === issue?.pattern))
   const conditions = book
     ? [book.operating.trigger, book.operating.restrictions, book.operating.requirements].filter(Boolean)

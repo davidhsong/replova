@@ -1526,7 +1526,8 @@ export default function PlaybookClient({
               New task
             </button>
           </div>
-          <div
+          {state.tasks.length > 0 ? <div
+            tabIndex={0}
             className={styles.taskTable}
             role="table"
             aria-label="Playbook tasks"
@@ -1538,14 +1539,9 @@ export default function PlaybookClient({
               <span role="columnheader">Priority</span>
             </div>
             {state.tasks.map((task) => (
-              <button
-                type="button"
-                role="row"
-                key={task.id}
-                onClick={() => openTask(task)}
-              >
+              <div className={styles.taskRow} role="row" key={task.id}>
                 <span role="cell">
-                  <strong>{task.title}</strong>
+                  <button type="button" className={styles.taskName} onClick={() => openTask(task)}>{task.title}</button>
                   <small>
                     {task.procedure_id
                       ? procedureById.get(task.procedure_id)?.title
@@ -1557,17 +1553,16 @@ export default function PlaybookClient({
                 <span role="cell" data-priority={task.priority}>
                   {humanStatus(task.priority)}
                 </span>
-              </button>
+              </div>
             ))}
-            {state.tasks.length === 0 ? (
+          </div> : (
               <div className={styles.emptyState}>
                 <h2><HeadingText>No tasks yet</HeadingText></h2>
                 <p>
                   Create a task directly or link one to an approved improvement.
                 </p>
               </div>
-            ) : null}
-          </div>
+            )}
         </main>
       ) : null}
 

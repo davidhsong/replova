@@ -50,7 +50,7 @@ export function dashboardPageLabel(pathname: string) {
   if (primary) return primary[1]
   const segment = pathname.split('/')[2]
   return ({
-    agents: 'Operational agents', applicants: 'Applicants', billing: 'Billing', competitors: 'Competitors', dot: 'Dot',
+    knowledge: 'Business knowledge', workflows: 'Workflows', agents: 'Operational agents', applicants: 'Applicants', billing: 'Billing', competitors: 'Competitors', dot: 'Dot',
     'feedback-demo': 'Feedback Demo', playbook: 'Playbook', playbooks: 'Playbooks',
     'review-requests': 'Review Requests', reviews: 'Reviews', settings: 'Settings',
     tap: 'Tap', youtube: 'YouTube Studio',
