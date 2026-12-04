@@ -21,7 +21,8 @@ create function public.feedback_inbox_page(
  p_rating int default null, p_theme text default null, p_polarity text default null,
  p_search text default null, p_written boolean default false, p_review text default null,
  p_sort text default 'newest', p_offset int default 0, p_limit int default 6, p_entry uuid default null, p_employee uuid default null,
- p_processing text default null, p_sentiment text default null, p_topic text default null, p_issue text default null
+ p_processing text default null, p_sentiment text default null, p_topic text default null, p_issue text default null,
+ p_include_mixed_mentions boolean default false
 ) returns jsonb language sql stable set search_path='' as $$
  with recurring_locations as materialized (
    select facet.location_id from public.feedback_inbox_topics(p_locations,p_start,p_end) facet
@@ -34,10 +35,10 @@ create function public.feedback_inbox_page(
  ), visits as materialized (
   select f.id,f.location_id,f.placard_id,f.rating,f.comment,f.created_at,f.analysis_status,
    f.topics_corrected_at,f.analysis_started_at,f.analysis_finished_at,f.analysis_summary,f.attempts,
-   f.urgent,f.sentiment,f.reviewed_at,f.general_theme,(f.themes || f.praise_themes) themes,s.name placement,p.device_name,p.product_type,f.source,f.original_review_date,f.partial_transcription,demo.device_name demo_device_name,l.name location,l.pilot_timezone zone
+   f.urgent,f.sentiment,f.reviewed_at,f.general_theme,(f.themes || f.praise_themes) themes,s.name placement,p.device_name,p.product_type,f.source,f.original_review_date,f.imported_at,f.partial_transcription,demo.device_name demo_device_name,l.name location,l.pilot_timezone zone
   from public.restaurants l join public.tap_feedback f on f.location_id=l.id
-  left join public.tap_placards p on p.id=f.placard_id
-  left join public.tap_placements s on s.id=f.placement_id
+  left join public.tap_placards p on p.id=f.placard_id and p.location_id=f.location_id
+  left join public.tap_placements s on s.id=f.placement_id and s.location_id=f.location_id
   left join public.feedback_device_estimates e on f.source='yelp' and e.feedback_id=f.id
   left join public.tap_placards demo on demo.id=e.device_id and demo.location_id=f.location_id and demo.revoked_at is null
   where l.id=any(p_locations) and l.active and not f.is_test
@@ -60,7 +61,7 @@ create function public.feedback_inbox_page(
       select 1 from jsonb_array_elements(f.themes || f.praise_themes) t
       where (p_theme is null or public.tap_category_key(t)=p_theme)
       and (p_polarity is null or public.dashboard_mention(t)=p_polarity)
-      and (p_polarity is distinct from 'praise' or not exists (
+      and (p_include_mixed_mentions or p_polarity is distinct from 'praise' or not exists (
         select 1 from jsonb_array_elements(f.themes || f.praise_themes) other
         where public.tap_category_key(other)=public.tap_category_key(t)
           and public.dashboard_mention(other)='concern'
@@ -81,7 +82,7 @@ create function public.feedback_inbox_page(
       from jsonb_array_elements(page.themes) with ordinality as mentions(t,ord)), '[]'::jsonb)) order by row_number) from page),'[]'))
 $$;
 
-revoke all on function public.feedback_inbox_topics(uuid[],date,date), public.feedback_inbox_page(uuid[],date,date,uuid,int,text,text,text,boolean,text,text,int,int,uuid,uuid,text,text,text,text) from public,anon,authenticated;
-grant execute on function public.feedback_inbox_topics(uuid[],date,date), public.feedback_inbox_page(uuid[],date,date,uuid,int,text,text,text,boolean,text,text,int,int,uuid,uuid,text,text,text,text) to service_role;
+revoke all on function public.feedback_inbox_topics(uuid[],date,date), public.feedback_inbox_page(uuid[],date,date,uuid,int,text,text,text,boolean,text,text,int,int,uuid,uuid,text,text,text,text,boolean) from public,anon,authenticated;
+grant execute on function public.feedback_inbox_topics(uuid[],date,date), public.feedback_inbox_page(uuid[],date,date,uuid,int,text,text,text,boolean,text,text,int,int,uuid,uuid,text,text,text,text,boolean) to service_role;
 notify pgrst, 'reload schema';
 commit;

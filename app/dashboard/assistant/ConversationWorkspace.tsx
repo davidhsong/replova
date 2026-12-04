@@ -43,8 +43,12 @@ export function ConversationWorkspace(props: Props) {
   const [showScope, setShowScope] = useState(false)
   const [thread, setThread] = useState(props.initial?.thread ?? null)
   const [turns, setTurns] = useState<AssistantTurn[]>(props.initial?.turns ?? [])
-  const [feedbackId,setFeedbackId] = useState(props.feedbackId)
-  const [text, setText] = useState(props.feedbackId ? 'Investigate this submission and compare it with other feedback at this location.' : '')
+  const [feedbackId, setFeedbackId] = useState(props.feedbackId)
+  const [text, setText] = useState(
+    props.feedbackId
+      ? 'Investigate this submission and compare it with other feedback at this location.'
+      : '',
+  )
   const [location, setLocation] = useState(props.location)
   const [range, setRange] = useState(props.range)
   const [start, setStart] = useState(props.start)
@@ -251,7 +255,18 @@ export function ConversationWorkspace(props: Props) {
           }
         }}
       />
-      {(thread?.feedback_id || feedbackId) && <a href={'/dashboard/feedback?location='+encodeURIComponent(thread?.location_id ?? location)+'&entry='+encodeURIComponent(thread?.feedback_id || feedbackId!)}>View linked feedback</a>}
+      {(thread?.feedback_id || feedbackId) && (
+        <a
+          href={
+            '/dashboard/feedback?location=' +
+            encodeURIComponent(thread?.location_id ?? location) +
+            '&entry=' +
+            encodeURIComponent(thread?.feedback_id || feedbackId!)
+          }
+        >
+          View linked feedback
+        </a>
+      )}
       <div className={styles.tools}>
         {!thread && (
           <button

@@ -3,12 +3,17 @@ import { editFeedback } from '@/app/dashboard/pilot-actions'
 import { createDashboardPlan, markFeedbackReviewed } from '@/app/dashboard/workspace-actions'
 import { checked } from '@/lib/pilot/access'
 import { localDay, statusText } from '@/lib/pilot/workflow'
-import { dashboardUrl, shiftDay, type FeedbackRow, type WorkspaceScope } from '@/lib/workspaceFeedback'
+import {
+  dashboardUrl,
+  shiftDay,
+  type FeedbackRow,
+  type InboxFacet,
+  type WorkspaceScope,
+} from '@/lib/workspaceFeedback'
 import { getPlanLimits } from '@/lib/planLimits'
 import { FormButton } from './FormButton'
 import css from './FeedbackInbox.module.css'
 
-export type InboxFacet = { location_id: string; category: string; names: string[]; concerns: number }
 export const processingLabels = {
   ready: 'Complete',
   working: 'In progress',
@@ -75,6 +80,7 @@ export async function FeedbackDetail({
       <section>
         <div className={css.sectionLead}>
           <h3>Original feedback</h3>
+          {row.urgent && <strong className={css.attention}>Needs attention</strong>}
           <b className={css.score} data-rating={row.rating}>
             ★ {row.rating}/5
           </b>
@@ -105,6 +111,24 @@ export async function FeedbackDetail({
             </>
           )}
         </dl>
+        <div className={css.actions}>
+          <form action={markFeedbackReviewed.bind(null, row.id, period)}>
+            <input type="hidden" name="reviewed" value={row.reviewed_at ? '' : '1'} />
+            <FormButton requireHydration primary>{row.reviewed_at ? 'Mark to review' : 'Mark reviewed'}</FormButton>
+          </form>
+          {cap && (
+            <Link
+              href={dashboardUrl('/dashboard/assistant', {
+                location: row.location_id,
+                start: shiftDay(day, -6),
+                end: day,
+                feedback: row.id,
+              })}
+            >
+              Investigate with Replova AI ↗
+            </Link>
+          )}
+        </div>
       </section>
       <section>
         <div className={css.sectionLead}>
@@ -162,7 +186,7 @@ export async function FeedbackDetail({
                     defaultValue={[...new Set(praise.map((t) => t.name))].join(', ')}
                   />
                 </label>
-                <FormButton>Save correction</FormButton>
+                <FormButton requireHydration>Save correction</FormButton>
               </form>
             </details>
           </>
@@ -181,8 +205,8 @@ export async function FeedbackDetail({
         )}
         {row.analysis_status === 'failed' && scheduled && (
           <form action={editFeedback.bind(null, row.location_id, row.id)}>
-            <input type="hidden" name="action" value="retry" />
-            <FormButton>Retry analysis</FormButton>
+            <input type="hidden" name="feedbackOperation" value="retry" />
+            <FormButton requireHydration>Retry analysis</FormButton>
           </form>
         )}
       </section>
@@ -209,13 +233,13 @@ export async function FeedbackDetail({
                     {book.dashboard_plan?.recommendation && (
                       <p>Proposed action · {book.dashboard_plan.recommendation}</p>
                     )}
-                    {book.state?.stage && <small>Workflow status · {statusText(book.state)}</small>}
+                    {book.state?.stage && <small>Next step · {statusText(book.state)}</small>}
                   </div>
                 ))}
                 {!plans.length && (
                   <form action={createDashboardPlan.bind(null, period)}>
                     <input type="hidden" name="theme" value={key} />
-                    <FormButton>Create corrective plan</FormButton>
+                    <FormButton requireHydration>Create corrective plan</FormButton>
                   </form>
                 )}
               </div>
@@ -226,8 +250,8 @@ export async function FeedbackDetail({
       <section>
         <h3>Processing history</h3>
         <dl className={css.metadata}>
-          <dt>Saved</dt>
-          <dd>{date(row.created_at)}</dd>
+          <dt>{row.imported_at ? 'Imported' : 'Saved'}</dt>
+          <dd>{date(row.imported_at ?? row.created_at)}</dd>
           {row.analysis_started_at && (
             <>
               <dt>Last attempt</dt>
@@ -255,24 +279,6 @@ export async function FeedbackDetail({
           <dt>Review</dt>
           <dd>{row.reviewed_at ? 'Reviewed · ' + date(row.reviewed_at) : 'To review'}</dd>
         </dl>
-        <div className={css.actions}>
-          <form action={markFeedbackReviewed.bind(null, row.id, period)}>
-            <input type="hidden" name="reviewed" value={row.reviewed_at ? '' : '1'} />
-            <FormButton primary>{row.reviewed_at ? 'Mark to review' : 'Mark reviewed'}</FormButton>
-          </form>
-          {cap && (
-            <Link
-              href={dashboardUrl('/dashboard/assistant', {
-                location: row.location_id,
-                start: shiftDay(day, -6),
-                end: day,
-                feedback: row.id,
-              })}
-            >
-              Investigate with Replova AI ↗
-            </Link>
-          )}
-        </div>
       </section>
     </div>
   )

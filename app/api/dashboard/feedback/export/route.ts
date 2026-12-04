@@ -15,7 +15,7 @@ export async function GET(request: Request) {
       controller.enqueue(encoder.encode('Rating,Comment,Placement,Device,Location,Received,Review status\r\n'))
     },
     async pull(controller) {
-      const { rows, total } = await feedbackPage(scope, offset, 500)
+      const { rows, total } = await feedbackPage(scope, offset, 500, true)
       const lines = rows.map(row => [row.rating, row.comment, row.placement, row.device_name, row.location,
         row.created_at, row.reviewed_at ? 'Reviewed' : 'To review'].map(csv).join(',') + '\r\n')
       if (lines.length) controller.enqueue(encoder.encode(lines.join('')))

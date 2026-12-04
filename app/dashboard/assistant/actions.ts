@@ -62,7 +62,10 @@ export async function startConversation(
   )
   if (range === 'custom' && (scope.start !== start || scope.end !== end))
     throw new Error('Choose a date range of up to one year.')
-  if (feedbackId && (!isUuid(feedbackId) || !(await feedbackPage({ ...scope, q: { entry:feedbackId } },0,1)).total))
+  if (
+    feedbackId &&
+    (!isUuid(feedbackId) || !(await feedbackPage({ ...scope, q: { entry: feedbackId } }, 0, 1)).total)
+  )
     throw new Error('The selected feedback is unavailable for this location and period.')
   const thread = checked(
     await owner.admin
@@ -76,7 +79,7 @@ export async function startConversation(
         start_day: scope.start,
         end_day: scope.end,
         focus,
-        feedback_id:feedbackId || null,
+        feedback_id: feedbackId || null,
       })
       .select(threadFields)
       .single<Conversation>(),

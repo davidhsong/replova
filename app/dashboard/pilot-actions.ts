@@ -128,7 +128,7 @@ export async function editFeedback(locationId: string, id: string, f: FormData) 
   const row = checked(await admin.from('tap_feedback').select('comment,analysis_status,themes,praise_themes')
     .eq('id', id).eq('location_id', locationId).maybeSingle())
   if (!row) fail('/dashboard/feedback', 'Submission unavailable.')
-  if (f.get('action') === 'retry') {
+  if ((f.get('feedbackOperation') ?? f.get('action')) === 'retry') {
     if (row.analysis_status === 'failed')
       checked(await admin.rpc('tap_retry_analysis', { p_location: locationId, p_id: id }))
   } else if (row.analysis_status === 'ready' && row.comment && f.has('themes')) {

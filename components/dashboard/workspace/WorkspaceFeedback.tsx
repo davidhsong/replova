@@ -6,16 +6,17 @@ import {
   dateLabel,
   feedbackPage,
   feedbackScope,
+  inboxFacets,
+  type InboxFacet,
   workspaceDevices,
 } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
 import { Empty, ScopeBar, Select, ViewFilters, styles } from './ViewParts'
 import { getPlanLimits } from '@/lib/planLimits'
-import { checked } from '@/lib/pilot/access'
 import css from './FeedbackInbox.module.css'
 import { CardLoading } from './CardLoading'
 import { FeedbackDirectory } from './FeedbackDirectory'
-import { FeedbackDetail, deviceLabel, processingLabels, type InboxFacet } from './FeedbackDetail'
+import { FeedbackDetail, deviceLabel, processingLabels } from './FeedbackDetail'
 import { teamDirectory } from '@/lib/workspaceTeam'
 import { employeeMentionFinder } from '@/lib/employeeMentions'
 
@@ -29,26 +30,17 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
     ? Math.max(1, Math.min(maxPageSize, Number(query.pageSize)))
     : 25
   const page = Math.max(0, Math.min(100000, Number.parseInt(query.page ?? '') || 0))
-  const [result, topicRows, devices, employees] = await Promise.all([
-    feedbackPage(scope, page * size, size),
-    scope.ids.length
-      ? scope.admin
-          .rpc('feedback_inbox_topics', {
-            p_locations: scope.ids,
-            p_start: scope.start,
-            p_end: scope.end,
-          })
-          .then(checked)
-      : [],
+  const [result, facets, devices, employees] = await Promise.all([
+    feedbackPage(scope, page * size, size, true),
+    inboxFacets(scope),
     workspaceDevices(scope),
     teamDirectory(scope),
   ])
   const { total, written, rows } = result
-  const facets = (topicRows ?? []) as InboxFacet[]
   const categoryOptions = (items: InboxFacet[]): [string, string][] =>
     [...new Map(items.map((f) => [f.category, f.names[0]]))].sort((a, b) => a[1].localeCompare(b[1]))
   const selected = rows.find((r) => r.id === (query.selected ?? query.entry))
-  const closeHref = dashboardUrl(path, query, { selected: undefined, entry: undefined })
+  const closeHref = dashboardUrl(path, filters, { selected: undefined, entry: undefined })
   const sentimentEnabled = getPlanLimits(scope.account.plan).sentiment
   const advanced = ['issue', 'topic', 'sentiment', 'processing', 'polarity', 'employee'].some((k) => query[k])
   const mentioned = employees.find((person) => person.id === query.employee)
@@ -202,7 +194,7 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
             />
           </div>
         </details>
-        <div className={styles.inlineFilters} data-card-filter>
+        <div className={styles.inlineFilters + ' ' + css.controls} data-card-filter>
           {mentioned && (
             <div className={styles.employeeBadge}>
               <span>
@@ -298,7 +290,7 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
           detail={selected && <FeedbackDetail row={selected} scope={scope} facets={facets} />}
           rows={rows.map((row) => ({
             id: row.id,
-            href: dashboardUrl(path, query, { selected: row.id }),
+            href: dashboardUrl(path, filters, { selected: row.id }),
             summary: (
               <>
                 <span className={css.score} data-rating={row.rating}>
@@ -306,8 +298,10 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
                   <small>/5</small>
                 </span>
                 <div className={css.preview}>
-                  <strong>{row.comment ? linkedComment(row.comment) : 'Rating only'}</strong>
-                  <small>
+                  <strong id={'excerpt-' + row.id}>
+                    {row.comment ? linkedComment(row.comment) : 'Rating only'}
+                  </strong>
+                  <small className={css.inlineSource}>
                     {row.location} · {deviceLabel(row)}
                   </small>
                   <div className={css.labels}>
@@ -319,10 +313,11 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
                     {row.analysis_status !== 'ready' && (
                       <b data-tone={row.analysis_status}>{processingLabels[row.analysis_status]}</b>
                     )}
-                    {row.analysis_status === 'ready' && !row.sentiment && (
-                      <span>{row.comment ? 'Processed' : 'Rating only'}</span>
-                    )}
                   </div>
+                </div>
+                <div className={css.sourceColumn}>
+                  <span>{row.location}</span>
+                  <small>{deviceLabel(row)}</small>
                 </div>
                 <div className={css.received}>
                   <time dateTime={row.created_at}>
@@ -335,7 +330,11 @@ export async function WorkspaceFeedback({ query: filters }: { query: Query }) {
                           new Date(row.created_at),
                         )}
                   </small>
-                  <small>{row.reviewed_at ? 'Reviewed' : 'To review'}</small>
+                  <small className={css.inlineReview}>{row.reviewed_at ? 'Reviewed' : 'To review'}</small>
+                </div>
+                <div className={css.statusColumn}>
+                  <span>{row.reviewed_at ? 'Reviewed' : 'To review'}</span>
+                  <small>{row.comment ? processingLabels[row.analysis_status] : 'Rating only'}</small>
                 </div>
               </>
             ),

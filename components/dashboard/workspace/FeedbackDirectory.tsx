@@ -23,7 +23,7 @@ export function FeedbackDirectory({
   const [pending, start] = useTransition()
   const panel = useRef<HTMLElement>(null)
   const opener = useRef<HTMLButtonElement | null>(null)
-  const scroll = useRef(0)
+  const scroll = useRef({ workspace: 0, window: 0 })
   const previous = useRef(selected)
   function navigate(href: string) {
     start(() => router.replace(href, { scroll: false }))
@@ -34,8 +34,10 @@ export function FeedbackDirectory({
       if (window.matchMedia('(max-width: 760px)').matches) panel.current?.scrollIntoView({ block: 'start' })
     } else if (previous.current) {
       opener.current?.focus({ preventScroll: true })
-      if (window.matchMedia('(max-width: 760px)').matches)
-        opener.current?.closest('[data-part="center"]')?.scrollTo(0, scroll.current)
+      if (window.matchMedia('(max-width: 760px)').matches && opener.current) {
+        opener.current.closest('[data-part="center"]')?.scrollTo(0, scroll.current.workspace)
+        window.scrollTo(0, scroll.current.window)
+      }
     }
     previous.current = selected
   }, [selected])
@@ -45,13 +47,19 @@ export function FeedbackDirectory({
         <div className={css.columnHead}>
           <span>Rating</span>
           <span>Customer feedback</span>
+          <span className={css.sourceColumn}>Location and device</span>
           <span>Received</span>
+          <span className={css.statusColumn}>Review and analysis</span>
         </div>
         {rows.map((row) => {
           const active = selected === row.id
           function choose() {
             opener.current = document.getElementById('open-' + row.id) as HTMLButtonElement | null
-            if (!selected) scroll.current = opener.current?.closest('[data-part="center"]')?.scrollTop ?? 0
+            if (!selected)
+              scroll.current = {
+                workspace: opener.current?.closest('[data-part="center"]')?.scrollTop ?? 0,
+                window: window.scrollY,
+              }
             navigate(active ? closeHref : row.href)
           }
           return (
@@ -74,6 +82,7 @@ export function FeedbackDirectory({
                 className={css.disclosure}
                 type="button"
                 aria-label={active ? 'Close response' : 'Open response'}
+                aria-describedby={'excerpt-' + row.id}
                 aria-expanded={active}
                 aria-controls={active ? 'submission-detail' : undefined}
                 onClick={choose}

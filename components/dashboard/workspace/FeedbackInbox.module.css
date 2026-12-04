@@ -61,6 +61,30 @@
 }
 .master {
   min-width: 0;
+  container: feedback-list / inline-size;
+}
+.sourceColumn,
+.statusColumn {
+  display: none;
+  font-size: 12px;
+}
+.inbox .controls {
+  padding: 14px 18px;
+}
+.sourceColumn small,
+.statusColumn small {
+  display: block;
+  margin-top: 2px;
+  color: var(--workspace-muted);
+  font-size: 11px;
+}
+.labels span + span::before {
+  content: '·';
+  margin-right: 7px;
+}
+.plan {
+  display: grid;
+  gap: 4px;
 }
 .columnHead,
 .row {
@@ -139,6 +163,7 @@
 .score small {
   font-weight: 400;
 }
+.attention {margin-left:auto;color:#88483e;font-size:12px}
 .score:is([data-rating='1'], [data-rating='2']) {
   color: #7a4036;
   background: #f6eae4;
@@ -269,12 +294,28 @@
   .directory[data-inspecting='true'] {
     grid-template-columns: minmax(0, 1fr) minmax(264px, 1fr);
   }
+}
+@container feedback-list (min-width:800px) {
+  .row,
+  .columnHead {
+    grid-template-columns: 54px minmax(0, 1fr) minmax(100px, 15%) 82px 100px 26px;
+  }
+  .sourceColumn,
+  .statusColumn {
+    display: block;
+  }
+  .received .inlineReview,
+  .preview .inlineSource {
+    display: none;
+  }
+}
+@container feedback-list (max-width:455px) {
   .directory[data-inspecting='true'] :is(.columnHead, .row) {
     grid-template-columns: 42px minmax(0, 1fr) 22px;
     gap: 7px;
     padding-inline: 12px;
   }
-  .directory[data-inspecting='true'] :is(.received, .columnHead span:last-child) {
+  .directory[data-inspecting='true'] :is(.received, .columnHead span:nth-child(4)) {
     display: none;
   }
 }

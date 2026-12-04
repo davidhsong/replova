@@ -57,16 +57,25 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
   const [summary, page] = await Promise.all([workspaceSummary(scope), feedbackPage(scope, 0, 6)])
   const words = searchWords(question)
   const ranked = [...summary.topics].sort((a, b) => b.concern - a.concern)
-  const linked = thread.feedback_id ? (await feedbackPage({...scope,q:{entry:thread.feedback_id}},0,1)).rows[0] : undefined
+  const linked = thread.feedback_id
+    ? (await feedbackPage({ ...scope, q: { entry: thread.feedback_id } }, 0, 1)).rows[0]
+    : undefined
   if (thread.feedback_id && !linked) throw new Error('Linked feedback is unavailable in this conversation.')
-  const matching = ranked.find(t=>linked?.themes.some(mention=>mention.key===t.key && mention.polarity!=='praise'))
-    ?? ranked.find((t) => words.some((w) => t.name.toLowerCase().includes(w)))
+  const matching =
+    ranked.find((t) =>
+      linked?.themes.some((mention) => mention.key === t.key && mention.polarity !== 'praise'),
+    ) ?? ranked.find((t) => words.some((w) => t.name.toLowerCase().includes(w)))
   const theme = matching ?? ranked.find((t) => t.concern > 0)
-  const concerned = Boolean(theme && (linked || /complain|concern|recurr|problem|issue|action plan/i.test(question)))
-  const entries = concerned && theme
-    ? await feedbackPage({ ...scope, q: { theme: theme.key, polarity: 'concern' } }, 0, 6)
-    : page
-  const evidenceRows = linked ? [linked,...entries.rows.filter(r=>r.id!==linked.id)].slice(0,6) : entries.rows
+  const concerned = Boolean(
+    theme && (linked || /complain|concern|recurr|problem|issue|action plan/i.test(question)),
+  )
+  const entries =
+    concerned && theme
+      ? await feedbackPage({ ...scope, q: { theme: theme.key, polarity: 'concern' } }, 0, 6)
+      : page
+  const evidenceRows = linked
+    ? [linked, ...entries.rows.filter((r) => r.id !== linked.id)].slice(0, 6)
+    : entries.rows
   const current = summary.days.filter((d) => d.day >= scope.start && d.day <= scope.end)
   const previous = summary.days.filter((d) => d.day < scope.start)
   const metrics = [

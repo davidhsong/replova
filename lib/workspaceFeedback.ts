@@ -20,7 +20,7 @@ export type Summary = {
 export type FeedbackRow = {
   id: string; location_id: string; placard_id: string | null; rating: number; comment: string; location: string;
   source?: 'nfc' | 'yelp'; original_review_date?: string | null; partial_transcription?: boolean;
-  demo_device_name?: string | null;
+  demo_device_name?: string | null; imported_at?: string | null;
   placement: string | null; device_name: string | null; created_at: string; zone: string;
   general_theme?: string | null;
   analysis_status: 'ready' | 'working' | 'failed' | 'pending'; reviewed_at: string | null;
@@ -29,6 +29,7 @@ export type FeedbackRow = {
   themes: { name: string; key: string; excerpt?: string; polarity?: 'praise' | 'concern' }[];
 }
 export type FeedbackPage = { total: number; written: number; rows: FeedbackRow[] }
+export type InboxFacet = { location_id: string; category: string; names: string[]; concerns: number }
 export const pageSize = 6
 export const dayMs = 86400000
 
@@ -93,7 +94,20 @@ export async function workspaceDevices(scope: WorkspaceScope) {
     .in('location_id',scope.ids).order('device_name').order('id'))
 }
 
-export async function feedbackPage(scope: WorkspaceScope, offset = 0, limit = pageSize) {
+export async function inboxFacets(scope: WorkspaceScope) {
+  const result: InboxFacet[] = []
+  if (!scope.ids.length) return result
+  const batch = 500
+  for (let offset = 0; ; offset += batch) {
+    const rows = checked(await scope.admin.rpc('feedback_inbox_topics', {
+      p_locations: scope.ids, p_start: scope.start, p_end: scope.end,
+    }).order('location_id').order('category').range(offset, offset + batch - 1)) as InboxFacet[]
+    result.push(...rows)
+    if (rows.length < batch) return result
+  }
+}
+
+export async function feedbackPage(scope: WorkspaceScope, offset = 0, limit = pageSize, includeMixedMentions = false) {
   const { admin, ids, start, end, q } = scope
   if (!ids.length) return { total: 0, written: 0, rows: [] } satisfies FeedbackPage
   const employee = isUuid(q.employee) ? q.employee : null
@@ -108,6 +122,7 @@ export async function feedbackPage(scope: WorkspaceScope, offset = 0, limit = pa
     p_sort: q.sort ?? 'newest', p_offset: offset, p_limit: limit,
     p_entry: isUuid(q.entry) ? q.entry : null,
     p_employee: employee,
+    p_include_mixed_mentions: includeMixedMentions,
     p_processing: ['ready','working','pending','failed'].includes(q.processing ?? '') ? q.processing : null,
     p_sentiment: getPlanLimits(scope.account.plan).sentiment && ['positive','neutral','negative','mixed'].includes(q.sentiment ?? '') ? q.sentiment : null,
     p_topic: q.topic?.slice(0,80) || null, p_issue: q.issue?.slice(0,100) || null,
