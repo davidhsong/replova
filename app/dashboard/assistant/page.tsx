@@ -27,6 +27,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       key={scope.workspace.id}
       initial={initial}
       feedbackId={!initial && isUuid(query.feedback) ? query.feedback : undefined}
+      showHistory={query.history === '1'}
       unavailable={Boolean(query.conversation && !initial)}
       sites={scope.locations.map(({ id, name }) => ({ id, name }))}
       location={scope.location?.id ?? 'all'}

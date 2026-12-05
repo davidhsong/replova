@@ -3,6 +3,7 @@ import { pilotContext, checked } from '@/lib/pilot/access'
 import { categories, activeSites, scoped } from '@/lib/businessKnowledge'
 import { Editor } from './Editor'
 import styles from './Knowledge.module.css'
+import { DirectorySection, DirectoryViews } from '@/components/dashboard/workspace/WorkspaceDirectory'
 export const metadata = { title: 'Business knowledge' }
 type Item = {
   id: string
@@ -81,49 +82,61 @@ export default async function Knowledge({
           Add knowledge
         </Link>
       </header>
-      <form className={styles.filters}>
-        <input
-          aria-label="Search source names"
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Search source names…"
-        />
-        <select name="category" aria-label="Category" defaultValue={chosen}>
-          <option value="">All categories</option>
-          {groups.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-        <button>Filter sources</button>
-      </form>
-      <h2>Source directory</h2>
-      <p>Managed by {owner.account.owner_email} · Most recently updated first</p>
-      <div className={styles.scroll}>
-        <table>
-          <thead>
-            <tr>
-              {['Source', 'Category', 'Status', 'Location', 'Date'].map((c) => (
-                <th key={c}>{c}</th>
+      <DirectoryViews label="Knowledge collections" views={[
+        { href: '/dashboard/knowledge', label: 'All sources', current: !chosen },
+        ...categories.map(category => ({
+          href: '/dashboard/knowledge?' + new URLSearchParams({ q, category }),
+          label: category,
+          current: chosen === category,
+        })),
+      ]} />
+      <DirectorySection
+        title="Source directory"
+        tools={
+          <form className={styles.filters}>
+            <input
+              aria-label="Search source names"
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Search source names…"
+            />
+            <select name="category" aria-label="Category" defaultValue={chosen}>
+              <option value="">All categories</option>
+              {groups.map((c) => (
+                <option key={c}>{c}</option>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {items.slice(0, size).map((i) => (
-              <tr key={i.id}>
-                <th>
-                  <Link href={i.href}>{i.title}</Link>
-                </th>
-                <td>{i.category}</td>
-                <td>{i.status}</td>
-                <td>{i.location}</td>
-                <td>{i.date ? i.date.slice(0, 10) : 'Unavailable'}</td>
+            </select>
+            <button>Filter sources</button>
+          </form>
+        }
+      >
+        <div className={styles.scroll}>
+          <table>
+            <thead>
+              <tr>
+                {['Source', 'Category', 'Status', 'Location', 'Date'].map((c) => (
+                  <th key={c}>{c}</th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!items.length && <p>No matching sources.</p>}
+            </thead>
+            <tbody>
+              {items.slice(0, size).map((i) => (
+                <tr key={i.id}>
+                  <th>
+                    <Link href={i.href}>{i.title}</Link>
+                  </th>
+                  <td>{i.category}</td>
+                  <td>{i.status}</td>
+                  <td>{i.location}</td>
+                  <td>{i.date ? i.date.slice(0, 10) : 'Unavailable'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!items.length && <p className={styles.directoryEmpty}>No matching sources.</p>}
+      </DirectorySection>
       <nav>
         {page > 1 && <Link href={url(page - 1)}>Previous page</Link>}{' '}
         {items.length > size && <Link href={url(page + 1)}>Next page</Link>}

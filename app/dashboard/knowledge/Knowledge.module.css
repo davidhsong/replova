@@ -1,6 +1,6 @@
 .view {
   min-height: 100%;
-  padding: clamp(22px, 4vw, 64px);
+  padding:24px var(--workspace-gutter) 36px;
   background: var(--workspace-canvas, #f7f7f3);
   color: var(--workspace-ink, #262722);
   font: 14px/1.5 var(--interface-face, Arial, sans-serif);
@@ -46,7 +46,7 @@
   padding: 9px 15px;
 }
 .filters {
-  margin: 25px 0 16px;
+  margin: 0;
 }
 .filters input,
 .view select,
@@ -79,7 +79,7 @@
 .view th,
 .view td {
   border-bottom: 1px solid #d4d4cb;
-  padding: 13px 10px;
+  padding: 13px 14px;
 }
 .view thead th,
 .meta dt,
@@ -88,7 +88,7 @@
   color: #55584e;
 }
 .view nav {
-  margin-top: 18px;
+  margin-top: 0;
 }
 .form,
 .meta {
@@ -150,4 +150,12 @@
   .view {
     min-width: 0;
   }
+}
+.view thead { background:var(--workspace-subtle); }
+.view tbody tr:hover { background:var(--workspace-canvas); }
+.view tbody a { text-decoration:none; }
+.view tbody a:hover { text-decoration:underline; }
+.directoryEmpty { padding:12px 14px; }
+@media (max-width:640px) {
+  .scroll tr { padding-inline:12px; }
 }

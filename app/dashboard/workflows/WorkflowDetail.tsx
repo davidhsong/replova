@@ -1,3 +1,4 @@
+import { RecordPanel } from '@/components/dashboard/workspace/WorkspaceDirectory'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
@@ -129,7 +130,7 @@ export async function RuleDetail({ scope, rule: r }: { scope: WorkspaceScope; ru
             </div>
           </Card>
         </div>
-        <div className={css.column}>
+        <RecordPanel label="Scheduler and grant history">
           <Card title="Scheduler">
             <div className={css.stack}>
               <p>{r.result}</p>
@@ -180,7 +181,7 @@ export async function RuleDetail({ scope, rule: r }: { scope: WorkspaceScope; ru
               ))}
             </div>
           </Card>
-        </div>
+        </RecordPanel>
       </div>
     </>
   )
@@ -260,7 +261,7 @@ export async function Execution({ scope, id }: { scope: WorkspaceScope; id: stri
             </ol>
           </Card>
         </div>
-        <div className={css.column}>
+        <RecordPanel label="Authorized scope and supporting evidence">
           <Card title="Authorized scope">
             <div className={css.stack}>
               <h3>{grant.proposal.title}</h3>
@@ -289,7 +290,7 @@ export async function Execution({ scope, id }: { scope: WorkspaceScope; id: stri
               <SavedSources sources={a.sources} />
             </div>
           </Card>
-        </div>
+        </RecordPanel>
       </div>
     </>
   )

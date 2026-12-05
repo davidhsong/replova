@@ -1,0 +1,1867 @@
+[
+  {
+    "route": "/",
+    "loadMs": 2012,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard",
+    "resources": {
+      "count": 57,
+      "scriptBytes": 247777,
+      "repeated": []
+    },
+    "heading": "Command center"
+  },
+  {
+    "route": "agents",
+    "loadMs": 1514,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/agents",
+    "resources": {
+      "count": 62,
+      "scriptBytes": 5479,
+      "repeated": []
+    },
+    "heading": "Operational agents"
+  },
+  {
+    "route": "agents/[agent]",
+    "loadMs": 1377,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/agents/workflows",
+    "resources": {
+      "count": 54,
+      "scriptBytes": 1666,
+      "repeated": []
+    },
+    "heading": "Feedback workflows"
+  },
+  {
+    "route": "applicants",
+    "loadMs": 1148,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/applicants",
+    "resources": {
+      "count": 54,
+      "scriptBytes": 2839,
+      "repeated": []
+    },
+    "heading": "Applicant pipeline"
+  },
+  {
+    "route": "assistant",
+    "loadMs": 1286,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/assistant",
+    "resources": {
+      "count": 53,
+      "scriptBytes": 10670,
+      "repeated": []
+    },
+    "heading": "What would you like to improve?"
+  },
+  {
+    "route": "billing",
+    "loadMs": 1591,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/billing",
+    "resources": {
+      "count": 54,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Billing"
+  },
+  {
+    "route": "competitors",
+    "loadMs": 1660,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/competitors",
+    "resources": {
+      "count": 58,
+      "scriptBytes": 2726,
+      "repeated": []
+    },
+    "heading": "Competitors"
+  },
+  {
+    "route": "corrective-actions",
+    "loadMs": 1458,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/corrective-actions",
+    "resources": {
+      "count": 58,
+      "scriptBytes": 2627,
+      "repeated": []
+    },
+    "heading": "Corrective actions"
+  },
+  {
+    "route": "devices",
+    "loadMs": 1216,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/devices",
+    "resources": {
+      "count": 53,
+      "scriptBytes": 13363,
+      "repeated": []
+    },
+    "heading": "Live devices"
+  },
+  {
+    "route": "dot",
+    "loadMs": 958,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/dot",
+    "resources": {
+      "count": 53,
+      "scriptBytes": 6465,
+      "repeated": []
+    },
+    "heading": "Set up your Dot"
+  },
+  {
+    "route": "feedback",
+    "loadMs": 1278,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/feedback",
+    "resources": {
+      "count": 55,
+      "scriptBytes": 6799,
+      "repeated": []
+    },
+    "heading": "Feedback inbox"
+  },
+  {
+    "route": "feedback-demo",
+    "loadMs": 1528,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/feedback-demo",
+    "resources": {
+      "count": 56,
+      "scriptBytes": 21643,
+      "repeated": []
+    },
+    "heading": "Northline Auto Care"
+  },
+  {
+    "route": "knowledge",
+    "loadMs": 1556,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/knowledge",
+    "resources": {
+      "count": 68,
+      "scriptBytes": 1606,
+      "repeated": []
+    },
+    "heading": "Business knowledge"
+  },
+  {
+    "route": "knowledge/[source]",
+    "loadMs": 1104,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/knowledge/4d9aa63e-a57e-47e1-baaa-36e2078d0f33",
+    "resources": {
+      "count": 54,
+      "scriptBytes": 2698,
+      "repeated": []
+    },
+    "heading": "Pickup timing"
+  },
+  {
+    "route": "playbook",
+    "loadMs": 1321,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/playbook",
+    "resources": {
+      "count": 58,
+      "scriptBytes": 26887,
+      "repeated": []
+    },
+    "heading": "Business Playbook"
+  },
+  {
+    "route": "playbook/demo",
+    "loadMs": 1129,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/playbook/demo",
+    "resources": {
+      "count": 55,
+      "scriptBytes": 10841,
+      "repeated": []
+    },
+    "heading": "Business Playbook"
+  },
+  {
+    "route": "playbooks",
+    "loadMs": 1225,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/playbooks",
+    "resources": {
+      "count": 63,
+      "scriptBytes": 3051,
+      "repeated": []
+    },
+    "heading": "Business playbooks"
+  },
+  {
+    "route": "playbooks/[id]",
+    "loadMs": 1103,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/playbooks/87ef6b76-5f7e-4873-a81f-8e10134c3850",
+    "resources": {
+      "count": 55,
+      "scriptBytes": 2092,
+      "repeated": []
+    },
+    "heading": "Wait times"
+  },
+  {
+    "route": "review-requests",
+    "loadMs": 2411,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard",
+    "resources": {
+      "count": 58,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Command center"
+  },
+  {
+    "route": "reviews",
+    "loadMs": 1695,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/reviews",
+    "resources": {
+      "count": 54,
+      "scriptBytes": 9617,
+      "repeated": []
+    },
+    "heading": "Market Street"
+  },
+  {
+    "route": "reviews/[id]",
+    "loadMs": 1166,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/reviews/3ce2a054-fe73-42cd-9ad2-b945f80ff32d",
+    "resources": {
+      "count": 55,
+      "scriptBytes": 1341,
+      "repeated": []
+    },
+    "heading": "Customer review"
+  },
+  {
+    "route": "settings",
+    "loadMs": 1150,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/settings",
+    "resources": {
+      "count": 55,
+      "scriptBytes": 11494,
+      "repeated": []
+    },
+    "heading": "Settings"
+  },
+  {
+    "route": "settings/providers",
+    "loadMs": 1051,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/settings/providers",
+    "resources": {
+      "count": 53,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Provider integrations"
+  },
+  {
+    "route": "tap",
+    "loadMs": 1221,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/tap",
+    "resources": {
+      "count": 53,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Set up your Tap"
+  },
+  {
+    "route": "team",
+    "loadMs": 1856,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/team",
+    "resources": {
+      "count": 81,
+      "scriptBytes": 6124,
+      "repeated": [
+        "/dashboard/team",
+        "/dashboard",
+        "/dashboard/assistant",
+        "/dashboard/feedback",
+        "/dashboard/themes",
+        "/dashboard/playbooks",
+        "/dashboard/devices",
+        "/dashboard/corrective-actions",
+        "/dashboard/knowledge",
+        "/dashboard/agents",
+        "/dashboard/workflows",
+        "/dashboard",
+        "/dashboard/assistant",
+        "/dashboard/feedback",
+        "/dashboard/themes",
+        "/dashboard/playbooks",
+        "/dashboard/devices",
+        "/dashboard/corrective-actions",
+        "/dashboard/knowledge",
+        "/dashboard/agents",
+        "/dashboard/workflows",
+        "/dashboard/assistant",
+        "/dashboard/corrective-actions",
+        "/dashboard/team",
+        "/dashboard/feedback"
+      ]
+    },
+    "heading": "Team"
+  },
+  {
+    "route": "themes",
+    "loadMs": 1224,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/themes",
+    "resources": {
+      "count": 61,
+      "scriptBytes": 6732,
+      "repeated": []
+    },
+    "heading": "Recurring issues"
+  },
+  {
+    "route": "workflows",
+    "loadMs": 1147,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/workflows",
+    "resources": {
+      "count": 56,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Operational workflows"
+  },
+  {
+    "route": "youtube",
+    "loadMs": 1422,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/youtube",
+    "resources": {
+      "count": 67,
+      "scriptBytes": 4533,
+      "repeated": [
+        "/api/youtube/studio"
+      ]
+    },
+    "heading": "Channel overview"
+  },
+  {
+    "route": "youtube/automation",
+    "loadMs": 1277,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/youtube/automation",
+    "resources": {
+      "count": 67,
+      "scriptBytes": 6541,
+      "repeated": []
+    },
+    "heading": "YouTube automation"
+  },
+  {
+    "route": "youtube/playlists",
+    "loadMs": 1270,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/youtube/playlists",
+    "resources": {
+      "count": 67,
+      "scriptBytes": 0,
+      "repeated": [
+        "/api/youtube/studio"
+      ]
+    },
+    "heading": "Playlists"
+  },
+  {
+    "route": "youtube/playlists/[playlistId]",
+    "loadMs": 1206,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/youtube/playlists/fixture_playlist",
+    "resources": {
+      "count": 67,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Synthetic playlist"
+  },
+  {
+    "route": "youtube/replies",
+    "loadMs": 1218,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/youtube/replies",
+    "resources": {
+      "count": 64,
+      "scriptBytes": 3806,
+      "repeated": []
+    },
+    "heading": "Reply queue"
+  },
+  {
+    "route": "youtube/videos",
+    "loadMs": 1294,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/youtube/videos",
+    "resources": {
+      "count": 67,
+      "scriptBytes": 0,
+      "repeated": [
+        "/api/youtube/studio"
+      ]
+    },
+    "heading": "All videos"
+  },
+  {
+    "route": "youtube/videos/[videoId]",
+    "loadMs": 1112,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/youtube/videos/fixture_video",
+    "resources": {
+      "count": 66,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Synthetic video"
+  },
+  {
+    "route": "?legacy=1",
+    "loadMs": 1345,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard",
+    "resources": {
+      "count": 60,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Overview"
+  },
+  {
+    "route": "playbooks?legacy=1",
+    "loadMs": 1094,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/playbooks",
+    "resources": {
+      "count": 57,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Workflow history"
+  },
+  {
+    "route": "feedback?legacy=1",
+    "loadMs": 1395,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/feedback",
+    "resources": {
+      "count": 57,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Feedback"
+  },
+  {
+    "route": "playbook?view=tasks",
+    "loadMs": 1129,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/playbook",
+    "resources": {
+      "count": 59,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Tasks"
+  },
+  {
+    "route": "playbook?view=review",
+    "loadMs": 1417,
+    "samples": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "overflow": 0,
+        "axe": "passed"
+      },
+      {
+        "width": 1280,
+        "height": 800,
+        "overflow": 0
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": 0
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "axe": "passed"
+      }
+    ],
+    "errors": [],
+    "status": 200,
+    "destination": "/dashboard/playbook",
+    "resources": {
+      "count": 59,
+      "scriptBytes": 0,
+      "repeated": []
+    },
+    "heading": "Needs action"
+  }
+]

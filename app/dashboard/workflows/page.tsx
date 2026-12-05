@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
-import { Card, styles } from '@/components/dashboard/workspace/ViewParts'
+import { DirectorySection, DirectoryViews } from '@/components/dashboard/workspace/WorkspaceDirectory'
+import { styles } from '@/components/dashboard/workspace/ViewParts'
 import { checked } from '@/lib/pilot/access'
 import { isUuid } from '@/lib/playbook'
 import type { Query } from '@/lib/pilot/feedback'
@@ -55,12 +56,14 @@ export default async function Workflows({ searchParams }: { searchParams: Promis
       </div>
     )
   const page = Math.max(1, Math.min(100000, parseInt(q.page || '') || 1))
+  const search = q.search?.trim().slice(0, 120)
+  let read = scope.admin
+    .from('workflow_directory')
+    .select('*', { count: 'exact' })
+    .in('location_id', scope.ids)
+  if (search) read = read.ilike('title', '%' + search.replace(/[\\%_]/g, '\\$&') + '%')
   const res = scope.ids.length
-    ? await scope.admin
-        .from('workflow_directory')
-        .select('*', { count: 'exact' })
-        .in('location_id', scope.ids)
-        .order('issue_title')
+    ? await read.order('issue_title')
         .order('id')
         .range((page - 1) * 25, page * 25 - 1)
     : { data: [], error: null, count: 0 }
@@ -79,21 +82,33 @@ export default async function Workflows({ searchParams }: { searchParams: Promis
           </Link>
         )}
       </header>
-      <form className={css.filters}>
-        <label>
-          Location
-          <select name="location" defaultValue={scope.location?.id || 'all'}>
-            <option value="all">All locations</option>
-            {scope.locations.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className={styles.button}>Apply</button>
-      </form>
-      <Card title="Feedback workflows" description={(res.count || 0) + ' configured'}>
+      <DirectoryViews label="Workflow views" views={[
+        { href: href({}), label: 'Feedback workflows', current: true },
+        { href: dashboardUrl('/dashboard/playbooks', { legacy:'1', location:scope.location?.id }), label: 'Provider history' },
+      ]} />
+      <DirectorySection
+        title="Feedback workflows"
+        tools={
+          <form className={css.filters}>
+            <label>
+              Search workflows
+              <input type="search" name="search" defaultValue={search} />
+            </label>
+            <label>
+              Location
+              <select name="location" defaultValue={scope.location?.id || 'all'}>
+                <option value="all">All locations</option>
+                {scope.locations.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className={styles.button}>Apply</button>
+          </form>
+        }
+      >
         <div className={css.scroll}>
           {rows?.length ? (
             <table className={css.table}>
@@ -147,7 +162,7 @@ export default async function Workflows({ searchParams }: { searchParams: Promis
             </table>
           ) : (
             <div className={css.stack}>
-              <h3>{page > 1 ? 'No workflows on this page' : 'No configured workflows'}</h3>
+              <h3>{search ? 'No matching workflows' : page > 1 ? 'No workflows on this page' : 'No configured workflows'}</h3>
               <p>
                 Choose a recurring issue and an approved internal-task playbook to set a feedback threshold
                 and approval policy.
@@ -156,17 +171,11 @@ export default async function Workflows({ searchParams }: { searchParams: Promis
             </div>
           )}
         </div>
-      </Card>
+      </DirectorySection>
       <div className={css.footer}>
-        {page > 1 && <Link href={href({ page: String(page - 1) })}>Previous page </Link>}
-        {page * 25 < (res.count || 0) && <Link href={href({ page: String(page + 1) })}>Next page </Link>}
+        {page > 1 && <Link href={href({ search, page: String(page - 1) })}>Previous page </Link>}
+        {page * 25 < (res.count || 0) && <Link href={href({ search, page: String(page + 1) })}>Next page </Link>}
       </div>
-      <Card title="Provider workflows">
-        <div className={css.stack}>
-          <p>Review provider requests, appointment confirmations and recorded outcomes.</p>
-          <Link href={dashboardUrl('/dashboard/playbooks',{legacy:'1',location:scope.location?.id})}>Open provider workflow history ↗</Link>
-        </div>
-      </Card>
     </div>
   )
 }

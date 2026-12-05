@@ -74,23 +74,7 @@ export async function WorkspaceDevices({ query: filters }: { query: Query }) {
       <Select name="activity" label="Activity" value={query.activity} options={[[ '', 'All activity'], ['active','With feedback'], ['quiet','No feedback']]} />
       {query.sort && <input type="hidden" name="sort" value={query.sort} />}
     </ScopeBar></ViewFilters>
-    <div className={styles.trendColumns}>
-      <div className={styles.trendRail}>
-        <CollapsibleChart title="Feedback trends by device"
-          description={`${total} ${total === 1 ? 'response' : 'responses'} · ${interval === 1 ? 'Daily' : interval === 7 ? 'Weekly' : `${interval}-day`} counts${matching.some(row => row.demo.length > 0) ? ' · Includes demo feedback' : ''}`}>
-          {series.length ? <RankedTrends columns={columns} series={series} kind="device" />
-            : <Empty>No device feedback in this period.</Empty>}
-        </CollapsibleChart>
-        {!estimates.length && types.length > 0 && <Card title="Feedback by device type" description="Submissions in the selected period">
-          <table className={styles.table}><thead><tr><th>Device type</th><th>Devices</th><th>Feedback</th><th>Per device</th></tr></thead>
-            <tbody>{types.map(([type, rows]) => {
-              const count = rows.reduce((n, row) => n + row.count, 0)
-              return <tr key={type}><th>{type === 'Unspecified' ? type : 'Replova ' + type}</th>
-                <td>{rows.length}</td><td>{count}</td><td>{(count / rows.length).toFixed(1)}</td></tr>
-            })}</tbody>
-          </table>
-        </Card>}
-      </div>
+    <div className={styles.deviceWorkspace}>
       <div className={styles.trendRail}>
         <Card title="Device directory" loading="device-directory" description={`${matching.length} ${matching.length === 1 ? 'device' : 'devices'} · ${scope.location?.name ?? 'All locations'}`}
           controls={<ViewFilters path={path} scope={scope} card="device-directory">
@@ -127,6 +111,22 @@ export async function WorkspaceDevices({ query: filters }: { query: Query }) {
             <p className={styles.note}>Check that the feedback form opens at this placement.</p>
             <EvidenceLink scope={scope} query={{ location:spotlight.location_id, source:spotlight.id, range:'custom', start:shiftDay(scope.end,-29) }}>View 30-day history</EvidenceLink>
           </div> : <Empty>{matching.length ? 'Every device received feedback in this period.' : 'Add a Tap or Dot to start tracking placement activity.'}</Empty>}
+        </Card>}
+      </div>
+      <div className={styles.trendRail}>
+        <CollapsibleChart title="Feedback trends by device"
+          description={`${total} ${total === 1 ? 'response' : 'responses'} · ${interval === 1 ? 'Daily' : interval === 7 ? 'Weekly' : `${interval}-day`} counts${matching.some(row => row.demo.length > 0) ? ' · Includes demo feedback' : ''}`}>
+          {series.length ? <RankedTrends columns={columns} series={series} kind="device" />
+            : <Empty>No device feedback in this period.</Empty>}
+        </CollapsibleChart>
+        {!estimates.length && types.length > 0 && <Card title="Feedback by device type" description="Submissions in the selected period">
+          <table className={styles.table}><thead><tr><th>Device type</th><th>Devices</th><th>Feedback</th><th>Per device</th></tr></thead>
+            <tbody>{types.map(([type, rows]) => {
+              const count = rows.reduce((n, row) => n + row.count, 0)
+              return <tr key={type}><th>{type === 'Unspecified' ? type : 'Replova ' + type}</th>
+                <td>{rows.length}</td><td>{count}</td><td>{(count / rows.length).toFixed(1)}</td></tr>
+            })}</tbody>
+          </table>
         </Card>}
       </div>
     </div>

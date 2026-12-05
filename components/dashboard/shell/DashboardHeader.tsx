@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { primaryPages, WorkspaceNavigation } from './DashboardNavigation'
 import { useContext, type RefObject } from 'react'
 import { useHydrated } from '../useHydrated'
@@ -87,7 +88,9 @@ export default function DashboardHeader({
 }: Props) {
   const hydrated = useHydrated()
   const trail = pathname ? pageTrail(pathname) : ['Replova ' + product]
-  const { workflowHistory } = useContext(WorkspaceNavigation)
+  const { workflowHistory, scope } = useContext(WorkspaceNavigation)
+  const approvalQueue = new URLSearchParams(scope)
+  approvalQueue.set('stage', 'Awaiting approval')
   const currentPage = workflowHistory ? 'Workflow history' : primaryPages.find(([path]) => path === pathname)?.[1] ?? trail[0]
 
   return (
@@ -117,7 +120,7 @@ export default function DashboardHeader({
           aria-label={navigationCollapsed ? 'Expand navigation' : 'Collapse navigation'}
           aria-controls="dashboard-navigation" aria-expanded={!navigationCollapsed}
           onClick={onNavigationCollapseToggle}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d={navigationCollapsed ? 'm6 4 4 4-4 4' : 'm10 4-4 4 4 4'} /></svg>
+          <NavigationRailIcon collapsed={navigationCollapsed} />
         </button>}
         <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
           <span className={styles.workspaceName}>{primary ? currentPage : workspaceName}</span>
@@ -131,6 +134,11 @@ export default function DashboardHeader({
       </div>
 
       <div className={styles.headerActions}>
+        {plan && <Link className={styles.attentionLink} href={'/dashboard/corrective-actions?' + approvalQueue}
+          aria-label="Actions awaiting approval" title="Actions awaiting approval">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 16h5m-2.5-13a4.5 4.5 0 0 0-4.5 4.5v2.6L4 12v1h12v-1l-1.5-1.9V7.5A4.5 4.5 0 0 0 10 3Z" /></svg>
+        </Link>}
+
         {plan && !primary && <span className={styles.planLabel}>{PLAN_LABELS[plan]}</span>}
         <button
           type="button"

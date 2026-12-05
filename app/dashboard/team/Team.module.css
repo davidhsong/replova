@@ -85,3 +85,9 @@
   .teamDialog form input:not([type=hidden]),.teamDialog textarea { font-size:16px !important; }
   .directoryActions { justify-content:flex-start; }
 }
+.directory { gap:0; }
+.memberCard { border:0; border-top:1px solid var(--workspace-rule); border-radius:0; padding:12px 0; }
+.memberCard[data-selected=true] { background:var(--workspace-subtle); border-color:var(--workspace-rule); padding-inline:8px; }
+.memberCard footer { padding-top:0; border:0; }
+.initial { background:var(--workspace-subtle); color:var(--workspace-accent); }
+.addMember { background:var(--workspace-accent); border-color:var(--workspace-accent); }

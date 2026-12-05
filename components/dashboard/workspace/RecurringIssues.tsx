@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
-import { dashboardUrl, dateLabel, feedbackScope, type WorkspaceScope } from '@/lib/workspaceFeedback'
+import { dashboardUrl, dateLabel, feedbackScope, workspaceSummary, type WorkspaceScope } from '@/lib/workspaceFeedback'
 import { categoryLabel, frequency, issueDirectory, issueStatus, type Issue } from '@/lib/recurringIssues'
 import type { Query } from '@/lib/pilot/feedback'
 import { ScopeBar, ViewFilters, Select, styles } from './ViewParts'
@@ -17,7 +17,10 @@ function FrequencyBars({ issue, scope }: { issue: Issue; scope: WorkspaceScope }
     const bucket = buckets[slot(d.day)]
     if (bucket) bucket.total += d.n
   }
-  for (const d of issue.days) buckets[slot(d.day)].count += d.n
+  for (const d of issue.days) {
+    const bucket = buckets[slot(d.day)]
+    if (bucket) bucket.count += d.n
+  }
   const rates = buckets.map((b) => (b.total ? b.count / b.total : 0)),
     peak = Math.max(...rates, 0.001)
   return (
@@ -43,6 +46,9 @@ export async function RecurringIssues({ query }: { query: Query }) {
     if (!issue) notFound()
     return <IssueDetails scope={scope} issue={issue} />
   }
+  const summary = await workspaceSummary(scope)
+  const topics = summary.topics.filter(topic => topic.concern).toSorted((a,b) => b.concern - a.concern)
+  const topConcern = Math.max(1, ...topics.map(topic => topic.concern))
   const sites = new Map(scope.locations.map((l) => [l.id, l.name]))
   const options = (values: string[]): [string, string][] => [...new Set(values)].sort().map((s) => [s, s])
   const rows = issues.filter(
@@ -138,6 +144,24 @@ export async function RecurringIssues({ query }: { query: Query }) {
           <button className={styles.button}>Apply</button>
         </div>
       </ViewFilters>
+      <div className={css.insightLayout}>
+      <section className={css.categorySummary} aria-label="Operational categories">
+        <h2>Operational categories</h2>
+        <p>Concern reports by topic</p>
+        {topics.length ? (
+          <ul>
+            {topics.slice(0, 8).map(topic => (
+              <li key={topic.key}>
+                <Link href={dashboardUrl('/dashboard/feedback', scope.query, { theme: topic.key, polarity:'concern' })}>
+                  <span>{topic.name}</span><strong>{topic.concern}</strong>
+                </Link>
+                <div aria-hidden="true"><i style={{ width: (topic.concern / topConcern) * 100 + '%' }} /></div>
+              </li>
+            ))}
+          </ul>
+        ) : <p>No analyzed concerns in this period.</p>}
+        <p>Category totals include historical demo feedback where available. A recurring pattern requires two distinct first-party submissions about the same experience at one location.</p>
+      </section>
       <section className={css.paper} aria-label="Issue directory">
         <div className={css.sectionHead}>
           <h2>Issue directory</h2>
@@ -227,6 +251,7 @@ export async function RecurringIssues({ query }: { query: Query }) {
           </nav>
         )}
       </section>
+      </div>
     </div>
   )
 }

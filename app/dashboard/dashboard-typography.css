@@ -11,13 +11,20 @@
 }
 
 .workspace-design {
+  --workspace-canvas:#f6f7f4; --workspace-surface:#fff; --workspace-subtle:#edf2ee;
+  --workspace-ink:#192f29; --workspace-muted:#52675f; --workspace-rule:#dce5dd;
+  --workspace-accent:#193c33; --accent:#1c6652; --workspace-gutter:clamp(16px,2.4cqw,32px);
+  --rail-background:#142e28; --rail-hover:#203e35; --rail-active:#305247;
+  --rail-text:#f0f5f0; --rail-muted:#b6c9be;
+  --chart-primary:#37695a; --chart-secondary:#a9c0b1; --chart-light:#dce8df;
+  --panel-radius:8px; --control-radius:5px;
   --bg:var(--workspace-canvas); --surface:var(--workspace-surface); --line:var(--workspace-rule);
   --t1:var(--workspace-ink); --t2:var(--workspace-ink); --t3:var(--workspace-muted); --t4:var(--workspace-muted);
   --pos:var(--status-positive); --warn:var(--status-attention); --neg:var(--status-critical);
   --err:var(--status-critical); --gold:#895900;
 }
 .workspace-design #main-content h1,.workspace-design #main-content h1.editorial-title {
-  font:430 clamp(34px,3.4cqw,48px)/1.05 var(--editorial-face); letter-spacing:-.045em; color:var(--workspace-ink);
+  font:480 clamp(32px,3cqw,43px)/1.1 var(--editorial-face); letter-spacing:-.035em; color:var(--workspace-ink);
 }
 .workspace-design #main-content .heading-accent { color:var(--workspace-muted); }
 .workspace-design #main-content.main h2 { font:550 18px/1.28 var(--interface-face); letter-spacing:-.03em; }
@@ -26,3 +33,7 @@
 .workspace-design .pilot :is(button, .pilot-button) { font-family:var(--interface-face); border-radius:var(--control-radius); }
 .workspace-design .pilot > section,.workspace-design .pilot-step,.workspace-design .pilot-plan > aside { border-color:var(--workspace-rule); background:var(--workspace-surface); border-radius:var(--panel-radius); }
 .workspace-design .page-header { background:var(--workspace-canvas); }
+
+.workspace-design #main-content :is(.btn-primary,.pilot-button.primary) { background:var(--workspace-accent); color:white; }
+.workspace-design #main-content :is(.btn,.pilot-button) { min-height:34px; border-radius:var(--control-radius); }
+.workspace-design #main-content .page-header { padding-inline:var(--workspace-gutter); }

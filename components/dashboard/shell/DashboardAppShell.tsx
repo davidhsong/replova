@@ -65,7 +65,7 @@ export default function DashboardAppShell({ children, sidebar, workspaceName, wo
   const workflowHistory = active === '/dashboard/playbooks' && Boolean(search.get('legacy'))
   return <WorkspaceNavigation.Provider value={{ active, workflowHistory, scope: scope.size ? '?' + scope : '', navigate, filter, filterPending, loadingCard:filterPending ? card : undefined }}>
     <WorkspaceFrame sidebar={sidebar} workspaceName={workspaceName} breadcrumbLocation={breadcrumb} plan={plan} product={product} pathname={pathname}
-      activePath={active} primary={primary} filterPending={filterPending && !card} workspace={workspace} identity={JSON.stringify([userId, workspaceId, locationId, workspace.filters])}>
+      activePath={active} primary filterPending={filterPending && !card} workspace={workspace} identity={JSON.stringify([userId, workspaceId, locationId, workspace.filters])}>
       {children}
     </WorkspaceFrame>
   </WorkspaceNavigation.Provider>

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { randomUUID } from 'node:crypto'
 import { notFound } from 'next/navigation'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
+import { DirectorySection, DirectoryViews } from '@/components/dashboard/workspace/WorkspaceDirectory'
 import { Card, styles } from '@/components/dashboard/workspace/ViewParts'
 import { FormButton } from '@/components/dashboard/workspace/FormButton'
 import { activeSites } from '@/lib/businessKnowledge'
@@ -546,45 +547,57 @@ export async function PlaybookLibrary({ q }: { q: Query }) {
           New playbook
         </Link>
       </header>
-      <form className={css.filters}>
-        <label>
-          Search playbooks
-          <input type="search" name="search" defaultValue={search} />
-        </label>
-        <label>
-          Category
-          <select name="category" defaultValue={q.category}>
-            <option value="">All categories</option>
-            {PLAYBOOK_CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Location
-          <select name="location" defaultValue={q.location}>
-            <option value="all">All locations</option>
-            {sites.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Approval status
-          <select name="approval" defaultValue={q.approval}>
-            <option value="">All statuses</option>
-            {['draft', 'active', 'archived'].map((s) => (
-              <option key={s} value={s}>
-                {state(s)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className={styles.button}>Apply filters</button>
-      </form>
-      <Card title="Procedure library" description={(result.count || 0) + ' playbooks'}>
+      <DirectoryViews label="Playbook library views" views={[
+        { href: path, label: 'Business playbooks', current:true },
+        { href: '/dashboard/playbook', label: 'Procedure library' },
+        { href: '/dashboard/playbook?view=review', label: 'Review suggestions' },
+        { href: '/dashboard/playbook?view=tasks', label: 'Team tasks' },
+        { href: url({ view:'plans', location:q.location }), label: 'Corrective plans' },
+        { href: url({ legacy:'1' }), label: 'Provider history' },
+      ]} />
+      <DirectorySection
+        title="Procedure library"
+        tools={
+          <form className={css.filters}>
+            <label>
+              Search playbooks
+              <input type="search" name="search" defaultValue={search} />
+            </label>
+            <label>
+              Category
+              <select name="category" defaultValue={q.category}>
+                <option value="">All categories</option>
+                {PLAYBOOK_CATEGORIES.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Location
+              <select name="location" defaultValue={q.location}>
+                <option value="all">All locations</option>
+                {sites.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Approval status
+              <select name="approval" defaultValue={q.approval}>
+                <option value="">All statuses</option>
+                {['draft', 'active', 'archived'].map((s) => (
+                  <option key={s} value={s}>
+                    {state(s)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className={styles.button}>Apply filters</button>
+          </form>
+        }
+      >
         <div className={css.scroll}>
           <table className={css.table}>
             <thead>
@@ -623,15 +636,14 @@ export async function PlaybookLibrary({ q }: { q: Query }) {
             <p>Create a draft with the steps your team follows, or generate one from a recurring issue.</p>
           </div>
         )}
-        {page > 1 && <Link href={url({ ...q, page: String(page - 1) })}>Previous</Link>}
-        {(result.count || 0) > page * 30 && <Link href={url({ ...q, page: String(page + 1) })}>Next</Link>}
-      </Card>
+        <div className={css.footer}>
+          <span>{result.count || 0} playbooks</span>
+          {page > 1 && <Link href={url({ ...q, page: String(page - 1) })}>Previous</Link>}
+          {(result.count || 0) > page * 30 && <Link href={url({ ...q, page: String(page + 1) })}>Next</Link>}
+        </div>
+      </DirectorySection>
       <div className={css.footer}>
-        <Link href={url({ generate: '1', location: q.location })}>Draft from recurring feedback</Link> ·{' '}
-        <Link href="/dashboard/playbook?view=review">Review suggestions</Link> ·{' '}
-        <Link href="/dashboard/playbook?view=tasks">Team tasks</Link> ·{' '}
-        <Link href={url({ view: 'plans', location: q.location })}>Corrective plans</Link> ·{' '}
-        <Link href={url({ legacy: '1' })}>Workflow history</Link>
+        <Link href={url({ generate: '1', location: q.location })}>Draft from recurring feedback</Link>
       </div>
       {!!proposals?.length && (
         <Card title="Recent proposals">

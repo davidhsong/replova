@@ -15,8 +15,9 @@ import type { Plan } from '@/lib/planLimits'
 import { dashboardProducts, productRoutes, selectedProduct, type DashboardProduct } from '@/lib/dashboardProduct'
 import styles from './DashboardSidebar.module.css'
 import { WorkspaceSearch } from '@/components/dashboard/shell/WorkspaceSearch'
+import { SidebarConversations } from './assistant/SidebarConversations'
 import { NavItemIcon } from '@/components/marketing/NavItemIcon'
-import { DashboardNavigation, WorkspaceNavigation, usesWorkspaceShell } from '@/components/dashboard/shell/DashboardNavigation'
+import { DashboardNavigation, WorkspaceNavigation } from '@/components/dashboard/shell/DashboardNavigation'
 
 type Location = { id: string; name: string; active: boolean }
 
@@ -71,7 +72,6 @@ export function DashboardSidebarContent({
 }: Props & { pathname:string; product:DashboardProduct }) {
   const router = useRouter()
   const { navigate, workflowHistory, scope } = useContext(WorkspaceNavigation)
-  const isWorkspace = overviewOnly || usesWorkspaceShell(pathname)
   const shared = (path: string) => product === 'Dot' ? path : path + '?product=' + product
   const [pendingReviewCount, setPendingReviewCount] = useState(0)
   useEffect(() => {
@@ -113,7 +113,7 @@ export function DashboardSidebarContent({
   }
 
   return (
-    <aside className={`sidebar ${styles.sidebar}`}>
+    <aside className={styles.sidebar}>
       <Link href={overviewOnly ? '#overview' : '/dashboard'} className={styles.brand} aria-label="Replova dashboard">
         <ReplovaLogo
           className={styles.brandFull}
@@ -133,8 +133,18 @@ export function DashboardSidebarContent({
         />
       </Link>
 
-      {!overviewOnly && <WorkspaceSearch locations={locations} />}
-      {!isWorkspace && <details className={styles.contextPicker}><summary>{restaurantName}</summary>
+      {!overviewOnly && <div className={styles.quickActions}>
+        <Link href={'/dashboard/assistant' + scope} className={styles.newConversation} aria-label="New conversation" title="New conversation"
+          onNavigate={event => {
+            if (pathname !== '/dashboard/assistant' || plan === 'starter') return
+            event.preventDefault()
+            window.dispatchEvent(new Event('replova:new-conversation'))
+          }}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg><span>New conversation</span>
+        </Link>
+        <WorkspaceSearch locations={locations} />
+      </div>}
+      {!overviewOnly && <details className={styles.contextPicker}><summary>{restaurantName}</summary>
       <label className={styles.productPicker}><span>Product</span><b className={styles.compactProduct} aria-hidden="true">{product}</b>
         <select aria-label="Switch product" value={product} onChange={e=>router.push(productRoutes[e.target.value as DashboardProduct])}>
           {dashboardProducts.map(p=><option key={p} value={p}>Replova {p}</option>)}
@@ -168,34 +178,27 @@ export function DashboardSidebarContent({
 
 
       </details>}
-      <div className={styles.railScroll}><span className={styles.groupTitle}>Workspace</span>
+      <div className={styles.railScroll}><span className={styles.groupTitle}>Operations</span>
       <DashboardNavigation variant="side" />
-      {!overviewOnly && <nav className={styles.knowledgeNav} aria-label="Knowledge and automation">
-        <span className={styles.groupTitle}>Knowledge and automation</span>
-        <Link href="/dashboard/knowledge" aria-label="Business knowledge" title="Business knowledge" aria-current={pathname.startsWith('/dashboard/knowledge') ? 'page' : undefined}><NavItemIcon name="document" /><span>Business knowledge</span></Link>
-        <Link href="/dashboard/agents" aria-label="Operational agents" title="Operational agents" aria-current={pathname.startsWith('/dashboard/agents') ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Operational agents</span></Link>
-        <Link href="/dashboard/playbook" aria-label="Procedure library" title="Procedure library" aria-current={pathname === '/dashboard/playbook' ? 'page' : undefined}><NavItemIcon name="document" /><span>Procedure library</span></Link>
-        <Link href={'/dashboard/workflows' + scope} aria-label="Workflows" title="Workflows" aria-current={workflowHistory || pathname === '/dashboard/workflows' ? 'page' : undefined}><NavItemIcon name="tasks" /><span>Workflows</span></Link>
+      {!overviewOnly && <nav className={styles.knowledgeNav} aria-label="Tools and resources">
+        <span className={styles.groupTitle}>Tools and resources</span>
+        <Link href="/dashboard/knowledge" aria-label="Business knowledge" title="Business knowledge" aria-current={pathname.startsWith('/dashboard/knowledge') ? 'page' : undefined}><NavItemIcon name="document" className={styles.railIcon} /><span>Business knowledge</span></Link>
+        <Link href="/dashboard/agents" aria-label="Operational agents" title="Operational agents" aria-current={pathname.startsWith('/dashboard/agents') ? 'page' : undefined}><NavItemIcon name="core" className={styles.railIcon} /><span>Operational agents</span></Link>
+        <Link href={'/dashboard/workflows' + scope} aria-label="Workflows" title="Workflows" aria-current={workflowHistory || pathname === '/dashboard/workflows' ? 'page' : undefined}><NavItemIcon name="tasks" className={styles.railIcon} /><span>Workflows</span></Link>
       </nav>}
+      {!overviewOnly && plan !== 'starter' && <SidebarConversations pathname={pathname} />}
       {!overviewOnly && <details className={styles.tools}><summary>Business tools</summary>
         <Link href="/dashboard/reviews">Review center</Link>
         {plan !== 'starter' && locations.length > 0 && <Link href="/dashboard/competitors">Competitors</Link>}
         <Link href="/dashboard/tap">Tap placements</Link>
+        <Link href="/dashboard/dot">Dot devices</Link>
+        <Link href="/dashboard/playbook">Procedure library</Link>
+        <Link href="/dashboard/playbook?view=review">Needs action {pendingReviewCount || ''}</Link>
+        <Link href="/dashboard/playbook?view=tasks">Team tasks</Link>
+        <Link href="/dashboard/feedback-demo">Feedback demo</Link>
         {recruiting && <Link href="/dashboard/applicants">Applicants</Link>}
         <a href="mailto:support@replova.app">Contact support</a>
       </details>}
-      {!isWorkspace && (
-      <div className={styles.navigation}>
-        {product === 'AI' && <div className="secondary-tools">
-          <Link href="/dashboard/playbook?view=review">
-            Needs action {pendingReviewCount || ''}
-          </Link>
-          <Link href="/dashboard/playbook?view=tasks">Team tasks</Link>
-          <Link href="/dashboard/feedback-demo">Feedback demo</Link>
-
-        </div>}
-      </div>
-      )}
       </div>
       <div className={styles.accountArea} ref={accountMenuRef}>
         <div id="dashboard-account-menu" className={styles.accountMenu} role="menu" data-open={accountMenuOpen}

@@ -13,6 +13,8 @@ test('scoped, pinned task grants survive duplicate checks and require fresh huma
     const site = '7170de00-69ce-4280-854c-ba19c7325401',
       actor = site.replace('5401', '5001'),
       foreign = actor.replace('7170de00', '8270de00')
+    // Effective policy dates use the selected location's calendar day.
+    await db.query("select set_config('TimeZone', pilot_timezone, false) from restaurants where id=$1", [site])
     const w = (
       await db.query<{ workspace_id: string }>('select workspace_id from restaurants where id=$1', [site])
     ).rows[0].workspace_id

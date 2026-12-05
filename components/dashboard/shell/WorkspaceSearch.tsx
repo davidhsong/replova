@@ -34,7 +34,7 @@ export function WorkspaceSearch({ locations }: { locations: { id: string; name: 
   }
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !event.repeat) {
         event.preventDefault()
         if (dialog.current?.open) dialog.current.close()
         else open()
@@ -49,9 +49,8 @@ export function WorkspaceSearch({ locations }: { locations: { id: string; name: 
     navigate(href)
   }
   return <>
-    <button className={styles.trigger} type="button" onClick={open} aria-label="Search workspace">
+    <button className={styles.trigger} type="button" onClick={open} aria-label="Search workspace" title="Search workspace (Ctrl or Command + K)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" /></svg>
-      <span>Search workspace</span><kbd>Ctrl K</kbd>
     </button>
     <dialog className={styles.dialog} ref={dialog} aria-label="Search workspace" onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }}>
       <div className={styles.box}>

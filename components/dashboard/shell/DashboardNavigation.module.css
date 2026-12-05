@@ -1,8 +1,8 @@
 .side,.top { position:relative; margin:0; }
-.side { display:grid; gap:3px; margin:6px 12px 20px; }
+.side { display:grid; gap:2px; margin:4px 12px 16px; }
 .top { --tab-width:88px; display:grid; grid-template-columns:repeat(7,var(--tab-width)); margin:11px 32px 0 26px; border-bottom:1px solid #d6dadd; height:35px; }
 .side a,.top a { display:flex; align-items:center; position:relative; z-index:1; min-width:0; color:#101418; text-decoration:none; line-height:1.2; font-weight:400; transition:font-weight 145ms cubic-bezier(.3,0,.4,1), color 145ms cubic-bezier(.3,0,.4,1); white-space:nowrap; }
-.side a { font-size:13px; height:36px; gap:12px; padding-inline:9px; border-radius:9px; }
+.side a { font-size:13px; height:34px; gap:10px; padding-inline:9px; border-radius:9px; }
 .sampleItem { display:flex; align-items:center; gap:12px; height:36px; padding-inline:9px; color:#101418; font-size:13px; white-space:nowrap; }
 .top .sampleItem { height:auto; padding-inline:8px; font-size:10px; }
 .side svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.45; stroke-linecap:round; stroke-linejoin:round; flex:none; }
@@ -11,7 +11,7 @@
 .side a:hover,.top a:hover { color:#355a78; }
 .indicator { position:absolute; pointer-events:none; transition:transform 310ms cubic-bezier(.22,.68,.24,1), opacity 145ms cubic-bezier(.3,0,.4,1); }
 .indicator[data-active=false] { opacity:0; }
-.side .indicator { inset:0 0 auto; height:36px; background:#fff; border:1px solid #dadce0; box-shadow:0 1px 9px #1821300d; border-radius:9px; transform:translateY(calc(var(--item) * 39px)); }
+.side .indicator { inset:0 0 auto; height:34px; background:#fff; border:1px solid #dadce0; box-shadow:0 1px 9px #1821300d; border-radius:9px; transform:translateY(calc(var(--item) * 36px)); }
 .top .indicator { top:0; bottom:-1px; left:0; width:var(--tab-width); transform:translateX(calc(var(--item) * 100%)); background:linear-gradient(white,#f0f0f0); border-bottom:1px solid #a0a6ad; }
 .panel { animation:panel-in 185ms 45ms cubic-bezier(.22,.66,.3,1) both; }
 @keyframes panel-in { from { opacity:0; } to { opacity:1; } }
@@ -39,3 +39,5 @@
   .top a[aria-current] { border-bottom:2px solid var(--workspace-ink); }
   .top .indicator { display:none; }
 }
+
+.side a[aria-current]::before { content:""; position:absolute; inset:7px auto 7px 0; width:2px; background:#edc79d; border-radius:2px; }

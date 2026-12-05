@@ -34,6 +34,17 @@ export async function listConversations(search = '', offset = 0) {
     ) ?? []
   )
 }
+export async function sidebarConversations() {
+  const owner = await assistantOwner()
+  const threads = ownedThreads(owner)
+  return checked(await threads
+    .order('pinned', { ascending: false })
+    .order('updated_at', { ascending: false })
+    .order('id')
+    .limit(5)
+    .returns<Conversation[]>())?.map(({ id, title, pinned }) => ({ id, title, pinned })) ?? []
+}
+
 export async function startConversation(
   title: string,
   location: string,

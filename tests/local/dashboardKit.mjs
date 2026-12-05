@@ -45,19 +45,26 @@ export async function checkDashboardKit({ origin, session, client }) {
       page.on('pageerror',error=>console.error('Browser error',new URL(page.url()).pathname,error.message))
       await page.goto(origin+paths[0]+scope,{waitUntil:'domcontentloaded',timeout:90000})
       const side = page.getByRole('navigation',{name:'Workspace navigation'})
-      const navigation = width === 1440 ? side : page.getByRole('navigation',{name:'Dashboard tabs'})
+      const navigation = side
+      const openNavigation = async () => {
+        if (width !== 1440) await page.getByRole('button',{name:'Open navigation',exact:true}).click()
+      }
       if (chatOnly) {
         await checkChatAndNavigation({origin,page,top:navigation})
         break
       }
       for(const [i,label] of labels.entries()){
+        await openNavigation()
         await navigation.getByRole('link',{name:label,exact:true}).click()
         await page.waitForURL(url=>url.pathname===paths[i])
         await page.getByRole('heading',{level:1,name:headings[i],exact:true}).waitFor({state:'attached'})
+        await openNavigation()
         assert.equal(await navigation.getByRole('link',{name:label,exact:true}).getAttribute('aria-current'),'page')
+        if (width !== 1440) await page.keyboard.press('Escape')
         await page.evaluate(()=>document.fonts.ready)
         await page.screenshot({path:output+'/'+width+'-'+i+'.png',caret:'initial'})
       }
+      await openNavigation()
       await navigation.getByRole('link',{name:'Recurring issues',exact:true}).focus()
       await page.keyboard.press('Enter')
       await page.waitForURL(url=>url.pathname===paths[2])
@@ -100,7 +107,7 @@ async function checkChatAndNavigation({origin,page,top}) {
   const controls = page.locator('[aria-controls="ask-replova-panel"]')
   await page.getByRole('button',{name:'Collapse navigation',exact:true}).click()
   assert.equal(await frame.getAttribute('data-navigation-collapsed'),'true')
-  await page.waitForFunction(() => Math.round(document.querySelector('#dashboard-navigation').getBoundingClientRect().width) === 56)
+  await page.waitForFunction(() => Math.round(document.querySelector('#dashboard-navigation').getBoundingClientRect().width) === 58)
   assert.equal(new URL(page.url()).pathname,paths[0])
   await page.getByRole('button',{name:'Expand navigation',exact:true}).click()
   assert.equal(await frame.getAttribute('data-navigation-collapsed'),'false')

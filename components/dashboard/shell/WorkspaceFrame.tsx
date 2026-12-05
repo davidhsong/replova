@@ -65,7 +65,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
   const sideOnly = currentPath === '/dashboard/billing' || currentPath.startsWith('/dashboard/settings')
   const navigationCollapsed = collapsed && !compact
   const navHidden = compact && !navOpen
-  const showTopTabs = Boolean(primary && compact && !navOpen && !sideOnly)
+  const showTopTabs = Boolean(primary && compact && !navOpen && !sideOnly && !workspace)
   const liveWorkspace = Boolean(workspace)
   const scroller = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -166,7 +166,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
         }
       }}
       onClick={event => { if ((event.target as Element).closest('a,[data-close-navigation]') && compact) setSheet(null) }}
-      onChange={() => { if (compact) setSheet(null) }}>
+      onChange={event => { if (compact && event.target instanceof HTMLSelectElement) setSheet(null) }}>
       {navOpen && <button className={styles.drawerClose} onClick={() => { setSheet(null); requestAnimationFrame(() => navTrigger.current?.focus()) }} aria-label="Close navigation">×</button>}{sidebar}</div>
     <section ref={scroller} data-part="center" className={styles.workspace} inert={filterPending || navOpen || compact && sheet === 'chat'} aria-busy={filterPending || undefined}>
       <DashboardHeader workspaceName={primary ? breadcrumbLocation ?? workspaceName : workspaceName} pathname={currentPath || undefined} primary={primary} product={product} plan={plan}

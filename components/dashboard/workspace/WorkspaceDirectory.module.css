@@ -1,0 +1,38 @@
+﻿.views {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--workspace-rule);
+}
+.views a {
+  flex: none;
+  padding: 9px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--workspace-muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+.views a:hover { background: var(--workspace-subtle); color: var(--workspace-ink); }
+.views a[aria-current] { color: var(--workspace-ink); font-weight: 600; border-color: var(--workspace-accent); }
+.views a:focus-visible { outline-offset: -2px; }
+.directory {
+  min-width: 0;
+  background: var(--workspace-surface);
+  border-radius: var(--panel-radius);
+  border: 1px solid var(--workspace-rule);
+}
+.tools {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--workspace-rule);
+}
+.panel {
+  min-width: 0;
+  align-self: start;
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--workspace-rule);
+}
+.panel > * + * { margin-top: 12px; }
+@container (max-width: 740px) {
+  .panel { border: 0; padding: 0; }
+}

@@ -346,3 +346,24 @@
     align-items: baseline;
   }
 }
+.insightLayout {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.32fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.categorySummary {
+  padding: 15px;
+  border-radius: var(--panel-radius);
+  background: var(--workspace-subtle);
+}
+.categorySummary h2 { margin: 0; }
+.categorySummary p { margin: 5px 0; color: var(--workspace-muted); font-size: 12px; }
+.categorySummary ul { display: grid; gap: 11px; margin: 12px 0; padding: 0; list-style: none; }
+.categorySummary a { display: flex; justify-content: space-between; gap: 8px; text-decoration: none; }
+.categorySummary a:hover { text-decoration: underline; }
+.categorySummary li div { height: 4px; margin-top: 4px; background: var(--workspace-rule); }
+.categorySummary i { display: block; height: 100%; background: var(--chart-primary); }
+@container (max-width: 830px) {
+  .insightLayout { grid-template-columns: minmax(0, 1fr); }
+}

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { statusText } from '@/lib/pilot/workflow'
 import { notFound } from 'next/navigation'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
+import { DirectoryViews } from '@/components/dashboard/workspace/WorkspaceDirectory'
 import { Card, styles } from '@/components/dashboard/workspace/ViewParts'
 import {
   actionPath,
@@ -142,6 +143,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
           </Link>
         )}
       </header>
+      <DirectoryViews label="Corrective action queues" views={[
+        ['', 'All actions'], ['Awaiting approval', 'Needs approval'], ['Assigned', 'Assigned'],
+        ['Monitoring', 'Monitoring'], ['Completed', 'Completed'],
+      ].map(([stage,label]) => ({
+        href: link({ stage, page: undefined }), label, current: queue === stage,
+      }))} />
       <form className={css.filters}>
         <label>
           Location
@@ -170,59 +177,33 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
           <Link href={dashboardUrl(actionPath, { location: q.location })}>Clear origin filter</Link>
         )}
       </form>
-      <Card title="Action register" description={count + ' ' + (count === 1 ? 'action' : 'actions')}>
+      <section aria-label="Corrective action queue">
         {rows.length ? (
-          <div className={css.scroll}>
-            <table className={css.table}>
-              <thead>
-                <tr>
-                  {[
-                    'Action and origin',
-                    'Location',
-                    'Responsible person',
-                    'Approval',
-                    'Execution',
-                    'Due',
-                    'Outcome',
-                  ].map((s) => (
-                    <th key={s}>{s}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((a) => (
-                  <tr key={a.id}>
-                    <th scope="row">
-                      <Link href={dashboardUrl(actionPath, { id: a.id, location: a.location_id })}>
-                        {a.proposal.title}
-                      </Link>
-                      <small>
-                        {a.origin.label} · {a.proposal.priority}
-                      </small>
-                    </th>
-                    <td>{scope.locations.find((l) => l.id === a.location_id)?.name}</td>
-                    <td>{a.proposal.assignee}</td>
-                    <td>{approval(a.stage)}</td>
-                    <td>
-                      {execution(a.stage)} <small>{a.proposal.method}</small>
-                    </td>
-                    <td>{a.proposal.due || '—'}</td>
-                    <td>
-                      {a.stage === 'Monitoring'
-                        ? 'Collecting feedback'
-                        : a.stage === 'Completed'
-                          ? a.pattern
-                            ? 'Reviewed'
-                            : 'Result recorded'
-                          : a.pattern
-                            ? 'Planned'
-                            : 'Task completion'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className={css.actionQueue}>
+            {rows.map(action => (
+              <li key={action.id}>
+                <article>
+                  <header>
+                    <small>{scope.locations.find(location => location.id === action.location_id)?.name} · {action.proposal.priority}</small>
+                    <span className={css.actionStage} data-stage={action.stage}>{action.stage}</span>
+                  </header>
+                  <h2><Link href={dashboardUrl(actionPath, { id: action.id, location: action.location_id })}>{action.proposal.title}</Link></h2>
+                  <p>{action.origin.label}</p>
+                  <dl>
+                    <div><dt>Assignee</dt><dd>{action.proposal.assignee}</dd></div>
+                    <div><dt>Approval</dt><dd>{approval(action.stage)}</dd></div>
+                    <div><dt>Execution</dt><dd>{execution(action.stage)} · {action.proposal.method}</dd></div>
+                    <div><dt>Due</dt><dd>{action.proposal.due || '—'}</dd></div>
+                    <div><dt>Outcome</dt><dd>{
+                      action.stage === 'Monitoring' ? 'Collecting feedback' :
+                        action.stage === 'Completed' ? (action.pattern ? 'Reviewed' : 'Result recorded') :
+                          action.pattern ? 'Planned' : 'Task completion'
+                    }</dd></div>
+                  </dl>
+                </article>
+              </li>
+            ))}
+          </ul>
         ) : (
           <div className={css.stack}>
             <h3>{queue || q.pattern || q.plan ? 'No matching actions' : 'No corrective actions yet'}</h3>
@@ -239,7 +220,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
             {count > page * 30 && <Link href={link({ page: String(page + 1) })}>Next</Link>}
           </nav>
         )}
-      </Card>
+      </section>
       {!!existing?.length && (
         <details className={css.legacy}>
           <summary>Recent corrective playbooks</summary>

@@ -78,7 +78,10 @@ const icons = [
 export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
   const router = useRouter()
   const { active, scope, navigate, preview, overviewOnly, workflowHistory } = useContext(WorkspaceNavigation)
-  const index = overviewOnly ? 0 : workflowHistory ? -1 : primaryPages.findIndex(([path]) => path === active || path !== '/dashboard' && active.startsWith(path + '/'))
+  const activePage = active === '/dashboard/playbook' ? '/dashboard/playbooks' : active
+  const index = overviewOnly ? 0 : workflowHistory ? -1 : primaryPages.findIndex(([path]) =>
+    path === activePage || path !== '/dashboard' && activePage.startsWith(path + '/'))
+
   const style = { '--item': Math.max(index, 0) } as React.CSSProperties
   return <nav className={variant === 'side' ? styles.side : styles.top} aria-label={variant === 'side' ? 'Workspace navigation' : 'Dashboard tabs'} style={style}>
     <span aria-hidden="true" className={styles.indicator} data-active={index >= 0} />

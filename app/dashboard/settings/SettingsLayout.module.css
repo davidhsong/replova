@@ -51,3 +51,7 @@
 .settings .categories button[aria-current],.settings .categories button:hover { background:#e6e6df; color:var(--workspace-ink); }
 .settings .row,.settings .security { border-color:var(--workspace-rule); font-size:13px; }
 .settings .row p { color:var(--workspace-muted); }
+.settings { margin-inline:0; padding:24px var(--workspace-gutter) 36px; }
+.settings .panel { min-height:0; }
+.settings .categories button[aria-current] { background:var(--workspace-subtle); box-shadow:inset 2px 0 var(--workspace-accent); }
+.settings .categories button:hover { background:var(--workspace-subtle); }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useHydrated } from '@/components/dashboard/useHydrated'
 import { useRouter } from 'next/navigation'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
@@ -26,6 +26,7 @@ type Props = {
   initial: { thread: Conversation; turns: AssistantTurn[] } | null
   feedbackId?: string
   unavailable: boolean
+  showHistory: boolean
 }
 const running = (t?: AssistantTurn) =>
   t?.status === 'sending' || t?.status === 'retrieving' || t?.status === 'generating'
@@ -35,6 +36,7 @@ export function ConversationWorkspace(props: Props) {
   function address(id?: string) {
     const url = new URL(window.location.href)
     url.searchParams.delete('feedback')
+    url.searchParams.delete('history')
     if (id) url.searchParams.set('conversation', id)
     else url.searchParams.delete('conversation')
     router.replace(url.pathname + url.search, { scroll: false })
@@ -54,7 +56,7 @@ export function ConversationWorkspace(props: Props) {
   const [start, setStart] = useState(props.start)
   const [end, setEnd] = useState(props.end)
   const [focus, setFocus] = useState<Focus>('auto')
-  const [history, setHistory] = useState(false)
+  const [history, setHistory] = useState(props.showHistory)
   const [panel, setPanel] = useState('')
   const [notice, setNotice] = useState(props.unavailable ? 'That conversation is unavailable.' : '')
   const [working, setWorking] = useState(false)
@@ -115,6 +117,29 @@ export function ConversationWorkspace(props: Props) {
     address(id)
     follow.current = true
   }
+  const runSidebarAction = useEffectEvent((event: Event) => {
+    if (busy || approving) {
+      setNotice('Finish or stop the current answer before switching conversations.')
+      return
+    }
+    if (event.type === 'replova:conversation-history') {
+      setHistory(true)
+      return
+    }
+    if (event.type === 'replova:new-conversation') fresh()
+    else {
+      const id = (event as CustomEvent<string>).detail
+      void reopen(id).catch(() => setNotice('That conversation is unavailable.'))
+    }
+  })
+  useEffect(() => {
+    const events = ['replova:new-conversation', 'replova:open-conversation', 'replova:conversation-history']
+    const listener = (event: Event) => runSidebarAction(event)
+    for (const event of events) window.addEventListener(event, listener)
+    return () => {
+      for (const event of events) window.removeEventListener(event, listener)
+    }
+  }, [])
   function patch(id: string, fields: Partial<AssistantTurn>) {
     setTurns((list) => list.map((t) => (t.id === id ? { ...t, ...fields } : t)))
   }
@@ -134,6 +159,7 @@ export function ConversationWorkspace(props: Props) {
         if (request.signal.aborted) return
         setThread(active)
         address(active.id)
+        window.dispatchEvent(new Event('replova:conversation-list'))
       }
       setText('')
       const pending: AssistantTurn = {
@@ -372,12 +398,7 @@ export function ConversationWorkspace(props: Props) {
         {!thread ? (
           <div className={styles.empty}>
             <div className={styles.intro}>
-              <span className={styles.mark}>
-                <ReplovaLogo variant="icon" surface="dark" height={24} decorative />
-              </span>
-              <h1>
-                What would you like <em>to improve?</em>
-              </h1>
+                <h1>What would you like <em>to improve?</em></h1>
             </div>
             {composer}
             <div className={styles.suggestions}>
@@ -471,6 +492,7 @@ export function ConversationWorkspace(props: Props) {
           onClose={() => setHistory(false)}
           onOpen={reopen}
           onEdit={(id, change) => {
+            window.dispatchEvent(new Event('replova:conversation-list'))
             if (id === thread?.id) {
               if (change) setThread({ ...thread, ...change })
               else fresh()

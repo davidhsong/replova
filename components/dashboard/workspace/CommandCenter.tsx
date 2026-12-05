@@ -59,8 +59,8 @@ function Experience({ scope, summary }: { scope: WorkspaceScope; summary: Summar
     },
   ]
   return (
-    <Card title="Customer experience" description={span(scope.start, scope.end)}>
-      <dl className={css.metrics}>
+    <>
+      <dl className={css.metrics} aria-label="Customer experience">
         {cards.map((k) => (
           <div key={k.label}>
             <dt>{k.label}</dt>
@@ -71,6 +71,7 @@ function Experience({ scope, summary }: { scope: WorkspaceScope; summary: Summar
           </div>
         ))}
       </dl>
+    <Card title="Satisfaction trend" description={span(scope.start, scope.end)}>
       {stats.count ? (
         <CollapsibleChart
           inline
@@ -115,6 +116,7 @@ function Experience({ scope, summary }: { scope: WorkspaceScope; summary: Summar
         </EvidenceLink>
       </div>
     </Card>
+    </>
   )
 }
 
@@ -313,7 +315,11 @@ export async function CommandCenter({ query }: { query: Query }) {
         </Link>
       )}
       <div className={css.grid}>
-        {summary && <Experience scope={scope} summary={summary} />}
+        <div className={css.performance}>
+          {summary && <Experience scope={scope} summary={summary} />}
+          {summary && <Topics scope={scope} summary={summary} />}
+        </div>
+        <div className={css.operations}>
         {ops && (
           <section id="operational-priorities" className={styles.card}>
             <header className={styles.cardHeader}>
@@ -386,7 +392,6 @@ export async function CommandCenter({ query }: { query: Query }) {
             </Link>
           </section>
         )}
-        {summary && <Topics scope={scope} summary={summary} />}
         {ops && (
           <section id="operational-activity" className={styles.card}>
             <header className={styles.cardHeader}>
@@ -414,6 +419,7 @@ export async function CommandCenter({ query }: { query: Query }) {
             )}
           </section>
         )}
+        </div>
         {ops && (
           <section className={styles.card + ' ' + css.impact}>
             <header className={styles.cardHeader}>
