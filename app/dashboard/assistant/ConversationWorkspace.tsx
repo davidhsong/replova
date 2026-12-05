@@ -9,7 +9,9 @@ import { turnProgress } from './turnProgress'
 import { OperationalAnswer } from './OperationalAnswer'
 import {
   assistantFocus,
+  assistantRanges,
   conversationStarters,
+  type AssistantRange,
   type Conversation,
   type AssistantTurn,
   type Focus,
@@ -23,7 +25,7 @@ import styles from './Workspace.module.css'
 type Props = {
   sites: { id: string; name: string }[]
   location: string
-  range: string
+  range: AssistantRange
   start: string
   end: string
   initial: { thread: Conversation; turns: AssistantTurn[] } | null
@@ -174,8 +176,15 @@ export function ConversationWorkspace(props: Props) {
     const id = retry?.id ?? crypto.randomUUID()
     try {
       if (!active) {
-        active = await startConversation(question, location, range, focus, start, end, feedbackId)
+        const result = await startConversation(question, location, range, focus, start, end, feedbackId)
         if (request.signal.aborted) return
+        if (!result.ok) {
+          setNotice(result.message)
+          setText(question)
+          setComposerPanel('settings')
+          return
+        }
+        active = result.thread
         setThread(active)
         address(active.id)
         window.dispatchEvent(new Event('replova:conversation-list'))
@@ -242,7 +251,7 @@ export function ConversationWorkspace(props: Props) {
           : 'Could not finish the request.'
       if (active) patch(id, { status: request.signal.aborted ? 'stopped' : 'failed', message })
       else {
-        setNotice('Could not start the conversation. Check the context and try again.')
+        setNotice('Could not start the conversation. Try again in a moment.')
         setText(question)
       }
     } finally {
@@ -377,9 +386,8 @@ export function ConversationWorkspace(props: Props) {
                   <option value="all">All locations</option>
                   {props.sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
                 </select></label>
-                <label>Date range<select aria-label="Date range" value={range} onChange={event => setRange(event.target.value)}>
-                  {['7', '30', '90'].map(days => <option key={days} value={days}>Last {days} days</option>)}
-                  <option value="custom">Custom dates</option>
+                <label>Date range<select aria-label="Date range" value={range} onChange={event => setRange(event.target.value as AssistantRange)}>
+                  {Object.entries(assistantRanges).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select></label>
               </div>
               {range === 'custom' && <div className={styles.dates}>

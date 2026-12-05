@@ -2,8 +2,9 @@
 
 import { authorizeSources,inspectSources } from '@/lib/evidenceInspection'
 import { assistantOwner, ownedThreads, readThread, readTurns, threadFields } from '@/lib/assistantStore'
-import { assistantFocus, type Conversation, type Evidence, type Focus } from '@/lib/assistantTypes'
+import { assistantFocus, isAssistantRange, type Conversation, type Evidence, type Focus } from '@/lib/assistantTypes'
 import { checked } from '@/lib/pilot/access'
+import { isoDay } from '@/lib/pilot/workflow'
 import { feedbackPage, workspaceScope } from '@/lib/workspaceFeedback'
 import { saveCorrectivePlan } from '@/lib/saveCorrectivePlan'
 import { isUuid } from '@/lib/playbook'
@@ -59,26 +60,26 @@ export async function startConversation(
     !Object.hasOwn(assistantFocus, focus) ||
     typeof title !== 'string' ||
     !title.trim() ||
-    !['7', '30', '90', 'custom'].includes(range) ||
+    !isAssistantRange(range) ||
     (location !== 'all' && !isUuid(location))
   )
-    throw new Error('Invalid conversation context.')
+    return { ok: false, message: 'Choose a valid location, date range, and source.' } as const
   if (
     range === 'custom' &&
-    (!start || !end || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || start > end)
+    (!isoDay(start) || !isoDay(end) || start > end)
   )
-    throw new Error('Choose a valid date range.')
+    return { ok: false, message: 'Choose a start date on or before the end date.' } as const
   const scope = await workspaceScope(
     { location, range, ...(range === 'custom' ? { start, end } : {}) },
     owner,
   )
   if (range === 'custom' && (scope.start !== start || scope.end !== end))
-    throw new Error('Choose a date range of up to one year.')
+    return { ok: false, message: 'Custom dates can span up to one year. Choose All time to include older feedback.' } as const
   if (
     feedbackId &&
     (!isUuid(feedbackId) || !(await feedbackPage({ ...scope, q: { entry: feedbackId } }, 0, 1)).total)
   )
-    throw new Error('The selected feedback is unavailable for this location and period.')
+    return { ok: false, message: 'The linked feedback is outside this location or date range.' } as const
   const thread = checked(
     await owner.admin
       .from('assistant_conversations')
@@ -97,7 +98,7 @@ export async function startConversation(
       .single<Conversation>(),
   )
   if (!thread) throw new Error('Conversation could not be created.')
-  return thread
+  return { ok: true, thread } as const
 }
 export async function openConversation(id: string) {
   const { owner, thread } = await readThread(id)

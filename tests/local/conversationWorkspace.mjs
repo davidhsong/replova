@@ -341,8 +341,45 @@ export async function checkConversationWorkspace({
     (await client.query('select archived from assistant_conversations where id=$1', [id])).rows[0].archived,
     true,
   )
+
+  const { rows: [older] } = await client.query(
+    `insert into tap_feedback(id,location_id,placard_id,placement_id,created_at,rating,comment,is_test,analysis_status)
+     select gen_random_uuid(),location_id,id,placement_id,current_date - interval '400 days',
+       4,'Historical feedback for the all-time period.',false,'ready'
+     from tap_placards where location_id=$1 limit 1
+     returning (created_at::date - 1)::text as start_day`,
+    [location.id],
+  )
+  const { rows: [{ total }] } = await client.query(
+    'select count(*)::int as total from tap_feedback where location_id=$1 and not is_test',
+    [location.id],
+  )
+  await page.goto(base + '?location=' + location.id + '&range=all')
+  await page.getByRole('button', { name: 'Conversation settings' }).click()
+  const dateRange = page.getByRole('combobox', { name: 'Date range' })
+  assert.equal(await dateRange.inputValue(), 'all')
+  await dateRange.selectOption('custom')
+  const longQuestion = 'Summarize our customer feedback across the full history.'
+  const draft = page.getByRole('textbox', { name: 'Your question' })
+  await draft.fill(longQuestion)
+  await page.getByRole('button', { name: 'Send question' }).click()
+  await page.getByRole('alert').filter({ hasText: 'Custom dates can span up to one year' }).waitFor()
+  assert.equal(await draft.inputValue(), longQuestion)
+  assert.equal(new URL(page.url()).searchParams.has('conversation'), false)
+  await dateRange.selectOption('all')
+  await page.getByRole('button', { name: 'Send question' }).click()
+  await page.locator('summary').filter({ hasText: /Response activity · \d+ steps/ }).waitFor()
+  const allTimeId = new URL(page.url()).searchParams.get('conversation')
+  const { rows: [allTime] } = await client.query(
+    `select c.start_day::text as start_day, t.snapshot, t.evidence
+     from assistant_conversations c join assistant_turns t on t.conversation_id=c.id where c.id=$1`,
+    [allTimeId],
+  )
+  assert.equal(allTime.start_day, older.start_day)
+  assert.equal(allTime.snapshot.period.start, older.start_day)
+  assert.equal(allTime.evidence.metrics.find(metric => metric.label === 'Responses').current, total)
   assert.deepEqual(errors, [])
   console.log(
-    'Passed conversation retrieval, persisted dates and location, tenant denial, approval, history, failure recovery, desktop and phone checks.',
+    'Passed conversation retrieval, all-time scope and custom date recovery, tenant denial, approval, history, failure recovery, desktop and phone checks.',
   )
 }

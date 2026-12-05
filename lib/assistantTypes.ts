@@ -6,6 +6,19 @@ export const assistantFocus = {
   team: 'Team directory',
 }
 export type Focus = keyof typeof assistantFocus
+export const assistantRanges = {
+  '7': 'Last 7 days',
+  '30': 'Last 30 days',
+  '90': 'Last 90 days',
+  '365': 'Last 365 days',
+  all: 'All time',
+  custom: 'Custom dates',
+} as const
+export type AssistantRange = keyof typeof assistantRanges
+export function isAssistantRange(value: unknown): value is AssistantRange {
+  return typeof value === 'string' && Object.hasOwn(assistantRanges, value)
+}
+
 export const conversationStarters = [
   'What are customers complaining about most?',
   'Investigate recurring problems from this week.',

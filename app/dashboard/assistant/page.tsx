@@ -4,6 +4,7 @@ import { workspaceScope } from '@/lib/workspaceFeedback'
 import type { Query } from '@/lib/pilot/feedback'
 import { ScopeBar, ViewFilters, styles } from '@/components/dashboard/workspace/ViewParts'
 import { getPlanLimits } from '@/lib/planLimits'
+import { isAssistantRange } from '@/lib/assistantTypes'
 import { openConversation } from './actions'
 import { ConversationWorkspace } from './ConversationWorkspace'
 
@@ -32,11 +33,9 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       sites={scope.locations.map(({ id, name }) => ({ id, name }))}
       location={scope.location?.id ?? 'all'}
       range={
-        query.start || query.end || (query.range === 'all' || query.range === '365')
-          ? 'custom'
-          : ['30', '90'].includes(query.range ?? '')
-            ? query.range!
-            : '7'
+        query.range === 'all' ? 'all'
+          : query.start || query.end ? 'custom'
+            : isAssistantRange(query.range) ? query.range : '7'
       }
       start={scope.start}
       end={scope.end}
