@@ -131,3 +131,6 @@
   .directoryRow { grid-template-columns:1fr 1fr; }
   .system { grid-column:1/-1; }
 }
+.directoryHeader { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; }
+.directoryHeader .configure { align-self:center; display:inline-flex; align-items:center; min-height:36px; padding:6px 12px; border-radius:6px; background:var(--workspace-accent); color:white; text-decoration:none; }
+.configure:hover { background:#404b62; }

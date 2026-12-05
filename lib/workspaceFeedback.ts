@@ -51,7 +51,7 @@ export async function workspaceScope(q: Query, verified?: Awaited<ReturnType<typ
   const ids = location ? [location.id] : locations.map(l => l.id)
   if (q.range === 'all') q = { ...q, start: undefined, end: undefined }
   const end = isoDay(q.end) ? q.end : localDay(location?.pilot_timezone ?? ctx.location?.pilot_timezone ?? 'UTC')
-  const range = q.range === '30' ? 30 : q.range === '90' ? 90 : 7
+  const range = q.range === '30' ? 30 : q.range === '90' ? 90 : q.range === '365' ? 365 : 7
   const earliest = q.range === 'all' && ids.length ? checked(await ctx.admin.from('tap_feedback')
     .select('created_at').in('location_id', ids).eq('is_test', false)
     .order('created_at').limit(1).maybeSingle()) : null
@@ -132,6 +132,12 @@ export async function feedbackPage(scope: WorkspaceScope, offset = 0, limit = pa
 export function dateLabel(value: string, zone = 'UTC') {
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: zone })
     .format(new Date(value))
+}
+export function dateSpan(start: string, end: string) {
+  const startYear = start.slice(0, 4)
+  const endYear = end.slice(0, 4)
+  const first = dateLabel(start) + (startYear === endYear ? '' : ', ' + startYear)
+  return first + ' – ' + dateLabel(end) + ', ' + endYear
 }
 export const share = (n: number, total: number) => total ? n * 100 / total : 0
 export const percent = (n: number) => n.toFixed(1) + '%'

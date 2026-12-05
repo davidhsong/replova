@@ -98,6 +98,9 @@ export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, cl
       await checkConversationWorkspace({page,browser,origin,client,session,secondSession,workspace,location,output})
       if (!process.argv.includes('--dashboard-regression')) return
     }
+    if (process.argv.includes('--dashboard-regression')) {
+      await checkDeviceChart({ page, client, origin, location, device, output })
+    }
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     for (const [width,height] of viewports) {
@@ -163,4 +166,37 @@ export async function checkUnifiedWorkspace({ origin: fixtureOrigin, session, cl
     assert.deepEqual(errors,[])
     console.log('Passed protected entry, page search, evidence disclosure, rail preference, streamed answer and mobile navigation.')
   } finally { await browser.close() }
+}
+
+
+async function checkDeviceChart({ page, client, origin, location, device, output }) {
+  const { rows: [older] } = await client.query(
+    "select tap_assign_device($1,null,'Side entrance Dot','Dot','Side entrance','UTC') id",
+    [location.id],
+  )
+  await client.query(
+    `insert into tap_feedback(id,location_id,placard_id,placement_id,created_at,rating,comment,is_test,analysis_status)
+      select gen_random_uuid(),location_id,id,placement_id,current_date - 200,4,'',false,'ready'
+      from tap_placards where id=$1`, [older.id],
+  )
+  await page.setViewportSize({width:1440,height:900})
+  await page.goto(origin+'/dashboard/devices?location='+location.id+'&range=7')
+  const chart = page.getByRole('region', { name:'Feedback by device' })
+  await chart.getByRole('link', { name:/Side entrance Dot.*0 responses/ }).waitFor()
+  await page.getByRole('button',{name:'Date range',exact:true}).click()
+  await page.getByRole('button',{name:'Past year',exact:true}).click()
+  await page.waitForURL(url => url.searchParams.get('range') === '365')
+  await chart.getByRole('link', { name:/Side entrance Dot.*1 response/ }).waitFor()
+  const bars = chart.getByRole('listitem')
+  assert.equal(await bars.count(),2)
+  assert.match(await bars.first().innerText(),/Reception Tap/)
+  await page.screenshot({path:output+'/device-chart-desktop.jpg', type:'jpeg', quality:85})
+  await page.setViewportSize({width:390,height:844})
+  await checkAccessibility(page, 'device chart on a phone')
+  await page.screenshot({path:output+'/device-chart-phone.jpg', type:'jpeg', quality:85})
+  await chart.getByRole('link', { name:/Side entrance Dot.*1 response/ }).click()
+  await page.waitForURL(url=>url.pathname==='/dashboard/feedback' && url.searchParams.get('source')===older.id)
+  await page.getByRole('heading',{name:'Feedback inbox'}).waitFor()
+  assert.notEqual(older.id,device.id)
+  console.log('Passed actual device counts, yearly period, ranking, phone accessibility and feedback drill-down.')
 }

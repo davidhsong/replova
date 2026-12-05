@@ -16,7 +16,6 @@ import { dashboardProducts, productRoutes, selectedProduct, type DashboardProduc
 import styles from './DashboardSidebar.module.css'
 import { WorkspaceSearch } from '@/components/dashboard/shell/WorkspaceSearch'
 import { SidebarConversations } from './assistant/SidebarConversations'
-import { NavItemIcon } from '@/components/marketing/NavItemIcon'
 import { DashboardNavigation, WorkspaceNavigation } from '@/components/dashboard/shell/DashboardNavigation'
 
 type Location = { id: string; name: string; active: boolean }
@@ -71,7 +70,7 @@ export function DashboardSidebarContent({
   product,
 }: Props & { pathname:string; product:DashboardProduct }) {
   const router = useRouter()
-  const { navigate, workflowHistory, scope } = useContext(WorkspaceNavigation)
+  const { navigate, scope } = useContext(WorkspaceNavigation)
   const shared = (path: string) => product === 'Dot' ? path : path + '?product=' + product
   const [pendingReviewCount, setPendingReviewCount] = useState(0)
   useEffect(() => {
@@ -134,13 +133,13 @@ export function DashboardSidebarContent({
       </Link>
 
       {!overviewOnly && <div className={styles.quickActions}>
-        <Link href={'/dashboard/assistant' + scope} className={styles.newConversation} aria-label="New conversation" title="New conversation"
+        <Link href={'/dashboard/assistant' + scope} className={styles.newConversation} aria-label="New conversation" title="New thread"
           onNavigate={event => {
             if (pathname !== '/dashboard/assistant' || plan === 'starter') return
             event.preventDefault()
             window.dispatchEvent(new Event('replova:new-conversation'))
           }}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg><span>New conversation</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg><span>New thread</span>
         </Link>
         <WorkspaceSearch locations={locations} />
       </div>}
@@ -178,16 +177,9 @@ export function DashboardSidebarContent({
 
 
       </details>}
-      <div className={styles.railScroll}><span className={styles.groupTitle}>Operations</span>
+      <div className={styles.railScroll}>
       <DashboardNavigation variant="side" />
-      {!overviewOnly && <nav className={styles.knowledgeNav} aria-label="Tools and resources">
-        <span className={styles.groupTitle}>Tools and resources</span>
-        <Link href="/dashboard/knowledge" aria-label="Business knowledge" title="Business knowledge" aria-current={pathname.startsWith('/dashboard/knowledge') ? 'page' : undefined}><NavItemIcon name="document" className={styles.railIcon} /><span>Business knowledge</span></Link>
-        <Link href="/dashboard/agents" aria-label="Operational agents" title="Operational agents" aria-current={pathname.startsWith('/dashboard/agents') ? 'page' : undefined}><NavItemIcon name="core" className={styles.railIcon} /><span>Operational agents</span></Link>
-        <Link href={'/dashboard/workflows' + scope} aria-label="Workflows" title="Workflows" aria-current={workflowHistory || pathname === '/dashboard/workflows' ? 'page' : undefined}><NavItemIcon name="tasks" className={styles.railIcon} /><span>Workflows</span></Link>
-      </nav>}
-      {!overviewOnly && plan !== 'starter' && <SidebarConversations pathname={pathname} />}
-      {!overviewOnly && <details className={styles.tools}><summary>Business tools</summary>
+      {!overviewOnly && <details className={styles.tools}><summary>More</summary>
         <Link href="/dashboard/reviews">Review center</Link>
         {plan !== 'starter' && locations.length > 0 && <Link href="/dashboard/competitors">Competitors</Link>}
         <Link href="/dashboard/tap">Tap placements</Link>
@@ -199,6 +191,7 @@ export function DashboardSidebarContent({
         {recruiting && <Link href="/dashboard/applicants">Applicants</Link>}
         <a href="mailto:support@replova.app">Contact support</a>
       </details>}
+      {!overviewOnly && plan !== 'starter' && <SidebarConversations pathname={pathname} />}
       </div>
       <div className={styles.accountArea} ref={accountMenuRef}>
         <div id="dashboard-account-menu" className={styles.accountMenu} role="menu" data-open={accountMenuOpen}

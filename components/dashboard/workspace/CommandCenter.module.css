@@ -59,12 +59,13 @@
   margin: 0;
   gap: 0;
   padding: 13px 8px;
-  background: var(--workspace-accent);
-  color: #f6faf7;
+  background: var(--workspace-surface);
+  color: var(--workspace-ink);
+  border: 1px solid var(--workspace-rule);
   border-radius: var(--panel-radius);
 }
 .metrics div { padding-inline:12px; }
-.metrics div + div { border-left:1px solid #ffffff35; }
+.metrics div + div { border-left:1px solid var(--workspace-rule); }
 .metrics dt,
 .row small,
 .outcome small,
@@ -247,7 +248,7 @@
 }
 
 .performance, .operations { display:grid; gap:14px; }
-.metrics :is(dt,dd.prior, dd small) { color:#c7ded2; }
+
 @media (max-width: 450px) {
   .metrics div { padding-inline:5px; }
   .metrics dd { font-size:26px; }

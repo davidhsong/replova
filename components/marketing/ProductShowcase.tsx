@@ -18,17 +18,32 @@ const features = [
 export function ProductShowcase() {
   const [selected, setSelected] = useState(0)
   const feature = features[selected]
-  return <div className="product-explorer">
-    <div className="feature-controls" aria-label="Product capabilities">
-      {features.map((item, index) => <button type="button" key={item.title} aria-controls="feature-visual"
-        aria-pressed={index === selected} onClick={() => setSelected(index)}>
-        <NavItemIcon name={item.icon} /><span>{item.title}</span><span aria-hidden="true">↗</span>
-      </button>)}
-      <p>{feature.text}</p><Link href={feature.href}>Explore {feature.title.toLowerCase()} <span aria-hidden="true">→</span></Link>
+  return (
+    <div className="product-explorer">
+      <div className="feature-controls" aria-label="Product capabilities">
+        {features.map((item, index) => (
+          <div className="feature-option" key={item.title} data-selected={index === selected}>
+            <button type="button" aria-controls="feature-visual" aria-pressed={index === selected}
+              onClick={() => setSelected(index)}>
+              <NavItemIcon name={item.icon} />
+              <span>{item.title}</span>
+              <span aria-hidden="true">{index === selected ? '−' : '+'}</span>
+            </button>
+            {index === selected && (
+              <div className="feature-explanation">
+                <p>{feature.text}</p>
+                <Link href={feature.href}>Explore {feature.title.toLowerCase()} <span aria-hidden="true">↗</span></Link>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <figure id="feature-visual" data-photo={selected === 0}>
+        <div className="feature-preview" key={feature.title}>
+          <Image src={feature.image} width={1000} height={630} sizes="(max-width: 760px) 90vw, 55vw" alt={feature.alt} />
+        </div>
+        {selected !== 0 && <figcaption>Sample Replova workspace</figcaption>}
+      </figure>
     </div>
-    <figure id="feature-visual" data-photo={selected === 0} key={feature.title}>
-      <Image src={feature.image} width={1000} height={630} sizes="(max-width: 760px) 90vw, 55vw" alt={feature.alt} />
-      {selected !== 0 && <figcaption>Sample workspace</figcaption>}
-    </figure>
-  </div>
+  )
 }

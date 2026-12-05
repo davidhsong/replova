@@ -32,7 +32,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       sites={scope.locations.map(({ id, name }) => ({ id, name }))}
       location={scope.location?.id ?? 'all'}
       range={
-        query.start || query.end || query.range === 'all'
+        query.start || query.end || (query.range === 'all' || query.range === '365')
           ? 'custom'
           : ['30', '90'].includes(query.range ?? '')
             ? query.range!

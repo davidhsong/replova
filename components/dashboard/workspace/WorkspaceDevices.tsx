@@ -2,8 +2,9 @@ import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { DashboardFilterLink } from '@/components/dashboard/shell/DashboardNavigation'
 import { checked, pilotContext } from '@/lib/pilot/access'
 import type { Query } from '@/lib/pilot/feedback'
-import { dashboardUrl, dateLabel, dayMs, shiftDay, workspaceScope, workspaceSummary } from '@/lib/workspaceFeedback'
+import { dashboardUrl, dateLabel, dateSpan, dayMs, shiftDay, workspaceScope, workspaceSummary } from '@/lib/workspaceFeedback'
 import { chartPeriods } from './Charts'
+import { DeviceFeedbackBars } from './DeviceFeedbackBars'
 import { DeviceEdit } from './DeviceEdit'
 import { DeviceEstimateDetails, type DeviceEstimate } from './DeviceEstimates'
 import { DeviceSetup } from './DeviceSetup'
@@ -74,6 +75,19 @@ export async function WorkspaceDevices({ query: filters }: { query: Query }) {
       <Select name="activity" label="Activity" value={query.activity} options={[[ '', 'All activity'], ['active','With feedback'], ['quiet','No feedback']]} />
       {query.sort && <input type="hidden" name="sort" value={query.sort} />}
     </ScopeBar></ViewFilters>
+    <DeviceFeedbackBars
+      period={scope.q.range === 'all' ? 'All time' : dateSpan(scope.start, scope.end)}
+      rows={byFeedback.map(({ device, demo }) => ({
+        id: device.id,
+        name: label(device),
+        location: device.location,
+        count: device.n,
+        estimate: demo.length,
+        href: dashboardUrl('/dashboard/feedback', scope.query, {
+          location: device.location_id, source: device.id, range: 'custom', start: scope.start, end: scope.end,
+        }),
+      }))}
+    />
     <div className={styles.deviceWorkspace}>
       <div className={styles.trendRail}>
         <Card title="Device directory" loading="device-directory" description={`${matching.length} ${matching.length === 1 ? 'device' : 'devices'} · ${scope.location?.name ?? 'All locations'}`}

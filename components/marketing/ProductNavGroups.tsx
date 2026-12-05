@@ -3,8 +3,15 @@ import { NavDestination } from './NavDestination'
 import { NavItemIcon } from './NavItemIcon'
 
 export function ProductNavGroups({ mobile = false, onSelect }: { mobile?: boolean; onSelect?: () => void }) {
+  const groups = mobile ? productGroups : [
+    ...productGroups,
+    { label: 'Explore', links: [
+      ['Dashboard demo', 'Try a sample workspace.', '/dashboard-preview', 'trend'],
+      ['Product walkthrough', 'See how Replova works for your business.', '/demo', 'calendar'],
+    ] as const },
+  ]
   return <div className="product-nav-groups">
-    {productGroups.map(({ label, links }) => (
+    {groups.map(({ label, links }) => (
       <div className="product-nav-group" role="group" aria-label={label} key={label}>
         <span className="product-nav-label" aria-hidden="true">{label}</span>
         {links.map(([name, description, href, icon]) => (

@@ -11,6 +11,7 @@ import { frequency } from '@/lib/recurringIssues'
 import {
   dashboardUrl,
   dateLabel,
+  dateSpan,
   shiftDay,
   workspaceScope,
   workspaceSummary,
@@ -24,7 +25,6 @@ import { Card, Empty, EvidenceLink, ScopeBar, styles } from './ViewParts'
 import css from './CommandCenter.module.css'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
-const span = (a: string, b: string) => dateLabel(a) + ' – ' + dateLabel(b) + ', ' + b.slice(0, 4)
 const actionUrl = (id: string, site: string) =>
   dashboardUrl('/dashboard/corrective-actions', { id, location: site })
 
@@ -71,7 +71,7 @@ function Experience({ scope, summary }: { scope: WorkspaceScope; summary: Summar
           </div>
         ))}
       </dl>
-    <Card title="Satisfaction trend" description={span(scope.start, scope.end)}>
+    <Card title="Satisfaction trend" description={dateSpan(scope.start, scope.end)}>
       {stats.count ? (
         <CollapsibleChart
           inline
@@ -448,7 +448,7 @@ export async function CommandCenter({ query }: { query: Query }) {
                           {s.total ? ((100 * s.matches) / s.total).toFixed(1) + '%' : 'No feedback'}
                         </strong>
                         <span>
-                          {s.matches} of {s.total} submissions · {span(s.start, s.end)}
+                          {s.matches} of {s.total} submissions · {dateSpan(s.start, s.end)}
                         </span>
                       </div>
                     )

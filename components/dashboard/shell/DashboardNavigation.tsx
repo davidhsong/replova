@@ -75,24 +75,37 @@ const icons = [
   'M4 5h9v14H4zM7 9h3m-3 4h3m4 1 2 2 5-6',
 ]
 
+const sidePages = [
+  ['/dashboard/agents', 'Operational agents', 'M5 7h14v12H5zM12 4v3M9 11h.1m5.9 0h.1M8 15h8'],
+  [primaryPages[0][0], primaryPages[0][1], icons[0]],
+  ['/dashboard/knowledge', 'Business knowledge', 'M4 6h6l2 2h8v11H4zM8 12h8m-8 3h6'],
+  ...[4, 1, 2, 3, 7, 5, 6].map(index => [...primaryPages[index], icons[index]] as const),
+  ['/dashboard/workflows', 'Workflows', 'M4 5h6v5H4zM14 14h6v5h-6zM7 10v6h7'],
+] as const
+
 export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
   const router = useRouter()
   const { active, scope, navigate, preview, overviewOnly, workflowHistory } = useContext(WorkspaceNavigation)
   const activePage = active === '/dashboard/playbook' ? '/dashboard/playbooks' : active
-  const index = overviewOnly ? 0 : workflowHistory ? -1 : primaryPages.findIndex(([path]) =>
-    path === activePage || path !== '/dashboard' && activePage.startsWith(path + '/'))
+  const base = variant === 'side' && !preview && !overviewOnly
+    ? sidePages
+    : primaryPages.map(([path, label], i) => [path, label, icons[i]] as const)
+  const pages = base.filter(([path]) => !(preview || overviewOnly) || path !== '/dashboard/corrective-actions')
+  const current = workflowHistory ? '/dashboard/workflows' : activePage
+  const index = overviewOnly ? 0 : pages.findIndex(([path]) =>
+    path === current || path !== '/dashboard' && current.startsWith(path + '/'))
 
   const style = { '--item': Math.max(index, 0) } as React.CSSProperties
   return <nav className={variant === 'side' ? styles.side : styles.top} aria-label={variant === 'side' ? 'Workspace navigation' : 'Dashboard tabs'} style={style}>
     <span aria-hidden="true" className={styles.indicator} data-active={index >= 0} />
-    {primaryPages.filter(([path]) => !(preview || overviewOnly) || path !== '/dashboard/corrective-actions').map(([path, label], i) => overviewOnly && i !== index ? <span key={path} className={styles.sampleItem} aria-disabled="true">
-      {variant === 'side' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[i]} /></svg>}{label}
+    {pages.map(([path, label, icon], i) => overviewOnly && i !== index ? <span key={path} className={styles.sampleItem} aria-disabled="true">
+      {variant === 'side' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>}{label}
     </span> : <Link key={path} href={overviewOnly ? '#overview' : preview ? previewHref(path) : path + scope}
       aria-label={label} title={label} aria-current={i === index ? 'page' : undefined}
       onMouseEnter={() => { if (!preview && !overviewOnly && i !== index) router.prefetch(path + scope) }}
       onFocus={() => { if (!preview && !overviewOnly && i !== index) router.prefetch(path + scope) }}
       onNavigate={event => { event.preventDefault(); navigate(path + scope) }}>
-      {variant === 'side' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[i]} /></svg>}
+      {variant === 'side' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>}
       <span>{label}</span>
     </Link>)}
   </nav>

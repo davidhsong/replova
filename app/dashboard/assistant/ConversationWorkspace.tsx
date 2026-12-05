@@ -14,6 +14,7 @@ import {
 } from '@/lib/assistantTypes'
 import { approveConversationPlan, openConversation, startConversation, stopConversationTurn } from './actions'
 import { HistoryDialog } from './HistoryDialog'
+import { ComposerDictation } from './ComposerDictation'
 import { ExecutionPanel } from './ExecutionPanel'
 import styles from './Workspace.module.css'
 
@@ -42,7 +43,7 @@ export function ConversationWorkspace(props: Props) {
     router.replace(url.pathname + url.search, { scroll: false })
   }
 
-  const [showScope, setShowScope] = useState(false)
+  const [showScope, setShowScope] = useState(props.range === 'custom')
   const [thread, setThread] = useState(props.initial?.thread ?? null)
   const [turns, setTurns] = useState<AssistantTurn[]>(props.initial?.turns ?? [])
   const [feedbackId, setFeedbackId] = useState(props.feedbackId)
@@ -296,16 +297,35 @@ export function ConversationWorkspace(props: Props) {
       {thread?.issue_pattern && <a href={'/dashboard/themes?'+new URLSearchParams({location:thread.location_id!,pattern:thread.issue_pattern,start:thread.start_day,end:thread.end_day})}>View recurring issue</a>}
       <div className={styles.tools}>
         {!thread && (
-          <button
-            className={styles.mobileContext}
-            type="button"
-            aria-expanded={showScope}
-            onClick={() => setShowScope(!showScope)}
-          >
-            Context · {range === 'custom' ? 'Custom dates' : 'Last ' + range + ' days'} ⌄
-          </button>
+          <div className={styles.composerActions}>
+            <details className={styles.sourceMenu} onKeyDown={event => {
+              if (event.key !== 'Escape' || !event.currentTarget.open) return
+              event.currentTarget.open = false
+              event.currentTarget.querySelector('summary')?.focus()
+              event.stopPropagation()
+            }}>
+              <summary className={styles.composerIcon} aria-label="Choose a source" title="Choose a source">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+              </summary>
+              <div aria-label="Workspace sources">
+                {Object.entries(assistantFocus).map(([id, label]) => (
+                  <button type="button" key={id} aria-pressed={id === focus} onClick={event => {
+                    setFocus(id as Focus)
+                    const menu = event.currentTarget.closest('details')
+                    if (menu) menu.open = false
+                    menu?.querySelector('summary')?.focus()
+                  }}>{label}</button>
+                ))}
+              </div>
+            </details>
+            <button className={styles.composerIcon} type="button" aria-controls="assistant-scope" aria-expanded={showScope}
+              aria-label="Conversation settings" title="Conversation settings" onClick={() => setShowScope(!showScope)}>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12" /><path d="M7 3v4m6 1v4m-5 1v4" /></svg>
+            </button>
+            <span className={styles.activeFocus}>{assistantFocus[focus]}</span>
+          </div>
         )}
-        <div className={styles.scope} data-selecting={!thread} data-expanded={showScope}>
+        <div id="assistant-scope" className={styles.scope} data-selecting={!thread} data-expanded={showScope}>
           {thread ? (
             <span title="Saved conversation context">
               {assistantFocus[thread.focus]} · {scopeLabel}
@@ -342,27 +362,30 @@ export function ConversationWorkspace(props: Props) {
             </>
           )}
         </div>
-        {busy ? (
-          <button
-            className={styles.send}
-            type="button"
-            aria-label="Stop answer"
-            disabled={!thread || !last || last.status === 'sending'}
-            onClick={() => void stop()}
-          >
-            ■
-          </button>
-        ) : (
-          <button
-            className={styles.send}
-            aria-label="Send question"
-            disabled={busy || !text.trim() || approving}
-          >
-            ↑
-          </button>
-        )}
+        <div className={styles.composerActions}>
+          <ComposerDictation disabled={!hydrated || busy || approving} onTranscript={words => setText(previous => [previous.trim(), words].filter(Boolean).join(' ').slice(0, 1000))} />
+          {busy ? (
+            <button
+              className={styles.send}
+              type="button"
+              aria-label="Stop answer"
+              disabled={!thread || !last || last.status === 'sending'}
+              onClick={() => void stop()}
+            >
+              ■
+            </button>
+          ) : (
+            <button
+              className={styles.send}
+              aria-label="Send question"
+              disabled={busy || !text.trim() || approving}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" /></svg>
+            </button>
+          )}
+        </div>
       </div>
-      {!thread && range === 'custom' && (
+      {!thread && showScope && range === 'custom' && (
         <div className={styles.dates}>
           <label>
             From <input type="date" value={start} max={end} onChange={(e) => setStart(e.target.value)} />
@@ -482,6 +505,7 @@ export function ConversationWorkspace(props: Props) {
           actionContext={thread && (thread.location_id || selected.evidence.proposal?.location) ? {thread:thread.id,location:selected.evidence.proposal?.location || thread.location_id!} : undefined}
           turn={selected}
           scopeLabel={scopeLabel}
+          focusLabel={assistantFocus[thread?.focus ?? focus]}
           onClose={() => setPanel('')}
           approving={approving}
           onApprove={() => void approve()}

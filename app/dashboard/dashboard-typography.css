@@ -11,12 +11,12 @@
 }
 
 .workspace-design {
-  --workspace-canvas:#f6f7f4; --workspace-surface:#fff; --workspace-subtle:#edf2ee;
-  --workspace-ink:#192f29; --workspace-muted:#52675f; --workspace-rule:#dce5dd;
-  --workspace-accent:#193c33; --accent:#1c6652; --workspace-gutter:clamp(16px,2.4cqw,32px);
-  --rail-background:#142e28; --rail-hover:#203e35; --rail-active:#305247;
-  --rail-text:#f0f5f0; --rail-muted:#b6c9be;
-  --chart-primary:#37695a; --chart-secondary:#a9c0b1; --chart-light:#dce8df;
+  --workspace-canvas:#f7f6f3; --workspace-surface:#fff; --workspace-subtle:#eeece8;
+  --workspace-ink:#232429; --workspace-muted:#5d5a60; --workspace-rule:#e1dfdb;
+  --workspace-accent:#303747; --accent:#36445d; --workspace-gutter:clamp(16px,2.4cqw,32px);
+  --rail-background:#262830; --rail-hover:#30343f; --rail-active:#3d4352;
+  --rail-text:#f6f3ef; --rail-muted:#c1bfca;
+  --chart-primary:#485575; --chart-secondary:#aeb4c4; --chart-light:#dadde5;
   --panel-radius:8px; --control-radius:5px;
   --bg:var(--workspace-canvas); --surface:var(--workspace-surface); --line:var(--workspace-rule);
   --t1:var(--workspace-ink); --t2:var(--workspace-ink); --t3:var(--workspace-muted); --t4:var(--workspace-muted);

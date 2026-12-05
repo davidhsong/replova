@@ -40,7 +40,7 @@ export function commandFilters(q: Query, saved: string | undefined, sites: strin
   if (!q.location && (location === 'all' || sites.includes(location))) result.location = location
   if (q.range || q.start || q.end) return result
   const range = prefs.get('range')
-  if (range && ['7', '30', '90', 'all'].includes(range)) result.range = range
+  if (range && ['7', '30', '90', '365', 'all'].includes(range)) result.range = range
   if (range === 'custom') {
     const start = prefs.get('start'),
       end = prefs.get('end')

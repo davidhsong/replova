@@ -40,4 +40,4 @@
   .top .indicator { display:none; }
 }
 
-.side a[aria-current]::before { content:""; position:absolute; inset:7px auto 7px 0; width:2px; background:#edc79d; border-radius:2px; }
+.side a[aria-current]::before { content:""; position:absolute; inset:7px auto 7px 0; width:2px; background:#b2c1eb; border-radius:2px; }

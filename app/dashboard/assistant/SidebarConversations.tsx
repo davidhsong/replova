@@ -25,7 +25,7 @@ export function SidebarConversations({ pathname }: { pathname: string }) {
 
   return (
     <nav className={styles.recents} aria-label="Recent conversations">
-      <span className={styles.groupTitle}>Conversations</span>
+      <span className={styles.groupTitle}>Recent conversations</span>
       {threads.map(thread => (
         <Link key={thread.id} title={thread.title} href={'/dashboard/assistant?conversation=' + thread.id}
           onNavigate={event => {

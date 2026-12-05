@@ -1,7 +1,7 @@
 import { DashboardPanelLink } from '@/components/dashboard/shell/DashboardNavigation'
 import type { ReactNode } from 'react'
 import type { Query } from '@/lib/pilot/feedback'
-import { dashboardUrl, dateLabel, shiftDay, type WorkspaceScope } from '@/lib/workspaceFeedback'
+import { dashboardUrl, dateSpan, shiftDay, type WorkspaceScope } from '@/lib/workspaceFeedback'
 import { DashboardFilters } from './DashboardFilters'
 import { DateRangeMenu, FilterSelect } from './FilterMenus'
 import { CardLoading } from './CardLoading'
@@ -40,14 +40,15 @@ export function ScopeBar({ scope, children, comparison, extra, action, readOnly,
       ['all', 'All locations'], ...locations.map(l => [l.id, l.name] as [string, string]),
     ]} /></span>
     <span className={styles.scopeControl} data-scope-control="range"><ScopeIcon type="calendar" /><Select name="range" label="Date range" value={q.range ?? (q.start && q.end ? 'custom' : '7')} options={[
-      ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['custom','Custom dates'],
+      ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'],
+      ['365', 'Past year'], ['custom','Custom dates'],
       ...(allowAllDates ? [['all', 'All time'] as [string,string]] : []),
     ]} /></span>
     {children}</>}
     {comparison && (comparison !== 'prior' || q.range !== 'all') && <small className={styles.comparison}>{comparison === 'prior'
-      ? `Compared with ${dateLabel(shiftDay(start, -days))}–${dateLabel(shiftDay(start, -1))}` : comparison}</small>}
+      ? `Compared with ${dateSpan(shiftDay(start, -days), shiftDay(start, -1))}` : comparison}</small>}
     {extra}
-    {q.range!=='all' && <small className={styles.dateRange}>{dateLabel(start)} – {dateLabel(end)}, {end.slice(0, 4)}</small>}
+    {q.range!=='all' && <small className={styles.dateRange}>{dateSpan(start, end)}</small>}
     {action}
   </div>
 }

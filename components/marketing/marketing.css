@@ -140,3 +140,23 @@
   .public-masthead .lp-menu { position: static; transform: none; height: 100%; }
   .public-masthead .lp-account { grid-column: 3; }
 }
+
+
+@media (min-width:821px) {
+  .public-masthead .nav-dropdown { position:static; height:100%; }
+  .public-masthead .nav-dropdown .nav-popover,
+  .public-masthead .nav-dropdown .nav-popover:has(.product-nav-groups),
+  .public-masthead .nav-dropdown .nav-popover[aria-label="Solutions menu"] {
+    width:min(calc(100% - 2 * var(--marketing-gutter)),1050px);
+    top:100%;
+    padding:18px;
+    background:#faf9f7;
+    border-top:2px solid #586482;
+    border-radius:0 0 10px 10px;
+  }
+  .public-masthead .nav-popover .product-nav-groups { grid-template-columns:1.12fr .9fr 1.05fr; gap:16px; }
+  .public-masthead .nav-popover .product-nav-group { padding-inline:6px; }
+  .public-masthead .nav-popover .product-nav-group + .product-nav-group { padding-left:16px; }
+  .public-masthead .nav-popover-links:not(:has(.product-nav-groups)) { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .public-masthead .nav-dropdown[data-open=true] > .nav-dropdown-trigger { background:#eeedf0; }
+}
