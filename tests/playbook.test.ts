@@ -332,7 +332,7 @@ test('UI exposes only working Playbook actions, labels demo data, and includes r
   assert.match(sidebar, /replova:playbook-review-count/)
   assert.match(client, /replova:playbook-review-count/)
   assert.match(sidebar, /Needs action/)
-  assert.match(client, /Needs action/)
+  assert.match(client, /Review suggestions/)
   assert.match(client, /No changes between these versions\./)
   assert.match(client, /More procedure actions/)
   assert.match(client, /document\.body\.dataset\.playbookDrawerOpen = 'true'/)

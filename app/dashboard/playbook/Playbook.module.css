@@ -1386,26 +1386,6 @@
   font-size: 10px;
   cursor: pointer;
 }
-.loading {
-  min-height: calc(100dvh - 50px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-.loading span {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #555;
-  animation: pulse 1s ease-in-out infinite;
-}
-.loading span:nth-child(2) {
-  animation-delay: 0.15s;
-}
-.loading span:nth-child(3) {
-  animation-delay: 0.3s;
-}
 .fatal {
   min-height: calc(100dvh - 50px);
   display: grid;
@@ -1429,17 +1409,6 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scale(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 @media (max-width: 1100px) {
   .procedureLayout {
@@ -1635,9 +1604,6 @@
   .newProcedureButton,
   .library {
     transition-duration: 0.01ms;
-  }
-  .loading span {
-    animation: none;
   }
 }
 

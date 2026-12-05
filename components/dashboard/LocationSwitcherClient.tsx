@@ -1,95 +1,50 @@
-'use client'
+﻿'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import styles from '@/app/dashboard/settings/SettingsLayout.module.css'
 
-type Location = { id: string; name: string; active: boolean }
-
-type Props = {
-  locations: Location[]
+export default function LocationSwitcherClient({ locations, activeLocationId }: {
+  locations: { id: string; name: string }[]
   activeLocationId: string
-  locationLimit: number
-  currentCount: number
-}
-
-export default function LocationSwitcherClient({ locations, activeLocationId, locationLimit, currentCount }: Props) {
+}) {
   const router = useRouter()
-  const [switching, setSwitching] = useState(false)
-  const atLimit = currentCount >= locationLimit
+  const [saving, setSaving] = useState(false)
+  const [refreshing, refresh] = useTransition()
+  const [error, setError] = useState('')
+  const [selected, setSelected] = useState(locations.some(site => site.id === activeLocationId) ? activeLocationId : '')
 
-  async function handleChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    const newId = e.target.value
-    if (newId === activeLocationId) return
-    setSwitching(true)
+  async function change(id: string) {
+    setSelected(id)
+    setSaving(true)
+    setError('')
     try {
       const response = await fetch('/api/active-location', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ restaurantId: newId }),
+        body: JSON.stringify({ restaurantId: id }),
       })
-      if (!response.ok) return
-      if (window.location.pathname.startsWith('/dashboard/playbooks/') ||
-          (window.location.pathname === '/dashboard/feedback' && window.location.search)) {
-        router.replace('/dashboard/feedback?location=' + encodeURIComponent(newId))
-        router.refresh()
-      } else {
-        router.refresh()
-      }
+      if (!response.ok) throw new Error('Location change failed')
+      const url = new URL(window.location.href)
+      url.searchParams.set('section', 'workspace')
+      window.history.replaceState(null, '', url)
+      refresh(() => router.refresh())
+    } catch {
+      setSelected(locations.some(site => site.id === activeLocationId) ? activeLocationId : '')
+      setError('Could not change your default location.')
     } finally {
-      setSwitching(false)
+      setSaving(false)
     }
   }
 
-  return (
-    <div style={{ padding: '0 12px 12px' }}>
-      {locations.length > 1 && <select
-        aria-label="Active location"
-        value={activeLocationId}
-        onChange={handleChange}
-        disabled={switching}
-        style={{
-          width: '100%',
-          background: 'var(--surface-2)',
-          border: '1px solid var(--line-md)',
-          borderRadius: 6,
-          padding: '6px 28px 6px 10px',
-          fontSize: 12,
-          fontWeight: 500,
-          color: 'var(--t1)',
-          fontFamily: 'inherit',
-          cursor: switching ? 'wait' : 'pointer',
-          opacity: switching ? 0.6 : 1,
-          appearance: 'none',
-          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23807c70' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
-          backgroundRepeat: 'no-repeat',
-          backgroundPosition: 'right 8px center',
-        }}
-      >
-        {locations.map(loc => (
-          <option key={loc.id} value={loc.id} disabled={!loc.active}>
-            {loc.name}{loc.active ? '' : ' (not included in current plan)'}
-          </option>
-        ))}
-      </select>}
-
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginTop: 6 }}>
-        {atLimit ? (
-          <a
-            href="/dashboard/billing"
-            style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600 }}
-            title="Upgrade to add more locations"
-          >
-            Upgrade plan ↑
-          </a>
-        ) : (
-          <a
-            href="/onboard?add=true"
-            style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600 }}
-          >
-            + Add location
-          </a>
-        )}
-      </div>
-    </div>
-  )
+  return <div>
+    <label className={styles.locationPreference}>
+      <strong>Default location</strong>
+      <select value={selected} disabled={saving || refreshing} onChange={event => void change(event.target.value)}>
+        {selected === '' && <option value="" disabled>Choose a location</option>}
+        {locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
+      </select>
+    </label>
+    {error && <p role="alert">{error}</p>}
+  </div>
 }

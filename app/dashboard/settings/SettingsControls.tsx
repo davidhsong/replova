@@ -13,6 +13,7 @@ import { IconSignOut } from '@/components/icons'
 import GoogleBusinessWorkspaceSettings from '@/components/settings/GoogleBusinessWorkspaceSettings'
 import { getSupabaseBrowser } from '@/utils/supabase/client'
 import { ChangeOwnerEmail } from './ChangeOwnerEmail'
+import LocationSwitcherClient from '@/components/dashboard/LocationSwitcherClient'
 
 function Toggle({ on, onChange, disabled = false, label }: {
   label: string
@@ -37,11 +38,11 @@ function Toggle({ on, onChange, disabled = false, label }: {
 }
 
 type ReplySettings = {auto_reply_enabled: boolean; auto_reply_delay_hours: number; notify_negative_reviews:boolean; negative_threshold:number; reply_persona:string}
-type SettingsProps = {locationId?:string; agency:boolean; logo:string; email:string; emailChange?:string; workspaceName:string; locations:{id:string;name:string}[]; integrations:boolean; provider:boolean; initial:ReplySettings | null; feedback: { id: string; name: string; enabled: boolean; exhausted: boolean } | null}
+type SettingsProps = {locationId?:string; agency:boolean; logo:string; email:string; emailChange?:string; workspaceName:string; initialSection:'workspace'|'account'; canAddLocation:boolean; locations:{id:string;name:string}[]; integrations:boolean; provider:boolean; initial:ReplySettings | null; feedback: { id: string; name: string; enabled: boolean; exhausted: boolean } | null}
 
-export default function SettingsControls({ locationId, agency, logo, email, emailChange, workspaceName, locations, integrations, provider, initial, feedback }: SettingsProps) {
+export default function SettingsControls({ locationId, agency, logo, email, emailChange, workspaceName, initialSection, canAddLocation, locations, integrations, provider, initial, feedback }: SettingsProps) {
   const router = useRouter()
-  const [panel, setPanel] = useState('account')
+  const [panel, setPanel] = useState<string>(initialSection)
   const categories = [['account','Account'], ['workspace','Workspace & locations'], ['feedback','Feedback'],
     ...(initial ? [['replies','Reply automation'], ['reports','Report branding']] : []),
     ...(provider || integrations ? [['integrations','Integrations']] : [])]
@@ -103,6 +104,12 @@ export default function SettingsControls({ locationId, agency, logo, email, emai
               <h3>Locations</h3>
               {locations.map(location => <NameEditor key={location.id} label="Location name" name={location.name}
                 save={renameLocation.bind(null,location.id)} />)}
+              {locations.length > 0 && <div className={styles.row}>
+                {locations.length > 1 && <LocationSwitcherClient locations={locations} activeLocationId={locationId ?? locations[0].id} />}
+                <Link className="btn btn-quiet" href={canAddLocation ? '/onboard?add=true' : '/dashboard/billing'}>
+                  {canAddLocation ? 'Add location' : 'Manage location limit'}
+                </Link>
+              </div>}
               {locations.length === 0 && <NameEditor label="First location name" name="" save={async form => {
                 form.set('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone)
                 const result = await createFirstDeviceLocation(form)

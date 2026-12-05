@@ -9,6 +9,7 @@ import DashboardHeader from './DashboardHeader'
 import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
 import { dashboardPageLabel, DashboardNavigation, PanelTransition } from './DashboardNavigation'
 import { FilterMenus } from '@/components/dashboard/workspace/FilterMenus'
+import { PlaybookNavigation, isPlaybookPage } from './PlaybookNavigation'
 import styles from './DashboardShell.module.css'
 
 const Chat = dynamic(() => import('@/components/marketing/DemoChat').then(module => module.DemoChat))
@@ -72,7 +73,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
     if (!pathname) return
     if (window.location.hash) return
     scroller.current?.scrollTo({ top:0, behavior:'instant' })
-    if (narrowViewport && liveWorkspace) window.scrollTo({ top:0, behavior:'instant' })
+    if (liveWorkspace) window.scrollTo({ top:0, behavior:'instant' })
   }, [activePath, pathname, narrowViewport, liveWorkspace])
   const panel = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
@@ -165,7 +166,15 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
           first?.focus()
         }
       }}
-      onClick={event => { if ((event.target as Element).closest('a,[data-close-navigation]') && compact) setSheet(null) }}
+      onClick={event => {
+        const link = (event.target as Element).closest<HTMLAnchorElement>('a[href]')
+        if (compact && (link || (event.target as Element).closest('[data-close-navigation]'))) setSheet(null)
+        if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        const destination = new URL(link.href)
+        if (destination.origin !== window.location.origin || !destination.pathname.startsWith('/dashboard') || destination.hash) return
+        scroller.current?.scrollTo({ top:0, behavior:'instant' })
+        if (liveWorkspace) window.scrollTo({ top:0, behavior:'instant' })
+      }}
       onChange={event => { if (compact && event.target instanceof HTMLSelectElement) setSheet(null) }}>
       {navOpen && <button className={styles.drawerClose} onClick={() => { setSheet(null); requestAnimationFrame(() => navTrigger.current?.focus()) }} aria-label="Close navigation">×</button>}{sidebar}</div>
     <section ref={scroller} data-part="center" className={styles.workspace} inert={filterPending || navOpen || compact && sheet === 'chat'} aria-busy={filterPending || undefined}>
@@ -176,6 +185,7 @@ export default function WorkspaceFrame({ children, sidebar, workspaceName, bread
       {primary && <div className={styles.topTabs} data-open={showTopTabs} inert={!showTopTabs} aria-hidden={!showTopTabs}>
         <div><DashboardNavigation variant="top" /></div>
       </div>}
+      {liveWorkspace && pathname && isPlaybookPage(pathname) && <PlaybookNavigation pathname={pathname} />}
       {primary && activePath && activePath !== pathname && !filterPending && <div className={styles.navigationPending} data-tabs={showTopTabs} data-side-only={sideOnly}>
         <ReplovaLoading label={`Loading ${dashboardPageLabel(activePath)}`} delay={200} />
       </div>}

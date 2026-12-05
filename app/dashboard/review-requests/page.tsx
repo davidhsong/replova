@@ -1,9 +1,11 @@
 'use client'
 
+import { LoadingDots } from '@/components/brand/ReplovaLoading'
+
 import { HeadingText } from '@/components/HeadingText'
 import { useState, useEffect, useRef } from 'react'
 import { getSupabaseBrowser } from '@/utils/supabase/client'
-import { IconUpload, IconSend, IconRefresh } from '@/components/icons'
+import { IconUpload, IconSend } from '@/components/icons'
 
 type Restaurant = { id: string; name: string }
 
@@ -239,7 +241,7 @@ export default function ReviewRequestsPage() {
                 </div>
                 {uploading ? (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                    <span className="spin" style={{ display: 'inline-flex', color: 'var(--t3)' }}><IconRefresh s={14} /></span>
+                    <LoadingDots />
                     <span style={{ fontSize: 13, color: 'var(--t2)', fontWeight: 500 }}>Uploading…</span>
                   </div>
                 ) : (
@@ -291,7 +293,7 @@ export default function ReviewRequestsPage() {
                 style={{ width: '100%', opacity: sending ? 0.6 : 1 }}
               >
                 {sending
-                  ? <><span className="spin" style={{ display: 'inline-flex' }}><IconRefresh s={13} /></span> Sending…</>
+                  ? <><LoadingDots /> Sending…</>
                   : <><IconSend s={12} /> Send all{pendingCount > 0 ? ` (${pendingCount})` : ''}</>
                 }
               </button>

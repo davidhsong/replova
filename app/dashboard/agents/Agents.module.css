@@ -113,10 +113,12 @@
 .directoryList { margin:0; padding:0; list-style:none; }
 .columnHead,.directoryRow { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr); gap:12px; padding:10px 14px; }
 .columnHead { background:var(--workspace-subtle); color:var(--workspace-muted); font-size:12px; }
-.directoryRow { border-bottom:1px solid var(--workspace-rule); align-items:start; font-size:13px; }
+.directoryRow { border-bottom:1px solid var(--workspace-rule); align-items:center; font-size:13px; height:74px; }
+.directoryRow > *, .system > div { min-width:0; }
+.directoryRow small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .directoryRow:last-child { border:0; }
 .directoryRow small { display:block; margin-top:2px; color:var(--workspace-muted); font-size:11px; }
-.system { display:flex; gap:10px; align-items:start; }
+.system { display:flex; gap:10px; align-items:center; }
 .system button { padding:0; width:32px; height:32px; flex:none; }
 .system a { font-weight:650; text-decoration:none; }
 .system a:hover { text-decoration:underline; }
@@ -128,7 +130,7 @@
 }
 @media (max-width:640px) {
   .columnHead { display:none; }
-  .directoryRow { grid-template-columns:1fr 1fr; }
+  .directoryRow { grid-template-columns:minmax(0,1fr) minmax(0,1fr); height:94px; gap:5px 12px; }
   .system { grid-column:1/-1; }
 }
 .directoryHeader { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; }

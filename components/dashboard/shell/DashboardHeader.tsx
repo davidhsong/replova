@@ -88,10 +88,10 @@ export default function DashboardHeader({
 }: Props) {
   const hydrated = useHydrated()
   const trail = pathname ? pageTrail(pathname) : ['Replova ' + product]
-  const { workflowHistory, scope } = useContext(WorkspaceNavigation)
+  const { sectionLabel, scope } = useContext(WorkspaceNavigation)
   const approvalQueue = new URLSearchParams(scope)
   approvalQueue.set('stage', 'Awaiting approval')
-  const currentPage = workflowHistory ? 'Workflow history' : primaryPages.find(([path]) => path === pathname)?.[1] ?? trail[0]
+  const currentPage = sectionLabel ?? primaryPages.find(([path]) => path === pathname)?.[1] ?? trail[0]
 
   return (
     <header className={styles.header} data-side-only={sideOnly}>

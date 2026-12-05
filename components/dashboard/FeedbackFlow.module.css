@@ -13,7 +13,7 @@
   height: auto;
   overflow: visible;
   font:
-    550 13px Montserrat,
+    550 13px var(--font-ui),
     sans-serif;
   font-variant-numeric: tabular-nums;
   display: block;

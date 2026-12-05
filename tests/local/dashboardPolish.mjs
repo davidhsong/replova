@@ -15,6 +15,7 @@ export async function checkDashboardPolish({ origin, session, secondSession, cli
     await client.query('select tap_submit($1,$2,5,$3)',[device.id,encounter,comment])
   }
   const {rows:[oldForm]} = await client.query('select * from tap_open($1,false)',[device.id])
+  await client.query("insert into team_directory_options(workspace_id,kind,name) values($1,'title','Manager'),($1,'title','Barista')", [workspace.id])
   const browser = await chromium.launch(process.env.PILOT_CHROME ? {executablePath:process.env.PILOT_CHROME} : {})
   const credentials = [{name:'sb-127-auth-token',value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url'),url:origin}]
   try {
@@ -65,7 +66,14 @@ export async function checkDashboardPolish({ origin, session, secondSession, cli
     await page.getByRole('button',{name:/Edit location name: Front branch/}).click()
     await page.getByLabel('Location name',{exact:true}).fill('Renamed branch')
     await page.getByRole('button',{name:'Save',exact:true}).click()
-    await page.locator('main').getByText('Renamed branch',{exact:true}).waitFor()
+    await page.getByRole('button',{name:'Edit location name: Renamed branch',exact:true}).waitFor()
+    const locationPreference = page.getByRole('combobox', {name:'Default location'})
+    const changed = page.waitForResponse(response => response.url().endsWith('/api/active-location') && response.request().method() === 'POST')
+    await locationPreference.selectOption(second)
+    assert.equal((await changed).status(), 200)
+    await page.waitForURL(url => url.searchParams.get('section') === 'workspace')
+    await locationPreference.waitFor()
+    await page.getByRole('link', {name:'Add location',exact:true}).waitFor()
 
     await openMenu()
     await menu.getByRole('menuitem',{name:'Billing'}).click()
@@ -73,6 +81,11 @@ export async function checkDashboardPolish({ origin, session, secondSession, cli
     await page.getByRole('navigation',{name:'Workspace navigation'}).waitFor()
     assert.equal(await page.getByRole('navigation',{name:'Dashboard tabs'}).count(),0)
     await go('/devices?location=all')
+    const chart = page.getByRole('region', {name:'Feedback by device'})
+    const bar = chart.getByRole('link', {name:/Front Tap/}).locator('span[aria-hidden="true"] > span').first()
+    await bar.hover()
+    await page.getByText('2 verified responses', {exact:true}).waitFor()
+    assert.equal(await chart.locator('[data-highlight="true"]').count(), 1)
     const directory = page.getByRole('heading',{name:'Device directory'}).locator('..').locator('..').locator('..')
     await page.route(url=>url.searchParams.get('sort')==='name',async route=>{
       await new Promise(resolve=>setTimeout(resolve,550))
@@ -102,11 +115,36 @@ export async function checkDashboardPolish({ origin, session, secondSession, cli
     assert.equal(form.status(),200)
     assert.match(await form.text(),/Back branch/)
 
+    await go('/knowledge')
+    const knowledgeTabs = page.getByRole('navigation', {name:'Knowledge collections'})
+    await page.getByText('How business knowledge is used', {exact:true}).click()
+    await page.getByText(/Save policies, training/).waitFor()
+    await knowledgeTabs.getByRole('link', {name:'Policy',exact:true}).click()
+    await page.waitForURL(url=>url.searchParams.get('category')==='Policy')
+    assert.equal(await knowledgeTabs.getByRole('link', {name:'Policy',exact:true}).getAttribute('aria-current'), 'page')
+    await go('/team')
+    for (const title of ['Business owner','Manager','Barista']) await page.getByRole('region',{name:title,exact:true}).waitFor()
+    await page.getByRole('region',{name:'Barista',exact:true}).getByText('No members in this role.').waitFor()
+
     await go('/playbooks')
-    assert.ok(await page.getByRole('link',{name:'Procedure library',exact:true}).isVisible())
+    const playbookTabs = page.getByRole('navigation', {name:'Playbook views'})
+    const views = ['Business playbooks','Procedure library','Review suggestions','Team tasks','Corrective plans','Provider history']
+    for (const title of views) {
+      await playbookTabs.getByRole('link',{name:title,exact:true}).click()
+      await page.getByRole('heading',{name:title,exact:true,level:1}).waitFor()
+      assert.equal(await playbookTabs.getByRole('link',{name:title,exact:true}).getAttribute('aria-current'), 'page')
+    }
+    await playbookTabs.getByRole('link',{name:'Business playbooks',exact:true}).click()
+    await page.getByRole('heading',{name:'Business playbooks',exact:true,level:1}).waitFor()
     await page.evaluate(() => document.querySelector('[data-part=center]').scrollTop=300)
     await page.getByRole('button',{name:'Collapse navigation'}).click()
     const rail=page.getByRole('navigation',{name:'Workspace navigation'})
+    await rail.getByRole('group',{name:'Operations'}).getByRole('link',{name:'Operational agents'}).click()
+    await page.getByRole('heading',{name:'Operational agents',level:1}).waitFor()
+    const heights = await page.getByRole('region',{name:'Agent directory'}).getByRole('listitem')
+      .evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().height))
+    assert.ok(heights.length > 1 && new Set(heights).size === 1)
+    assert.equal(await page.locator('[data-part=center]').evaluate(el=>el.scrollTop),0)
     await rail.getByRole('link',{name:'Feedback inbox'}).click()
     await page.waitForURL('**/dashboard/feedback*')
     assert.equal(await page.locator('[data-part=center]').evaluate(el=>el.scrollTop),0)
@@ -120,7 +158,7 @@ export async function checkDashboardPolish({ origin, session, secondSession, cli
     await mobile.getByRole('menuitem',{name:'Settings'}).click()
     await mobile.getByRole('heading',{name:'Settings',exact:true}).waitFor()
     await mobile.getByRole('button',{name:'Workspace & locations'}).click()
-    await mobile.locator('main').getByText('Renamed branch',{exact:true}).waitFor()
+    await mobile.getByRole('button',{name:'Edit location name: Renamed branch',exact:true}).waitFor()
     assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     console.log('PASS dashboard menu, feedback accordion, exclusive filters, Settings and Billing shell, renaming, device move, historical feedback, tenant isolation, route scroll reset, and mobile layout')
   } finally { await browser.close() }

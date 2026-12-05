@@ -1,8 +1,10 @@
 'use client'
 
+import { LoadingRegion, ReplovaLoading } from '@/components/brand/ReplovaLoading'
+
 import { HeadingText } from '@/components/HeadingText'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { IconRefresh, IconSearch, IconTrash } from '@/components/icons'
+import { IconSearch, IconTrash } from '@/components/icons'
 
 type Restaurant = { id: string; name: string; competitorLimit: number; plan: string }
 type SearchResult = {
@@ -225,7 +227,7 @@ export default function CompetitorsPage() {
               disabled={atLimit}
               aria-label="Search Google Places for a competitor"
             />
-            {searchLoading && <span className="spin"><IconRefresh s={13} /></span>}
+            {searchLoading && <ReplovaLoading label="Searching?" />}
           </div>
 
           <button type="button" className="btn btn-secondary" disabled={!restaurant || atLimit || autoDiscovering}
@@ -284,7 +286,7 @@ export default function CompetitorsPage() {
             <p>Search above to add a nearby business.</p>
           </div>
         ) : (
-          <div className="competitor-table-loading skeleton" />
+          <LoadingRegion label="Loading competitors?" />
         )}
       </div>
     </>

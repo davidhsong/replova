@@ -4,10 +4,53 @@
   --font-sans: var(--dashboard-font);
   --font-serif: var(--editorial-face);
   --font-mono: var(--dashboard-font);
+  --replova-body-face: var(--dashboard-font);
+  --replova-display-face: var(--dashboard-font);
+  --replova-prose: 400 13px/1.5 var(--dashboard-font);
+  --replova-panel-title: 550 20px/1.2 var(--dashboard-font);
+  --replova-caption: 400 12px/1.5 var(--dashboard-font);
+  --replova-action: 600 14px/1.5 var(--dashboard-font);
 }
 
 .dashboard-typography {
   font-family: var(--dashboard-font);
+}
+.dashboard-typography :is(code, pre, kbd, samp, svg text, select, option, dialog, [role="tooltip"]) {
+  font-family: var(--dashboard-font);
+}
+
+.workspace-design details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.workspace-design details > summary::-webkit-details-marker { display: none; }
+.workspace-design details > summary::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline: .7em .25em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 220ms ease;
+  vertical-align: middle;
+}
+.workspace-design details[open] > summary::after { transform: translateY(1px) rotate(225deg); }
+.workspace-design details > summary:has(svg)::after { display: none; }
+@supports (interpolate-size: allow-keywords) {
+  .workspace-design details[data-disclosure] { interpolate-size: allow-keywords; }
+  .workspace-design details[data-disclosure]::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: block-size 260ms cubic-bezier(.22,.68,.23,1), opacity 180ms ease, content-visibility 260ms allow-discrete;
+  }
+  .workspace-design details[data-disclosure][open]::details-content { block-size: auto; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-design details > summary::after,
+  .workspace-design details[data-disclosure]::details-content { transition: none; }
 }
 
 .workspace-design {

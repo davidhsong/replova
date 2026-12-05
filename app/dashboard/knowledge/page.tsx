@@ -82,14 +82,19 @@ export default async function Knowledge({
           Add knowledge
         </Link>
       </header>
-      <DirectoryViews label="Knowledge collections" views={[
-        { href: '/dashboard/knowledge', label: 'All sources', current: !chosen },
+      <details className={styles.explainer} data-disclosure>
+        <summary>How business knowledge is used</summary>
+        <p>Save policies, training, approved messages, and operating guidelines here. Replova uses the relevant records to ground investigations, answers, and draft playbooks in how your business operates.</p>
+      </details>
+      <DirectoryViews label="Knowledge collections" sliding views={[
+        { href: '/dashboard/knowledge' + (q ? '?' + new URLSearchParams({ q }) : ''), label: 'All sources', current: !chosen },
         ...categories.map(category => ({
           href: '/dashboard/knowledge?' + new URLSearchParams({ q, category }),
           label: category,
           current: chosen === category,
         })),
       ]} />
+      <div key={chosen} className={styles.results}>
       <DirectorySection
         title="Source directory"
         tools={
@@ -137,6 +142,7 @@ export default async function Knowledge({
         </div>
         {!items.length && <p className={styles.directoryEmpty}>No matching sources.</p>}
       </DirectorySection>
+      </div>
       <nav>
         {page > 1 && <Link href={url(page - 1)}>Previous page</Link>}{' '}
         {items.length > size && <Link href={url(page + 1)}>Next page</Link>}

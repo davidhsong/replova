@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { randomUUID } from 'node:crypto'
 import { notFound } from 'next/navigation'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
-import { DirectorySection, DirectoryViews } from '@/components/dashboard/workspace/WorkspaceDirectory'
+import { DirectorySection } from '@/components/dashboard/workspace/WorkspaceDirectory'
 import { Card, styles } from '@/components/dashboard/workspace/ViewParts'
 import { FormButton } from '@/components/dashboard/workspace/FormButton'
 import { activeSites } from '@/lib/businessKnowledge'
@@ -547,14 +547,6 @@ export async function PlaybookLibrary({ q }: { q: Query }) {
           New playbook
         </Link>
       </header>
-      <DirectoryViews label="Playbook library views" views={[
-        { href: path, label: 'Business playbooks', current:true },
-        { href: '/dashboard/playbook', label: 'Procedure library' },
-        { href: '/dashboard/playbook?view=review', label: 'Review suggestions' },
-        { href: '/dashboard/playbook?view=tasks', label: 'Team tasks' },
-        { href: url({ view:'plans', location:q.location }), label: 'Corrective plans' },
-        { href: url({ legacy:'1' }), label: 'Provider history' },
-      ]} />
       <DirectorySection
         title="Procedure library"
         tools={

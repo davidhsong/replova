@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useId } from 'react'
 import type { AssistantTurn, Evidence } from '@/lib/assistantTypes'
 import styles from './Workspace.module.css'
+import { turnProgress } from './turnProgress'
 
 export function ExecutionPanel({
   actionContext,
@@ -36,29 +37,7 @@ export function ExecutionPanel({
       <details className={styles.panelSection} open>
         <summary>Progress</summary>
         <Link href="/dashboard/agents/investigation">About this workflow</Link>
-        <ul className={styles.progress}>
-          <li>{turn.status === 'sending' ? 'Sending question' : 'Question submitted'}</li>
-          {turn.status !== 'sending' && (
-            <li>
-              {turn.status === 'retrieving'
-                ? 'Retrieving workspace evidence'
-                : evidence.sources
-                  ? 'Workspace evidence retrieved'
-                  : 'Retrieval ended'}
-            </li>
-          )}
-          {turn.status !== 'sending' && turn.status !== 'retrieving' && (
-            <li>
-              {turn.status === 'generating'
-                ? 'Preparing answer'
-                : turn.status === 'complete'
-                  ? 'Answer saved'
-                  : turn.status === 'stopped'
-                    ? 'Generation stopped'
-                    : 'Request interrupted'}
-            </li>
-          )}
-        </ul>
+        <ol className={styles.progress}>{turnProgress(turn).map(step => <li key={step}>{step}</li>)}</ol>
       </details>
       <details className={styles.panelSection} open>
         <summary>Context</summary>

@@ -37,7 +37,7 @@ export default async function Playbooks({
   return (
     <div className={styles.history}>
       <header>
-        <EditorialTitle level={1} lead="Workflow" accent="history" />
+        <EditorialTitle level={1} lead="Provider" accent="history" />
         <p>{l.name} · {l.pilot_timezone}</p>
       </header>
       {q.notice && <p role="status">{q.notice}</p>}

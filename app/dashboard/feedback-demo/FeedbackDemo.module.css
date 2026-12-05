@@ -101,15 +101,6 @@
 .analysisLoading, .analysisEmpty { min-height: 220px; padding: 22px; display: flex; align-items: center; justify-content: center; }
 .analysisLoading { gap: 13px; }
 
-.analysisLoading > span {
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--line-md);
-  border-top-color: var(--t1);
-  border-radius: 50%;
-  animation: spin 800ms linear infinite;
-}
-
 .analysisLoading strong, .analysisEmpty strong { color: var(--t1); font-size: 13px; }
 .analysisLoading p, .analysisEmpty p { max-width: 480px; margin: 5px 0 0; color: var(--t3); font-size: 12px; line-height: 1.55; }
 .analysisEmpty { flex-direction: column; align-items: flex-start; }
@@ -373,17 +364,8 @@
 .noRecoveryDetail p { margin: 5px 0 0; color: var(--t3); font-size: 10.5px; line-height: 1.55; }
 .drawerFooter { padding: 11px 14px; display: flex; align-items: center; justify-content: flex-end; gap: 7px; border-top: 1px solid var(--line-md); background: var(--surface); }
 
-.loading { min-height: 100%; padding: 22px; }
-.loadingHeader, .loadingBody, .loadingMetrics > div { background: var(--surface-2); animation: pulse 1.4s ease-in-out infinite; }
-.loadingHeader { width: min(620px, 80%); height: 82px; border-radius: 9px; }
-.loadingMetrics { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
-.loadingMetrics > div { height: 104px; }
-.loadingBody { height: 420px; margin-top: 14px; border-radius: 9px; }
-
 @keyframes reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
-@keyframes pulse { 0%, 100% { opacity: .58; } 50% { opacity: 1; } }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 1120px) {
   .trendGrid { grid-template-columns: 1fr; }
@@ -435,6 +417,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .finding, .recoveryDrawer, .loadingHeader, .loadingBody, .loadingMetrics > div { animation: none; }
+  .finding, .recoveryDrawer { animation: none; }
   .analysisLoading > span { animation-duration: 1.8s; }
 }

@@ -8,7 +8,6 @@ import {
   IconCog,
   IconSignOut,
 } from '@/components/icons'
-import LocationSwitcherClient from '@/components/dashboard/LocationSwitcherClient'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import { getSupabaseBrowser } from '@/utils/supabase/client'
 import type { Plan } from '@/lib/planLimits'
@@ -28,16 +27,8 @@ interface Props {
   avatarUrl?: string
   userEmail: string
   locations: Location[]
-  activeLocationId: string | null
-  locationLimit: number
   recruiting?: boolean
   overviewOnly?: boolean
-}
-
-const PLAN_LABELS: Record<Plan, string> = {
-  starter: 'Starter',
-  growth: 'Growth',
-  agency: 'Agency',
 }
 
 function Chevron({ down = false }: { down?: boolean }) {
@@ -62,8 +53,6 @@ export function DashboardSidebarContent({
   avatarUrl,
   userEmail,
   locations,
-  activeLocationId,
-  locationLimit,
   overviewOnly,
   recruiting,
   pathname,
@@ -143,43 +132,9 @@ export function DashboardSidebarContent({
         </Link>
         <WorkspaceSearch locations={locations} />
       </div>}
-      {!overviewOnly && <details className={styles.contextPicker}><summary>{restaurantName}</summary>
-      <label className={styles.productPicker}><span>Product</span><b className={styles.compactProduct} aria-hidden="true">{product}</b>
-        <select aria-label="Switch product" value={product} onChange={e=>router.push(productRoutes[e.target.value as DashboardProduct])}>
-          {dashboardProducts.map(p=><option key={p} value={p}>Replova {p}</option>)}
-        </select>
-      </label>
-      <div className={styles.workspaceCard}>
-        <div className={styles.workspaceRow}>
-          <div className={styles.workspaceSymbol} aria-hidden="true">
-            {restaurantName.slice(0, 1).toUpperCase()}
-          </div>
-          <div className={styles.workspaceCopy}>
-            <strong>{restaurantName}</strong>
-            <span>
-              {locations.length} location{locations.length !== 1 ? 's' : ''}
-              <i aria-hidden="true" />
-              {PLAN_LABELS[plan]}
-            </span>
-          </div>
-        </div>
-        {locations.length > 1 || (locations.length === 1 && locationLimit > 1) ? (
-          <div className={styles.locationSwitcher}>
-            <LocationSwitcherClient
-              locations={locations}
-              activeLocationId={activeLocationId ?? locations[0].id}
-              locationLimit={locationLimit}
-              currentCount={locations.length}
-            />
-          </div>
-        ) : null}
-      </div>
-
-
-      </details>}
       <div className={styles.railScroll}>
       <DashboardNavigation variant="side" />
-      {!overviewOnly && <details className={styles.tools}><summary>More</summary>
+      {!overviewOnly && <details className={styles.tools} data-disclosure><summary>More</summary>
         <Link href="/dashboard/reviews">Review center</Link>
         {plan !== 'starter' && locations.length > 0 && <Link href="/dashboard/competitors">Competitors</Link>}
         <Link href="/dashboard/tap">Tap placements</Link>
@@ -190,6 +145,12 @@ export function DashboardSidebarContent({
         <Link href="/dashboard/feedback-demo">Feedback demo</Link>
         {recruiting && <Link href="/dashboard/applicants">Applicants</Link>}
         <a href="mailto:support@replova.app">Contact support</a>
+        <label className={styles.productPicker}>
+          <span>Product</span>
+          <select aria-label="Switch product" value={product} onChange={event => router.push(productRoutes[event.target.value as DashboardProduct])}>
+            {dashboardProducts.map(item => <option key={item} value={item}>Replova {item}</option>)}
+          </select>
+        </label>
       </details>}
       {!overviewOnly && plan !== 'starter' && <SidebarConversations pathname={pathname} />}
       </div>

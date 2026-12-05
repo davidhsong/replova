@@ -1,5 +1,7 @@
 'use client'
 
+import { LoadingDots, LoadingRegion } from '@/components/brand/ReplovaLoading'
+
 import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -79,18 +81,6 @@ function labelFollowUp(status: FeedbackFollowUpStatus) {
     confirmed_resolved: 'Customer confirmed',
   }
   return labels[status]
-}
-
-function LoadingState() {
-  return (
-    <div className={styles.loading} aria-label="Loading synthetic feedback demo">
-      <div className={styles.loadingHeader} />
-      <div className={styles.loadingMetrics}>
-        {[0, 1, 2, 3].map(item => <div key={item} />)}
-      </div>
-      <div className={styles.loadingBody} />
-    </div>
-  )
 }
 
 export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, storageKey }: Props) {
@@ -225,7 +215,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
     [state]
   )
 
-  if (!state || !metrics) return <LoadingState />
+  if (!state || !metrics) return <LoadingRegion label="Loading feedback demo?" />
 
   function updateFeedback(id: string, update: Partial<DemoFeedbackEntry>) {
     setState(current => current ? {
@@ -540,7 +530,7 @@ export default function FeedbackDemoClient({ workspaceId, ownerWorkspaceName, st
 
             {analysisLoading && (
               <div className={styles.analysisLoading} aria-live="polite">
-                <span />
+                <LoadingDots />
                 <div>
                   <strong>Grouping recurring issues</strong>
                   <p>Replova is tracing each finding back to the synthetic feedback that supports it.</p>

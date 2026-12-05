@@ -35,8 +35,8 @@
   font: 600 13px/1.5 var(--interface-face);
 }
 .center .brief p {
-  font: 400 clamp(18px, 1.55vw, 25px) / 1.32 var(--editorial-face);
-  letter-spacing: -0.018em;
+  font: 430 clamp(19px, 2.25cqw, 30px) / 1.25 var(--editorial-face);
+  letter-spacing: -0.02em;
   max-width: 68ch;
 }
 .center .brief p + p {
@@ -47,6 +47,11 @@
 .brief a {
   text-underline-offset: 3px;
   text-decoration-color: var(--workspace-rule);
+}
+.center .brief p:first-child a {
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: inherit;
 }
 .brief a:hover,
 .row a:hover,

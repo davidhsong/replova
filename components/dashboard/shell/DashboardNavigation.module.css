@@ -41,3 +41,10 @@
 }
 
 .side a[aria-current]::before { content:""; position:absolute; inset:7px auto 7px 0; width:2px; background:#b2c1eb; border-radius:2px; }
+.group { display:grid; gap:2px; }
+.group + .group { margin-top:12px; padding-top:10px; border-top:1px solid #ffffff18; }
+.groupLabel { padding:3px 9px 5px; color:var(--rail-muted); font:550 11px/1.25 var(--interface-face); }
+.group a[aria-current] { background:var(--rail-active); }
+@media (min-width:1100px) {
+  :global(.app[data-navigation-collapsed=true]) .groupLabel { display:none; }
+}

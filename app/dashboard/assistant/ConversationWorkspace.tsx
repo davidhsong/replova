@@ -4,6 +4,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useHydrated } from '@/components/dashboard/useHydrated'
 import { useRouter } from 'next/navigation'
 import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
+import { ReplovaLoading } from '@/components/brand/ReplovaLoading'
+import { turnProgress } from './turnProgress'
 import { OperationalAnswer } from './OperationalAnswer'
 import {
   assistantFocus,
@@ -31,6 +33,15 @@ type Props = {
 }
 const running = (t?: AssistantTurn) =>
   t?.status === 'sending' || t?.status === 'retrieving' || t?.status === 'generating'
+
+function ResponseActivity({ turn }: { turn: AssistantTurn }) {
+  const steps = turnProgress(turn)
+  return <details className={styles.answerProgress} data-disclosure>
+    <summary>{turn.status === 'complete' ? `Response activity · ${steps.length} steps` : 'Response activity'}</summary>
+    <ol className={styles.progress}>{steps.map(step => <li key={step}>{step}</li>)}</ol>
+  </details>
+}
+
 export function ConversationWorkspace(props: Props) {
   const hydrated = useHydrated()
   const router = useRouter()
@@ -43,7 +54,11 @@ export function ConversationWorkspace(props: Props) {
     router.replace(url.pathname + url.search, { scroll: false })
   }
 
-  const [showScope, setShowScope] = useState(props.range === 'custom')
+  const [composerPanel, setComposerPanel] = useState<'sources' | 'settings' | null>(props.range === 'custom' ? 'settings' : null)
+  const [copiedTurn, setCopiedTurn] = useState('')
+  const [editing, setEditing] = useState(false)
+  const sourcesButton = useRef<HTMLButtonElement>(null)
+  const settingsButton = useRef<HTMLButtonElement>(null)
   const [thread, setThread] = useState(props.initial?.thread ?? null)
   const [turns, setTurns] = useState<AssistantTurn[]>(props.initial?.turns ?? [])
   const [feedbackId, setFeedbackId] = useState(props.feedbackId)
@@ -102,6 +117,7 @@ export function ConversationWorkspace(props: Props) {
     setThread(null)
     setTurns([])
     setText('')
+    setEditing(false)
     setPanel('')
     setNotice('')
     address()
@@ -114,6 +130,7 @@ export function ConversationWorkspace(props: Props) {
     setTurns(r.turns)
     setPanel('')
     setText('')
+    setEditing(false)
     setNotice('')
     address(id)
     follow.current = true
@@ -150,6 +167,7 @@ export function ConversationWorkspace(props: Props) {
     const request = new AbortController()
     controller.current = request
     setWorking(true)
+    setComposerPanel(null)
     setNotice('')
     follow.current = true
     let active = thread
@@ -163,6 +181,7 @@ export function ConversationWorkspace(props: Props) {
         window.dispatchEvent(new Event('replova:conversation-list'))
       }
       setText('')
+      setEditing(false)
       const pending: AssistantTurn = {
         id,
         question,
@@ -258,6 +277,14 @@ export function ConversationWorkspace(props: Props) {
       setApproving(false)
     }
   }
+  async function copyQuery(turn: AssistantTurn) {
+    try {
+      await navigator.clipboard.writeText(turn.question)
+      setCopiedTurn(turn.id)
+    } catch {
+      setNotice('Could not copy the query.')
+    }
+  }
   const composer = (
     <form
       className={styles.composer}
@@ -266,6 +293,9 @@ export function ConversationWorkspace(props: Props) {
         void send(text)
       }}
     >
+      {editing && <div className={styles.editNotice}>
+        Revising a previous query <button type="button" onClick={() => { setEditing(false); setText('') }}>Cancel edit</button>
+      </div>}
       <textarea
         ref={input}
         aria-label="Your question"
@@ -295,106 +325,71 @@ export function ConversationWorkspace(props: Props) {
         </a>
       )}
       {thread?.issue_pattern && <a href={'/dashboard/themes?'+new URLSearchParams({location:thread.location_id!,pattern:thread.issue_pattern,start:thread.start_day,end:thread.end_day})}>View recurring issue</a>}
-      <div className={styles.tools}>
-        {!thread && (
-          <div className={styles.composerActions}>
-            <details className={styles.sourceMenu} onKeyDown={event => {
-              if (event.key !== 'Escape' || !event.currentTarget.open) return
-              event.currentTarget.open = false
-              event.currentTarget.querySelector('summary')?.focus()
-              event.stopPropagation()
-            }}>
-              <summary className={styles.composerIcon} aria-label="Choose a source" title="Choose a source">
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
-              </summary>
-              <div aria-label="Workspace sources">
-                {Object.entries(assistantFocus).map(([id, label]) => (
-                  <button type="button" key={id} aria-pressed={id === focus} onClick={event => {
-                    setFocus(id as Focus)
-                    const menu = event.currentTarget.closest('details')
-                    if (menu) menu.open = false
-                    menu?.querySelector('summary')?.focus()
-                  }}>{label}</button>
-                ))}
-              </div>
-            </details>
-            <button className={styles.composerIcon} type="button" aria-controls="assistant-scope" aria-expanded={showScope}
-              aria-label="Conversation settings" title="Conversation settings" onClick={() => setShowScope(!showScope)}>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12" /><path d="M7 3v4m6 1v4m-5 1v4" /></svg>
-            </button>
-            <span className={styles.activeFocus}>{assistantFocus[focus]}</span>
-          </div>
-        )}
-        <div id="assistant-scope" className={styles.scope} data-selecting={!thread} data-expanded={showScope}>
-          {thread ? (
-            <span title="Saved conversation context">
-              {assistantFocus[thread.focus]} · {scopeLabel}
-            </span>
-          ) : (
-            <>
-              <select
-                aria-label="Business context"
-                value={focus}
-                onChange={(e) => setFocus(e.target.value as Focus)}
-              >
-                {Object.entries(assistantFocus).map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <select aria-label="Location" value={location} onChange={(e) => setLocation(e.target.value)}>
-                <option value="all">All locations</option>
-                {props.sites.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <select aria-label="Date range" value={range} onChange={(e) => setRange(e.target.value)}>
-                {['7', '30', '90'].map((r) => (
-                  <option key={r} value={r}>
-                    Last {r} days
-                  </option>
-                ))}
-                <option value="custom">Custom dates</option>
-              </select>
-            </>
-          )}
-        </div>
+      <div className={styles.tools} onKeyDown={event => {
+        if (event.key !== 'Escape' || !composerPanel) return
+        const trigger = composerPanel === 'sources' ? sourcesButton : settingsButton
+        trigger.current?.focus()
+        setComposerPanel(null)
+        event.stopPropagation()
+      }}>
+        {!thread ? <div className={styles.composerActions}>
+          <button ref={sourcesButton} className={styles.contextButton} type="button" disabled={!hydrated} aria-controls="assistant-sources"
+            aria-expanded={composerPanel === 'sources'} onClick={() => setComposerPanel(composerPanel === 'sources' ? null : 'sources')}>
+            <span className="sr-only">Choose a source. Current source: </span>{assistantFocus[focus]}<span className={styles.chevron} aria-hidden="true" />
+          </button>
+          <button ref={settingsButton} className={styles.composerIcon} type="button" disabled={!hydrated} aria-controls="assistant-scope"
+            aria-expanded={composerPanel === 'settings'} aria-label="Conversation settings" title="Conversation settings"
+            onClick={() => setComposerPanel(composerPanel === 'settings' ? null : 'settings')}>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12M7 3v4m6 1v4m-5 1v4" /></svg>
+          </button>
+        </div> : <span className={styles.savedScope} title="Saved conversation context">{assistantFocus[thread.focus]} ? {scopeLabel}</span>}
         <div className={styles.composerActions}>
           <ComposerDictation disabled={!hydrated || busy || approving} onTranscript={words => setText(previous => [previous.trim(), words].filter(Boolean).join(' ').slice(0, 1000))} />
           {busy ? (
-            <button
-              className={styles.send}
-              type="button"
-              aria-label="Stop answer"
-              disabled={!thread || !last || last.status === 'sending'}
-              onClick={() => void stop()}
-            >
-              ■
+            <button className={styles.send} type="button" aria-label="Stop answer" disabled={!thread || !last || last.status === 'sending'}
+              onClick={() => void stop()}>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="6" width="8" height="8" rx="1" /></svg>
             </button>
           ) : (
-            <button
-              className={styles.send}
-              aria-label="Send question"
-              disabled={busy || !text.trim() || approving}
-            >
+            <button className={styles.send} aria-label="Send question" disabled={!hydrated || !text.trim() || approving}>
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" /></svg>
             </button>
           )}
         </div>
+        {!thread && <div className={styles.composerPanels}>
+          <div id="assistant-sources" className={styles.composerPanel} data-open={composerPanel === 'sources'}
+            inert={composerPanel !== 'sources'} aria-hidden={composerPanel !== 'sources'}>
+            <div className={styles.panelClip}><div className={styles.sourceChoices} aria-label="Workspace sources">
+              {Object.entries(assistantFocus).map(([id, label]) => (
+                <button type="button" key={id} aria-pressed={id === focus} onClick={() => {
+                  setFocus(id as Focus)
+                  setComposerPanel(null)
+                  sourcesButton.current?.focus()
+                }}>{label}</button>
+              ))}
+            </div></div>
+          </div>
+          <div id="assistant-scope" className={styles.composerPanel} data-open={composerPanel === 'settings'}
+            inert={composerPanel !== 'settings'} aria-hidden={composerPanel !== 'settings'}>
+            <div className={styles.panelClip}>
+              <div className={styles.scope}>
+                <label>Location<select aria-label="Location" value={location} onChange={event => setLocation(event.target.value)}>
+                  <option value="all">All locations</option>
+                  {props.sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
+                </select></label>
+                <label>Date range<select aria-label="Date range" value={range} onChange={event => setRange(event.target.value)}>
+                  {['7', '30', '90'].map(days => <option key={days} value={days}>Last {days} days</option>)}
+                  <option value="custom">Custom dates</option>
+                </select></label>
+              </div>
+              {range === 'custom' && <div className={styles.dates}>
+                <label>From <input type="date" value={start} max={end} onChange={event => setStart(event.target.value)} /></label>
+                <label>Through <input type="date" value={end} min={start} onChange={event => setEnd(event.target.value)} /></label>
+              </div>}
+            </div>
+          </div>
+        </div>}
       </div>
-      {!thread && showScope && range === 'custom' && (
-        <div className={styles.dates}>
-          <label>
-            From <input type="date" value={start} max={end} onChange={(e) => setStart(e.target.value)} />
-          </label>
-          <label>
-            Through <input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
-          </label>
-        </div>
-      )}
     </form>
   )
   return (
@@ -428,7 +423,6 @@ export function ConversationWorkspace(props: Props) {
               {conversationStarters.map((question) => (
                 <button key={question} disabled={!hydrated || busy} onClick={() => void send(question)}>
                   {question}
-                  <span aria-hidden="true">↗</span>
                 </button>
               ))}
             </div>
@@ -447,21 +441,31 @@ export function ConversationWorkspace(props: Props) {
                 <h1>{thread.title}</h1>
                 {turns.map((t) => (
                   <article key={t.id} id={"turn-"+t.id} className={styles.turn}>
-                    {(t.id !== turns[0]?.id || thread.title !== t.question) && (
+                    <div className={styles.query}>
                       <p className={styles.question}>{t.question}</p>
-                    )}
+                      <div className={styles.queryActions}>
+                        <button type="button" onClick={() => void copyQuery(t)}>{copiedTurn === t.id ? 'Copied' : 'Copy'}</button>
+                        <button type="button" disabled={busy || approving} onClick={() => {
+                          setText(t.question)
+                          setEditing(true)
+                          input.current?.focus()
+                        }}>Edit query</button>
+                        <span className="sr-only" role="status">{copiedTurn === t.id ? 'Query copied' : ''}</span>
+                      </div>
+                    </div>
                     <div className={styles.author}>
                       <ReplovaLogo variant="icon" height={16} decorative /> Replova AI
                     </div>
+                    {t.answer && <ResponseActivity turn={t} />}
                     {t.answer && <OperationalAnswer answer={t.answer} streaming={running(t)} sources={t.evidence.sources} findings={t.evidence.findings} />}
                     {running(t) && (
-                      <small role="status">
-                        {t.status === 'sending'
+                      <ReplovaLoading label={
+                        t.status === 'sending'
                           ? 'Sending question…'
                           : t.status === 'retrieving'
                             ? 'Retrieving workspace evidence…'
                             : 'Preparing answer…'}
-                      </small>
+                      />
                     )}
                     {t.message && (
                       <p role="status">

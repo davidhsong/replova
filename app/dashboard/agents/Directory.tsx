@@ -87,7 +87,7 @@ export default function Directory({ rows, storageKey }: { rows: Row[]; storageKe
                   aria-pressed={stars.includes(row.id)} onClick={() => toggle(row.id)}>
                   {stars.includes(row.id) ? '★' : '☆'}
                 </button>
-                <div><Link href={'/dashboard/agents/' + row.id}>{row.name}</Link><small>{row.purpose}</small></div>
+                <div><Link href={'/dashboard/agents/' + row.id}>{row.name}</Link><small title={row.purpose}>{row.purpose}</small></div>
               </div>
               <div>{row.kind}<small>{row.approval}</small></div>
               <div>
@@ -97,7 +97,7 @@ export default function Directory({ rows, storageKey }: { rows: Row[]; storageKe
                     {(row.last.event || row.last.start)?.slice(0, 10) || 'Time unavailable'}
                   </small>
                 ) : <small>No recorded executions</small>}
-                {row.last?.result && <small className={styles.preview}>{row.last.result}</small>}
+                {row.last?.result && <small className={styles.preview} title={row.last.result}>{row.last.result}</small>}
               </div>
             </li>
           ))}

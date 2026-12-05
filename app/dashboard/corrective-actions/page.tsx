@@ -222,7 +222,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         )}
       </section>
       {!!existing?.length && (
-        <details className={css.legacy}>
+        <details className={css.legacy} data-disclosure>
           <summary>Recent corrective playbooks</summary>
           {existing.map((book) => (
             <p key={book.id}>

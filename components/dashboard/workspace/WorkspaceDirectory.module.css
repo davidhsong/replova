@@ -1,4 +1,5 @@
-﻿.views {
+.views {
+  position: relative;
   display: flex;
   gap: 4px;
   overflow-x: auto;
@@ -16,6 +17,14 @@
 .views a:hover { background: var(--workspace-subtle); color: var(--workspace-ink); }
 .views a[aria-current] { color: var(--workspace-ink); font-weight: 600; border-color: var(--workspace-accent); }
 .views a:focus-visible { outline-offset: -2px; }
+.views[data-indicator] a[aria-current] { border-color: transparent; }
+.slider {
+  position:absolute; left:0; bottom:0; width:var(--tab-width,0); height:2px; background:var(--workspace-accent);
+  transform:translateX(var(--tab-x,0)); pointer-events:none;
+  transition:transform 280ms cubic-bezier(.22,.68,.23,1), width 280ms cubic-bezier(.22,.68,.23,1);
+}
+.views:not([data-indicator]) .slider { visibility:hidden; }
+@media (prefers-reduced-motion:reduce) { .slider { transition:none; } }
 .directory {
   min-width: 0;
   background: var(--workspace-surface);

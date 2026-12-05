@@ -1,5 +1,7 @@
 'use client'
 
+import { LoadingRegion } from '@/components/brand/ReplovaLoading'
+
 import { CitationButton } from '@/components/dashboard/evidence/CitationButton'
 import { HeadingText } from '@/components/HeadingText'
 import Link from 'next/link'
@@ -759,9 +761,18 @@ export default function PlaybookClient({
     })
   }
 
+  function selectView(next: View) {
+    setView(next)
+    if (mode !== 'real') return
+    const address = new URL(window.location.href)
+    if (next === 'procedures') address.searchParams.delete('view')
+    else address.searchParams.set('view', next)
+    window.history.replaceState(null, '', address)
+  }
+
   function openProcedure(procedure: PlaybookProcedure) {
     setSelectedProcedureId(procedure.id)
-    setView('procedures')
+    selectView('procedures')
     setLibraryOpen(false)
   }
 
@@ -849,7 +860,7 @@ export default function PlaybookClient({
           ),
         )
       else await loadRealState()
-      setView('review')
+      selectView('review')
       setNotice(
         `${result.proposals?.length ?? result.count ?? 0} suggestion${(result.proposals?.length ?? result.count ?? 0) === 1 ? '' : 's'} ready for review.`,
       )
@@ -1054,7 +1065,7 @@ export default function PlaybookClient({
     const next = createInitialPlaybookDemoState(workspaceId)
     storeDemo(next)
     setSelectedProcedureId(next.procedures[0]?.id ?? null)
-    setView('procedures')
+    selectView('procedures')
     setDrawer(null)
     setNotice('Synthetic Playbook demo reset.')
     setError(null)
@@ -1062,11 +1073,7 @@ export default function PlaybookClient({
 
   if (loading)
     return (
-      <div className={styles.loading} aria-label="Loading Business Playbook">
-        <span />
-        <span />
-        <span />
-      </div>
+      <LoadingRegion label="Loading procedure workspace?" />
     )
   if (!state)
     return (
@@ -1105,10 +1112,10 @@ export default function PlaybookClient({
         <div>
           <span className={styles.kicker}>{workspaceName}</span>
           <h1><HeadingText display>{view === 'review'
-              ? 'Needs action'
+              ? 'Review suggestions'
               : view === 'tasks'
-                ? 'Tasks'
-                : 'Business Playbook'}</HeadingText></h1>
+                ? 'Team tasks'
+                : 'Procedure library'}</HeadingText></h1>
         </div>
         <div className={styles.topActions}>
           {mode === 'demo' ? (

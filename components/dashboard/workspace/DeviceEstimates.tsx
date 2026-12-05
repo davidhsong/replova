@@ -21,7 +21,7 @@ export type DeviceEstimate = {
 
 export function DeviceEstimateDetails({ estimates }: { estimates: DeviceEstimate[] }) {
   if (!estimates.length) return null
-  return <details className={styles.deviceEstimate}>
+  return <details className={styles.deviceEstimate} data-disclosure>
     <summary>{estimates.length} demo {estimates.length === 1 ? 'response' : 'responses'}</summary>
     <ul aria-label="Historical demo responses">
       {estimates.map(review => <li key={review.feedback_id}>

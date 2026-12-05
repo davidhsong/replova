@@ -8,12 +8,21 @@
 }
 .view header,
 .filters,
-.view nav {
+.view nav:not([data-sliding]) {
   display: flex;
   gap: 12px;
   align-items: center;
   flex-wrap: wrap;
 }
+.explainer { margin:0 0 16px; width:fit-content; max-width:65ch; }
+.explainer summary { padding:6px 0; color:var(--workspace-accent); font-weight:600; }
+.explainer p { margin:3px 0 9px; color:var(--workspace-muted); }
+.results { animation: slide-results 210ms cubic-bezier(.22,.68,.23,1) both; }
+@keyframes slide-results {
+  from { opacity:.45; transform:translateX(6px); }
+  to { opacity:1; transform:none; }
+}
+@media (prefers-reduced-motion: reduce) { .results { animation:none; } }
 .view header {
   justify-content: space-between;
 }

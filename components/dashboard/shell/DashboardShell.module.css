@@ -140,6 +140,17 @@
 .navigationPending[data-tabs=true] { inset-block-start:97px; }
 .header[data-side-only=true] { display:flex; }
 .navigationPending[data-side-only=true] { inset-block-start:0; }
+.playbookTabs {
+  position: sticky; top: 52px; z-index: 4; display: flex; gap: 6px; overflow-x: auto;
+  padding: 0 var(--workspace-gutter); background: var(--workspace-surface);
+  border-bottom: 1px solid var(--workspace-rule); scrollbar-width: thin;
+}
+.playbookTabs a {
+  flex: none; padding: 12px 9px 10px; border-bottom: 2px solid transparent; color: var(--workspace-muted);
+  font: 500 13px var(--interface-face); text-decoration: none;
+}
+.playbookTabs a:hover { background: var(--workspace-subtle); color: var(--workspace-ink); }
+.playbookTabs a[aria-current] { border-color: var(--workspace-accent); color: var(--workspace-ink); font-weight: 650; }
 @media (prefers-reduced-motion:reduce) { .topTabs { transition:none; } }
 @media (max-width:1099px) {
   .navigationPending { inset-block-start:38px; }

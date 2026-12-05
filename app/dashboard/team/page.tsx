@@ -31,6 +31,19 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
     (!search || [row.display_name,row.job_title,row.department].some(value=>value.toLowerCase().includes(search))) &&
     (query.mentions==='yes' ? row.privateCount+row.publicCount>0 : query.mentions==='no' ? row.privateCount+row.publicCount===0 : true))
   const active=members.find(member=>member.id===query.member)
+  const roleKey = (name: string) => name.trim().toLowerCase()
+  const ownerRole = 'business owner'
+  const groups = new Map<string, { title: string; members: typeof filtered }>([
+    [ownerRole, { title: 'Business owner', members: [] }],
+  ])
+  for (const { name } of titles) {
+    if (!groups.has(roleKey(name))) groups.set(roleKey(name), { title: name, members: [] })
+  }
+  for (const member of entries) {
+    const key = member.is_workspace_owner ? ownerRole : roleKey(member.job_title)
+    if (!groups.has(key)) groups.set(key, { title: member.job_title || 'Unassigned role', members: [] })
+  }
+  for (const member of filtered) groups.get(member.is_workspace_owner ? ownerRole : roleKey(member.job_title))?.members.push(member)
   const publicReviews=active?await employeeReviews(scope,active.id):[]
   const maximum=ranking[0] ? ranking[0].privateCount+ranking[0].publicCount : 1
   return <div className={workspace.view}>
@@ -51,7 +64,9 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
               options={[[ '', 'All employees'],['yes','With mentions'],['no','No mentions']]} />
           </div>
         </ViewFilters>
-        {filtered.length ? <ol className={styles.directory}>{filtered.map(member=><li key={member.id}>
+        <div className={styles.roleGroups}>{[...groups].map(([key, group]) => <section key={key} className={styles.roleGroup} aria-label={group.title}>
+          <header><h3>{group.title}</h3><span>{group.members.length} {group.members.length === 1 ? 'member' : 'members'}</span></header>
+          {group.members.length ? <ul className={styles.directory}>{group.members.map(member=><li key={member.id}>
           <article className={styles.memberCard} data-selected={member.id === active?.id}>
             <header>
               <span className={styles.initial} aria-hidden="true">{Array.from(member.display_name.trim())[0]?.toUpperCase()}</span>
@@ -65,7 +80,8 @@ export default async function TeamPage({searchParams}: {searchParams:Promise<Que
             {member.id === active?.id && member.responsibilities && <p className={styles.notes}>{member.responsibilities}</p>}
             <footer><Link href={employeeFeedbackUrl(member.id)}>View private feedback ({member.privateCount})</Link></footer>
           </article>
-        </li>)}</ol> : <Empty>{members.length ? 'No team members match these filters.' : 'Use the name customers are likely to mention in their feedback.'}</Empty>}
+          </li>)}</ul> : <p className={styles.roleEmpty}>No {search || department || query.mentions ? 'matching ' : ''}members in this role.</p>}
+        </section>)}</div>
       </Card>
       <div className={styles.sidebar}><Card title="Customer mentions" description="All time across active workspace locations">
         {ranking.length ? <><div className={styles.legend}><span>Private feedback</span><span>Public reviews</span></div>

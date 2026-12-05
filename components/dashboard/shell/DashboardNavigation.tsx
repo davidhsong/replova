@@ -4,6 +4,7 @@ import Link, { type LinkProps } from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createContext, useContext, type ReactNode } from 'react'
 import styles from './DashboardNavigation.module.css'
+import { isPlaybookPage } from './PlaybookNavigation'
 
 export const primaryPages = [
   ['/dashboard', 'Command center'],
@@ -17,14 +18,14 @@ export const primaryPages = [
 ] as const
 
 export function usesWorkspaceShell(pathname: string) {
-  return pathname === '/dashboard/workflows' || pathname === '/dashboard/knowledge' || pathname.startsWith('/dashboard/knowledge/') || pathname === '/dashboard/agents' || pathname.startsWith('/dashboard/agents/') || primaryPages.some(([path]) => pathname === path) || pathname === '/dashboard/billing' || pathname.startsWith('/dashboard/settings')
+  return isPlaybookPage(pathname) || pathname === '/dashboard/workflows' || pathname === '/dashboard/knowledge' || pathname.startsWith('/dashboard/knowledge/') || pathname === '/dashboard/agents' || pathname.startsWith('/dashboard/agents/') || primaryPages.some(([path]) => pathname === path) || pathname === '/dashboard/billing' || pathname.startsWith('/dashboard/settings')
 }
 
 export const WorkspaceNavigation = createContext<{
   active: string
   scope: string
   filterPending: boolean
-  workflowHistory?: boolean
+  sectionLabel?: string
   loadingCard?: string
   preview?: boolean
   overviewOnly?: boolean
@@ -75,6 +76,12 @@ const icons = [
   'M4 5h9v14H4zM7 9h3m-3 4h3m4 1 2 2 5-6',
 ]
 
+const sideGroups = [
+  { label:'Workspace', paths:['/dashboard','/dashboard/assistant','/dashboard/knowledge','/dashboard/team'] },
+  { label:'Customer experience', paths:['/dashboard/devices','/dashboard/feedback','/dashboard/themes'] },
+  { label:'Operations', paths:['/dashboard/agents','/dashboard/playbooks','/dashboard/corrective-actions','/dashboard/workflows'] },
+] as const
+
 const sidePages = [
   ['/dashboard/agents', 'Operational agents', 'M5 7h14v12H5zM12 4v3M9 11h.1m5.9 0h.1M8 15h8'],
   [primaryPages[0][0], primaryPages[0][1], icons[0]],
@@ -85,20 +92,18 @@ const sidePages = [
 
 export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
   const router = useRouter()
-  const { active, scope, navigate, preview, overviewOnly, workflowHistory } = useContext(WorkspaceNavigation)
-  const activePage = active === '/dashboard/playbook' ? '/dashboard/playbooks' : active
+  const { active, scope, navigate, preview, overviewOnly } = useContext(WorkspaceNavigation)
+  const activePage = isPlaybookPage(active) ? '/dashboard/playbooks' : active
   const base = variant === 'side' && !preview && !overviewOnly
     ? sidePages
     : primaryPages.map(([path, label], i) => [path, label, icons[i]] as const)
   const pages = base.filter(([path]) => !(preview || overviewOnly) || path !== '/dashboard/corrective-actions')
-  const current = workflowHistory ? '/dashboard/workflows' : activePage
+  const current = activePage
   const index = overviewOnly ? 0 : pages.findIndex(([path]) =>
     path === current || path !== '/dashboard' && current.startsWith(path + '/'))
 
   const style = { '--item': Math.max(index, 0) } as React.CSSProperties
-  return <nav className={variant === 'side' ? styles.side : styles.top} aria-label={variant === 'side' ? 'Workspace navigation' : 'Dashboard tabs'} style={style}>
-    <span aria-hidden="true" className={styles.indicator} data-active={index >= 0} />
-    {pages.map(([path, label, icon], i) => overviewOnly && i !== index ? <span key={path} className={styles.sampleItem} aria-disabled="true">
+  const links = pages.map(([path, label, icon], i) => overviewOnly && i !== index ? <span key={path} className={styles.sampleItem} aria-disabled="true">
       {variant === 'side' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>}{label}
     </span> : <Link key={path} href={overviewOnly ? '#overview' : preview ? previewHref(path) : path + scope}
       aria-label={label} title={label} aria-current={i === index ? 'page' : undefined}
@@ -107,7 +112,14 @@ export function DashboardNavigation({ variant }: { variant: 'side' | 'top' }) {
       onNavigate={event => { event.preventDefault(); navigate(path + scope) }}>
       {variant === 'side' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>}
       <span>{label}</span>
-    </Link>)}
+    </Link>)
+  return <nav className={variant === 'side' ? styles.side : styles.top} aria-label={variant === 'side' ? 'Workspace navigation' : 'Dashboard tabs'} style={style}>
+    {base === sidePages
+      ? sideGroups.map(group => <div className={styles.group} key={group.label} role="group" aria-label={group.label}>
+        <span className={styles.groupLabel} aria-hidden="true">{group.label}</span>
+        {group.paths.map(path => links[pages.findIndex(page => page[0] === path)])}
+      </div>)
+      : <><span aria-hidden="true" className={styles.indicator} data-active={index >= 0} />{links}</>}
   </nav>
 }
 

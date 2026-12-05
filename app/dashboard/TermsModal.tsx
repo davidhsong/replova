@@ -1,5 +1,7 @@
 'use client'
 
+import { LoadingDots } from '@/components/brand/ReplovaLoading'
+
 import { HeadingText } from '@/components/HeadingText'
 import { useEffect, useRef, useState } from 'react'
 import type { Plan } from '@/lib/planLimits'
@@ -217,9 +219,7 @@ export default function TermsModal({ plan, trialEndDate }: Props) {
           >
             {loading ? (
               <>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: 'spin 1s linear infinite' }}>
-                  <path d="M21 12a9 9 0 11-6.219-8.56"/>
-                </svg>
+                <LoadingDots />
                 Starting…
               </>
             ) : (
@@ -238,7 +238,7 @@ export default function TermsModal({ plan, trialEndDate }: Props) {
         </div>
       </dialog>
 
-      <style>{`.terms-modal-backdrop[open]{display:flex}.terms-modal-backdrop::backdrop{background:transparent}@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <style>{`.terms-modal-backdrop[open]{display:flex}.terms-modal-backdrop::backdrop{background:transparent}`}</style>
     </>
   )
 }

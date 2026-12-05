@@ -6,7 +6,7 @@
   padding: clamp(24px, 5vw, 64px);
   color: #1b2029;
   font:
-    500 15px/1.65 Montserrat,
+    500 15px/1.65 var(--font-ui),
     sans-serif;
 }
 .pilot header {

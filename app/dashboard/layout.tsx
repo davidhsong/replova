@@ -6,7 +6,6 @@ import { HeadingText } from '@/components/HeadingText'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { redirect, unstable_rethrow } from 'next/navigation'
-import { getPlanLimits } from '@/lib/planLimits'
 import type { Plan } from '@/lib/planLimits'
 import { isCareerAdminEmail } from '@/lib/careersAdmin'
 import DashboardAppShell from '@/components/dashboard/shell/DashboardAppShell'
@@ -42,7 +41,6 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
   const pathname = requestHeaders.get('x-replova-pathname') ?? '/dashboard'
 
   const plan: Plan = account.plan
-  const limits = getPlanLimits(plan)
   const needsTermsAcceptance = !account.terms_accepted_at
 
   if (!restaurants || restaurants.length === 0) {
@@ -96,8 +94,6 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
               avatarUrl={avatarUrl}
               userEmail={user.email!}
               locations={[]}
-              activeLocationId={null}
-              locationLimit={limits.locations}
             />
           )}
         >
@@ -205,8 +201,6 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
             avatarUrl={avatarUrl}
             userEmail={user.email!}
             locations={restaurants}
-            activeLocationId={activeRestaurant.id}
-            locationLimit={limits.locations}
           />
         )}
       >

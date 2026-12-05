@@ -564,8 +564,8 @@ function getResponse(input: string, ctx: ChatContext): BotResponse {
   if (m(q, 'multiple location', 'add location', 'switch location', 'location switcher', 'multi-location', 'another location', 'more location')) {
     const max = ctx.plan === 'starter' ? '1' : ctx.plan === 'growth' ? '5' : '15'
     return {
-      text: `You have ${ctx.locationCount} location${ctx.locationCount !== 1 ? 's' : ''} connected (max ${max} on ${planLabel}). Use the location switcher in the sidebar to switch between them.`,
-      link: ctx.plan === 'starter' ? { label: 'Upgrade Plan', href: '/dashboard/billing' } : undefined,
+      text: `You have ${ctx.locationCount} location${ctx.locationCount !== 1 ? 's' : ''} connected (max ${max} on ${planLabel}). Manage locations in Settings under Workspace & locations.`,
+      link: ctx.plan === 'starter' ? { label: 'Upgrade Plan', href: '/dashboard/billing' } : { label: 'Workspace & locations', href: '/dashboard/settings?section=workspace' },
     }
   }
 

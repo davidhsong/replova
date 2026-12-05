@@ -1,5 +1,7 @@
 'use client'
 
+import { LoadingDots } from '@/components/brand/ReplovaLoading'
+
 import { useState } from 'react'
 import { copyToClipboard } from './CopyButton'
 
@@ -97,11 +99,7 @@ export default function PostReplyButton({ replyText, reviewId, onReplied }: Prop
       className="btn btn-sm btn-primary btn-press"
     >
       {state === 'posting' ? (
-        <span className="spin" style={{ display: 'inline-flex' }}>
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 12a9 9 0 11-6.219-8.56"/>
-          </svg>
-        </span>
+        <><LoadingDots /> Posting?</>
       ) : (
         <>
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
