@@ -1,8 +1,9 @@
-import { HeadingText } from '@/components/HeadingText'
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowIcon, MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
+import { ArrowIcon } from '@/components/MarketingChrome'
+import { MarketingPage, PageHero } from '@/components/marketing/MarketingPage'
 import { careerRoleHeading, careerRoles, getCareerRoleBySlug } from '@/lib/careerRoles'
 import { createPageMetadata } from '@/lib/seo'
 import ApplicationForm from '../ApplicationForm'
@@ -34,52 +35,47 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
   if (!role) notFound()
 
   return (
-    <div className="marketing-page">
-      <MarketingHeader />
-      <main id="main-content" className="marketing-page-main career-role-page">
+    <MarketingPage>
+      <PageHero title={careerRoleHeading(role).replace(/ intern$/, '')} accent="intern" lead={role.summary}>
+        <a href="#apply" className="btn btn-primary">Apply for this role <ArrowIcon /></a>
+        <Link href="/careers#open-roles" className="editorial-link">← View all open roles</Link>
+      </PageHero>
+      <div className="editorial-wrap editorial-body">
         <article className="career-job-posting">
-          <Link href="/careers#open-roles" className="career-back-link">&larr; View all open roles</Link>
-
-          <header className="career-job-header">
-            <div className="hero-category">Student internship</div>
-            <h1><HeadingText display>{careerRoleHeading(role)}</HeadingText></h1>
-            <p>{role.summary}</p>
-            <div className="career-job-facts" aria-label="Position details">
-              <span>Remote</span><span>8-12 weeks</span><span>8-12 hours/week</span><span>Unpaid</span><span>No office days</span>
-            </div>
-            <a href="#apply" className="btn btn-primary btn-lg career-apply-link">Apply for this role <ArrowIcon /></a>
-          </header>
+          <div className="career-job-facts" aria-label="Position details">
+            <span>Remote</span><span>8-12 weeks</span><span>8-12 hours/week</span><span>Unpaid</span><span>No office days</span>
+          </div>
 
           <div className="career-job-layout">
             <aside className="career-section-nav" aria-label="Job posting sections">
               <span>In this posting</span>
               <nav>
-                <a href="#who-we-are"><b>01</b>Who we are</a>
-                <a href="#the-role"><b>02</b>The role</a>
-                <a href="#why-join"><b>03</b>Why join</a>
-                <a href="#what-you-learn"><b>04</b>What you will learn</a>
-                <a href="#projects"><b>05</b>Learning projects</a>
-                <a href="#requirements"><b>06</b>Requirements</a>
-                <a href="#program-details"><b>07</b>Program details</a>
+                <a href="#who-we-are">Who we are</a>
+                <a href="#the-role">The role</a>
+                <a href="#why-join">Why join</a>
+                <a href="#what-you-learn">What you will learn</a>
+                <a href="#projects">Learning projects</a>
+                <a href="#requirements">Requirements</a>
+                <a href="#program-details">Program details</a>
               </nav>
             </aside>
 
             <div className="career-job-content">
               <section id="who-we-are" className="career-copy-section">
-                <div className="career-section-heading"><span>01 / Company</span><h2><HeadingText accent="we are">Who</HeadingText></h2></div>
+                <div className="career-section-heading"><EditorialTitle lead="Who" accent="we are" /></div>
                 <p className="career-lead">Replova helps businesses learn from private customer feedback at each location.</p>
                 <p>With Tap, customers leave a rating and optional comment. The owner can read what happened and track a change in a Playbook.</p>
                 <p>Replova Core helps teams find recurring issues in customer feedback and track fixes. The work spans product design, software, AI quality, customer research, operations, and handling customer feedback responsibly.</p>
               </section>
 
               <section id="the-role" className="career-copy-section">
-                <div className="career-section-heading"><span>02 / Position</span><h2><HeadingText>The role</HeadingText></h2></div>
+                <div className="career-section-heading"><EditorialTitle lead="The" accent="role" /></div>
                 <p className="career-lead">{role.role}</p>
                 <p>This is a learning-first internship. You will work alongside a founder or project mentor, receive context before taking on a task, and get regular feedback as you build confidence.</p>
               </section>
 
               <section id="why-join" className="career-copy-section">
-                <div className="career-section-heading"><span>03 / Experience</span><h2><HeadingText accent="should join">Why you</HeadingText></h2></div>
+                <div className="career-section-heading"><EditorialTitle lead="Why you" accent="should join" /></div>
                 <ul className="career-highlight-list">
                   <li><strong>Learn close to the work</strong><span>See how customer needs become product, research, and operating decisions.</span></li>
                   <li><strong>Build a clear body of evidence</strong><span>Leave with a learning summary and non-confidential work you can discuss in future interviews.</span></li>
@@ -89,17 +85,17 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
               </section>
 
               <section id="what-you-learn" className="career-copy-section">
-                <div className="career-section-heading"><span>04 / Skills</span><h2><HeadingText accent="will learn">What you</HeadingText></h2></div>
+                <div className="career-section-heading"><EditorialTitle lead="What you" accent="will learn" /></div>
                 <ul className="career-bullet-list">{role.learn.map(item => <li key={item}>{item}</li>)}</ul>
               </section>
 
               <section id="projects" className="career-copy-section">
-                <div className="career-section-heading"><span>05 / Practice</span><h2><HeadingText accent="learning projects">Example</HeadingText></h2></div>
+                <div className="career-section-heading"><EditorialTitle lead="Example" accent="learning projects" /></div>
                 <ul className="career-bullet-list">{role.projects.map(item => <li key={item}>{item}</li>)}</ul>
               </section>
 
               <section id="requirements" className="career-copy-section">
-                <div className="career-section-heading"><span>06 / Basics</span><h2><HeadingText>Minimum requirements</HeadingText></h2></div>
+                <div className="career-section-heading"><EditorialTitle lead="Minimum" accent="requirements" /></div>
                 <ul className="career-bullet-list">
                   <li>You are at least 18 and currently enrolled in an educational program.</li>
                   <li><strong>No prior startup or professional experience is required.</strong></li>
@@ -110,7 +106,7 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
               </section>
 
               <section id="program-details" className="career-copy-section">
-                <div className="career-section-heading"><span>07 / Logistics</span><h2><HeadingText>Program details</HeadingText></h2></div>
+                <div className="career-section-heading"><EditorialTitle lead="Program" accent="details" /></div>
                 <div className="career-program-grid">
                   <div><span>Location</span><strong>Fully remote</strong></div>
                   <div><span>Office days</span><strong>None required</strong></div>
@@ -126,15 +122,13 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
 
           <section id="apply" className="career-job-application">
             <div className="career-application-heading">
-              <div className="t-eyebrow c-accent">Application</div>
-              <h2><HeadingText accent="this internship">Apply for</HeadingText></h2>
+              <EditorialTitle lead="Apply for" accent="this internship" />
               <p>We care more about curiosity, careful thinking, and follow-through than a polished resume. This application is specific to the {role.title} position.</p>
             </div>
             <ApplicationForm roleKey={role.key} roleTitle={role.title} roleQuestion={role.applicationQuestion} />
           </section>
         </article>
-      </main>
-      <MarketingFooter />
-    </div>
+      </div>
+    </MarketingPage>
   )
 }

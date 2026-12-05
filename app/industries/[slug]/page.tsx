@@ -1,5 +1,5 @@
 import { ClosingDemo } from '@/components/marketing/ClosingDemo'
-import { HeadingText } from '@/components/HeadingText'
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { HomeFaq } from '@/components/marketing/HomeFaq'
@@ -23,9 +23,10 @@ export async function generateMetadata({ params }: Props) {
 }
 
 function PlacementPhotos({ heading, intro, figures }: typeof industryPhotos[keyof typeof industryPhotos]) {
-  return <section className="lp-container story-section industry-placements" aria-labelledby="placement-title">
-    <div className="section-intro">
-      <h2 id="placement-title"><HeadingText display>{heading}</HeadingText></h2>
+  const split = heading.lastIndexOf(' ')
+  return <section className="editorial-wrap editorial-body industry-placements" aria-labelledby="placement-title">
+    <div>
+      <EditorialTitle id="placement-title" lead={heading.slice(0, split)} accent={heading.slice(split + 1)} />
       {intro?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
     </div>
     <div className="story-grid">
@@ -34,7 +35,7 @@ function PlacementPhotos({ heading, intro, figures }: typeof industryPhotos[keyo
           sizes="(max-width: 809px) calc(100vw - 48px), (max-width: 900px) calc(100vw - 64px), (max-width: 1200px) calc(50vw - 38px), 562px" />
         <figcaption>
           <h3>{product}</h3>
-          <div className="hero-category marketing-eyebrow">{placement}</div>
+          <p className="placement-caption">{placement}</p>
           <p>{caption}</p>
         </figcaption>
       </figure>)}
@@ -49,7 +50,7 @@ export default async function IndustryPage({ params }: Props) {
 
   return <MarketingPage industry={slug}>
     <IndustryPageView industry={slug} />
-    <PageHero label={`Industries / ${name}`} title={<HeadingText display accent={headline[1]}>{headline[0]}</HeadingText>} lead={lede}>
+    <PageHero title={headline[0]} accent={headline[1]} lead={lede}>
       <DemoCta industry={slug} />
     </PageHero>
     <PlacementPhotos {...industryPhotos[slug]} />

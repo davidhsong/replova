@@ -110,7 +110,7 @@ const footerGroups = [
       ['Request a demo', '/demo'],
       ['Create a workspace', '/onboard'],
       ['Sign in', '/signin'],
-      ['Contact', 'mailto:support@replova.app'],
+      ['Contact', '/contact'],
     ],
   },
   {

@@ -11,8 +11,8 @@ import { HomeStories } from '@/components/marketing/HomeStories'
 import { NavItemIcon } from '@/components/marketing/NavItemIcon'
 import tea from './industries/[slug]/Replova-Dot-Boba-Shop.png'
 import lobby from './industries/[slug]/Replova-Tap-Multifamily.png'
+import tap from './products/replova-tap/replova-tap-display.png'
 import { createPageMetadata, SITE_TITLE, SITE_URL, BRAND_ORIGIN, SITE_DESCRIPTION } from '@/lib/seo'
-import './editorial-home.css'
 
 export const metadata: Metadata = createPageMetadata({
   title: SITE_TITLE,
@@ -53,8 +53,8 @@ const structuredData = {
 const demonstrations = [
   ['The customer visit', 'Follow a customer visit', '/products/replova-dot', '/tap-showcase/tap.png'],
   ['The workspace', 'Explore the command center', '/dashboard-preview', '/workspace-showcase/command-center.webp'],
-  ['The device', 'See how Replova Tap works', '/products/replova-tap#how-it-works', '/tap-showcase/tap-film-poster.webp'],
-]
+  ['The device', 'See how Replova Tap works', '/products/replova-tap#how-it-works', tap],
+] as const
 
 export default function Home() {
   return <div className="editorial-home">
@@ -99,7 +99,13 @@ export default function Home() {
 
       <section className="editorial-wrap home-section"><EditorialTitle lead="See Replova" accent="in action." />
         <div className="demo-shelf">{demonstrations.map(([section, name, href, photo]) => <Link key={href} href={href}>
-          <div><Image src={photo} width={580} height={340} sizes="(max-width: 700px) 76vw, 30vw" alt="" /></div>
+          <div>{section === 'The device' ?
+            <div className="tap-demo-images">
+              <Image src={photo} width={256} height={256} sizes="(max-width: 700px) 40vw, 16vw" alt="Replova Tap freestanding sign" />
+              <Image src="/tap-showcase/tap-mobile.png" width={108} height={220} sizes="(max-width: 700px) 23vw, 10vw" alt="Replova’s mobile feedback form" />
+            </div> :
+            <Image src={photo} width={580} height={340} sizes="(max-width: 700px) 76vw, 30vw" alt="" />}
+          </div>
           <small>{section}</small><h3>{name} <ArrowIcon diagonal /></h3></Link>)}</div>
       </section>
       <section className="measure-section"><div className="editorial-wrap home-section">

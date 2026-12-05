@@ -186,7 +186,7 @@ test('FAQ starts collapsed and remains a single-expanded accessible accordion wi
   assert.match(stylesheet, /transition: grid-template-rows 260ms var\(--marketing-ease, ease\)/)
   assert.match(stylesheet, /\.section\s*\{[^}]*background:\s*transparent/)
   assert.match(stylesheet, /prefers-reduced-motion:\s*reduce/)
-  assert.match(stylesheet, /@media \(max-width: 560px\)/)
+  assert.match(stylesheet, /@media \(max-width: 760px\)[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/)
 })
 
 test('homepage presents its product, evidence, privacy and conversion sections in order', async () => {

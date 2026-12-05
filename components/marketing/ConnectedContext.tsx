@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { HeadingText } from '@/components/HeadingText'
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { coreProduct } from '@/lib/marketingNavigation'
 import { ArrowIcon } from '@/components/MarketingChrome'
 import { NavItemIcon, type NavIconName } from './NavItemIcon'
@@ -18,11 +18,10 @@ const categories = [
 export function ConnectedContext({ compact = false }: { compact?: boolean }) {
   return <section className={styles.section} aria-labelledby="connected-context">
     <div className={styles.intro}>
-      <p className={styles.kicker}>planned business context</p>
-      <h2 id="connected-context"><HeadingText display accent="behind the feedback">understand the business</HeadingText></h2>
+      <EditorialTitle id="connected-context" lead="Understand the business" accent="behind the feedback." />
       <p>{compact
-        ? 'customer feedback tells you what happened. business context helps explain why. we’re building core to connect the two.'
-        : 'we’re building core to use relevant information from tools you already rely on. your business decides what core can access and what it can do.'}</p>
+        ? 'Customer feedback tells you what happened. Business context helps explain why. We’re building Core to connect the two.'
+        : 'We’re building Core to use relevant information from tools you already rely on. Your business decides what Core can access and what it can do.'}</p>
       {compact && <Link className={styles.textLink} href={coreProduct[2] + '#connected-context'}>explore business context <ArrowIcon diagonal /></Link>}
     </div>
     <div className={styles.contextMap}>

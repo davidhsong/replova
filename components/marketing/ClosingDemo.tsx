@@ -1,16 +1,13 @@
 import { DemoCta } from './IndustryBooking'
-import { HeadingText } from '@/components/HeadingText'
-import styles from './ClosingDemo.module.css'
-import { Eyebrow } from './Eyebrow'
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 
 export function ClosingDemo({ industry }: { industry?: string }) {
   return (
-    <section className={styles.closing} aria-label="See Replova in action">
-      <header>
-        <Eyebrow>Demo</Eyebrow>
-        <h2 className={styles.title}><HeadingText display accent="in action">See Replova</HeadingText></h2>
+    <section className="home-close" aria-labelledby="closing-demo-title">
+      <div className="editorial-wrap section-pair">
+        <EditorialTitle id="closing-demo-title" lead="See Replova" accent="in action." />
         <DemoCta industry={industry} />
-      </header>
+      </div>
     </section>
   )
 }

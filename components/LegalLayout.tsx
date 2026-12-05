@@ -1,6 +1,6 @@
 import { HeadingText } from '@/components/HeadingText'
 import type { ReactNode } from 'react'
-import { MarketingFooter, MarketingHeader } from '@/components/MarketingChrome'
+import { MarketingPage, PageHero } from '@/components/marketing/MarketingPage'
 
 export type LegalSection = { heading: string; content: ReactNode }
 
@@ -14,20 +14,16 @@ const TABS: { key: Page; label: string; href: string }[] = [
 
 interface Props {
   page: Page
-  title: string
-  kicker: string
+  title: readonly [lead: string, accent: string]
+  updated?: string
   sections: LegalSection[]
 }
 
-export default function LegalLayout({ page, title, kicker, sections }: Props) {
+export default function LegalLayout({ page, title, updated, sections }: Props) {
   return (
-    <div className="marketing-page legal-page">
-      <MarketingHeader />
-      <main id="main-content" className="legal-page-main">
-        <header className="legal-page-header">
-          <div className="hero-category">{kicker}</div>
-          <h1><HeadingText display>{title}</HeadingText></h1>
-        </header>
+    <MarketingPage>
+      <PageHero title={title[0]} accent={title[1]} lead={updated} />
+      <div className="editorial-wrap editorial-body">
 
         <nav className="legal-tabs" aria-label="Policy pages">
           {TABS.map(tab => (
@@ -38,13 +34,10 @@ export default function LegalLayout({ page, title, kicker, sections }: Props) {
         </nav>
 
         <div className="legal-sections">
-          {sections.map((section, index) => (
+          {sections.map(section => (
             <section key={section.heading} className="legal-section">
-              <div className="legal-section-index">§{(index + 1).toString().padStart(2, '0')}</div>
-              <div>
-                <h2><HeadingText>{section.heading}</HeadingText></h2>
-                <div className="legal-section-content">{section.content}</div>
-              </div>
+              <h2><HeadingText>{section.heading}</HeadingText></h2>
+              <div className="legal-section-content">{section.content}</div>
             </section>
           ))}
         </div>
@@ -52,8 +45,7 @@ export default function LegalLayout({ page, title, kicker, sections }: Props) {
         <p className="legal-contact">
           Questions? <a href="mailto:support@replova.app">support@replova.app</a>
         </p>
-      </main>
-      <MarketingFooter />
-    </div>
+      </div>
+    </MarketingPage>
   )
 }

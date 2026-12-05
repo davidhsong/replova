@@ -3,7 +3,7 @@ import { NavDestination } from './NavDestination'
 import { NavItemIcon } from './NavItemIcon'
 
 export function ProductNavGroups({ mobile = false, onSelect }: { mobile?: boolean; onSelect?: () => void }) {
-  const groups = mobile ? productGroups : [
+  const groups = [
     ...productGroups,
     { label: 'Explore', links: [
       ['Dashboard demo', 'Try a sample workspace.', '/dashboard-preview', 'trend'],

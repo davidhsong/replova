@@ -1,23 +1,30 @@
 import type { ReactNode } from 'react'
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { MarketingHeader, MarketingFooter } from '@/components/MarketingChrome'
 
-export function MarketingPage({ children, industry }: { children: ReactNode; industry?: string }) {
-  return <div className="marketing-shell tap-home">
+export function MarketingPage({ children, industry, mainClassName }: {
+  children: ReactNode; industry?: string; mainClassName?: string
+}) {
+  return <div className="marketing-editorial">
     <MarketingHeader industry={industry} />
-    <main id="main-content">{children}</main>
+    <main id="main-content" className={mainClassName}>{children}</main>
     <MarketingFooter industry={industry} />
   </div>
 }
 
-export function PageHero({ label, title, status, lead, children, media }: {
-  label?: ReactNode; title: ReactNode; status?: string; lead: ReactNode; children?: ReactNode; media?: ReactNode
+export function PageHero({ title, accent, lead, children, media }: {
+  title: string; accent?: string; lead?: ReactNode; children?: ReactNode; media?: ReactNode
 }) {
-  return <section className="lp-hero-centered">
-    {label && <div className="hero-category marketing-eyebrow">{label}</div>}
-    {status && <span className="hero-category product-status">{status}</span>}
-    <h1>{title}</h1>
-    <p>{lead}</p>
-    {children && <div className="hero-actions hero-actions-centered">{children}</div>}
-    {media}
+  return <section className="public-hero">
+    <div className="editorial-wrap">
+      <div className="opening-copy">
+        <EditorialTitle level={1} lead={title} accent={accent} />
+        {(lead || children) && <div className="public-hero-detail">
+          {lead && <p>{lead}</p>}
+          {children && <div className="public-hero-actions">{children}</div>}
+        </div>}
+      </div>
+      {media && <div className="public-hero-media">{media}</div>}
+    </div>
   </section>
 }

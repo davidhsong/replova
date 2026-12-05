@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createPageMetadata } from '@/lib/seo'
 import { LiveDashboardDemo } from '@/components/marketing/LiveDashboardDemo'
+import { MarketingPage } from '@/components/marketing/MarketingPage'
 
 export const metadata: Metadata = {
   ...createPageMetadata({
@@ -15,13 +16,16 @@ export const metadata: Metadata = {
 
 export default function DashboardPreviewPage() {
   return (
-    <main id="main-content" className="dash-preview-page">
+    <MarketingPage mainClassName="dash-preview-page">
       <div className="dash-preview-banner">
         <span>
           <strong>Replova overview.</strong>{' '}
           A read-only illustration of how businesses collect feedback and track fixes.
         </span>
-        <Link href="/signin">Go to secure sign in</Link>
+        <div className="dash-preview-links">
+          <Link href="/">Back to homepage</Link>
+          <Link href="/signin">Go to secure sign in</Link>
+        </div>
       </div>
       <section className="pilot sample" id="sample-issue">
         <header>
@@ -39,6 +43,6 @@ export default function DashboardPreviewPage() {
         </details>
       </section>
       <LiveDashboardDemo />
-    </main>
+    </MarketingPage>
   )
 }

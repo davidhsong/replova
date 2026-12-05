@@ -1,8 +1,7 @@
 import Image from 'next/image'
 import { useId } from 'react'
 import { reviewStudies, type ReviewStudy } from '@/lib/reviewStudies'
-import { HeadingText } from '@/components/HeadingText'
-import { Eyebrow } from './Eyebrow'
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 
 export function ResearchPlaque({ study, sizes = 'auto, (max-width: 620px) calc(100vw - 48px), min(55vw, 595px)' }: {
   study: ReviewStudy
@@ -26,12 +25,9 @@ export function ResearchPlaque({ study, sizes = 'auto, (max-width: 620px) calc(1
 
 export function ResearchProof({ institutions }: { institutions?: ReviewStudy['institution'][] }) {
   return (
-    <section className="research-proof" aria-labelledby="research-proof-title">
-      <div className="research-proof-inner">
-        <Eyebrow>Research</Eyebrow>
-        <h2 className="research-proof-heading split-heading" id="research-proof-title">
-          <HeadingText display accent="on customer reviews">Published research</HeadingText>
-        </h2>
+    <section className="measure-section" aria-labelledby="research-proof-title">
+      <div className="editorial-wrap editorial-body">
+        <EditorialTitle id="research-proof-title" lead="Published research" accent="on customer reviews." />
         <div className="research-proof-grid">
           {reviewStudies.filter(study => !institutions || institutions.includes(study.institution)).map(study => (
             <ResearchPlaque

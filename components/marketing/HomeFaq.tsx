@@ -1,7 +1,6 @@
 'use client'
 
-import { HeadingText } from '@/components/HeadingText'
-import { Eyebrow } from './Eyebrow'
+import { EditorialTitle } from '@/components/brand/EditorialTitle'
 import { useId, useState } from 'react'
 import styles from './HomeFaq.module.css'
 
@@ -42,8 +41,7 @@ export function HomeFaq({ items = HOME_FAQS, intro = 'What customers send and wh
     <section id="faq" className={styles.section} aria-labelledby={`${componentId}-title`}>
       <div className={styles.inner}>
         <div className={styles.heading}>
-          <Eyebrow>FAQ</Eyebrow>
-          <h2 id={`${componentId}-title`}><HeadingText display accent="worth knowing">A few things</HeadingText></h2>
+          <EditorialTitle id={`${componentId}-title`} lead="A few things" accent="worth knowing." />
           <p>{intro}</p>
         </div>
 
@@ -70,7 +68,6 @@ export function HomeFaq({ items = HOME_FAQS, intro = 'What customers send and wh
                 </button>
                 <div className={styles.answerStage}>
                   <div className={styles.answerClip}>
-                    <i className={styles.connector} aria-hidden="true" />
                     <div
                       id={panelId}
                       className={styles.answer}

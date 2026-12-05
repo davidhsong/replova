@@ -1,31 +1,21 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import path from 'node:path'
 import test from 'node:test'
 
-const repoRoot = process.cwd()
+test('public heroes and major sections share the homepage display typography', async () => {
+  const [styles, home, hero, faq, closing] = await Promise.all([
+    'app/editorial-public.css',
+    'app/page.tsx',
+    'components/marketing/MarketingPage.tsx',
+    'components/marketing/HomeFaq.tsx',
+    'components/marketing/ClosingDemo.tsx',
+  ].map(file => readFile(file, 'utf8')))
 
-test('homepage display headings share the hero typography', async () => {
-  const [globalStyles, faqStyles, closingStyles] = await Promise.all([
-    readFile(path.join(repoRoot, 'app', 'globals.css'), 'utf8'),
-    readFile(path.join(repoRoot, 'components', 'marketing', 'HomeFaq.module.css'), 'utf8'),
-    readFile(path.join(repoRoot, 'components', 'marketing', 'ClosingDemo.module.css'), 'utf8'),
-  ])
-
-  assert.match(globalStyles, /--home-display-size: 44px/)
-  assert.match(globalStyles, /--home-display-weight: 400/)
-  assert.match(globalStyles, /--home-display-line: 1\.05/)
-  assert.match(globalStyles, /--home-display-tracking: -\.05em/)
-
-  for (const selector of ['.lp-hero-centered > h1', '.section-intro > h2']) {
-    const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const declaration = globalStyles.match(new RegExp(`${escapedSelector} \\{([^}]+)\\}`))?.[1] ?? ''
-    assert.match(declaration, /font-size: var\(--home-display-size\)/, `${selector} should use the shared size`)
-    assert.match(declaration, /font-weight: var\(--home-display-weight\)/, `${selector} should use the shared weight`)
-  }
-
-  assert.match(closingStyles, /font: var\(--replova-heading\)/)
-  const faqHeading = faqStyles.match(/\.heading h2 \{([^}]+)\}/)?.[1] ?? ''
-  assert.match(faqHeading, /font-size: var\(--home-display-size\)/)
-  assert.match(faqHeading, /font-weight: var\(--home-display-weight\)/)
+  assert.match(styles, /:is\(\.editorial-home, \.marketing-editorial\) #main-content \.editorial-title\s*\{[^}]+var\(--editorial-face\)/)
+  assert.match(styles, /:is\(\.editorial-home, \.marketing-editorial\) #main-content \.opening-copy h1\s*\{/)
+  assert.match(home, /className="opening-copy">\s*<EditorialTitle level=\{1\}/)
+  assert.match(hero, /className="opening-copy">\s*<EditorialTitle level=\{1\}/)
+  assert.match(faq, /<EditorialTitle[^>]+lead="A few things" accent="worth knowing\."/)
+  assert.doesNotMatch(faq, /<Eyebrow>/)
+  assert.match(closing, /<EditorialTitle[^>]+lead="See Replova"/)
 })

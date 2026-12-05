@@ -13,8 +13,7 @@ export default function RefundPage() {
   return (
     <LegalLayout
       page="refunds"
-      title="Refunds"
-      kicker="Refund Policy"
+      title={['Refund', 'policy']}
       sections={refundSections}
     />
   )

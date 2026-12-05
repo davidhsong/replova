@@ -31,6 +31,6 @@ export const resourceLinks = [
 
 export const companyLinks = [
   ['Careers', 'Explore student internships at Replova.', '/careers', 'team'],
-  ['Contact', 'Get in touch with our team.', 'mailto:support@replova.app', 'mail'],
+  ['Contact', 'Get in touch with our team.', '/contact', 'mail'],
   ['Privacy', 'Learn how Replova handles information.', '/privacy', 'controls'],
 ] as const

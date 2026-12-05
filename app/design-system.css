@@ -48,7 +48,7 @@
 
 .editorial-title .title-accent { color: var(--title-accent, #626963); }
 .editorial-title { font-family: var(--editorial-face); font-optical-sizing: auto; text-wrap: balance; }
-:where(.workspace-design, .editorial-home) :is(a, button, select, input, summary, textarea):focus-visible {
+:where(.workspace-design, .editorial-home, .marketing-editorial) :is(a, button, select, input, summary, textarea):focus-visible {
   outline: 2px solid var(--control-focus);
   outline-offset: 3px;
 }

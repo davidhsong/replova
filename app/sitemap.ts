@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/resources`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/resources/customer-review-research`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/careers`, changeFrequency: 'weekly', priority: 0.6 },
+    { url: `${base}/contact`, changeFrequency: 'yearly', priority: 0.4 },
     { url: `${base}/privacy`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${base}/terms`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${base}/refunds`, changeFrequency: 'yearly', priority: 0.3 },
