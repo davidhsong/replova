@@ -1,0 +1,52 @@
+{
+  "office": {
+    "imessage": {
+      "file": "imessage.png",
+      "publisher": "Apple Inc.",
+      "product": "Messages",
+      "listing": "https://apps.apple.com/us/app/messages/id1146560473?uo=4",
+      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/fc/8d/32/fc8d32a0-86a7-83d8-7045-57b4b3e71a0b/messagesCalistoga-0-0-1x_U007epad-0-1-0-85-220.png/100x100bb.jpg",
+      "lookup": "https://itunes.apple.com/lookup?id=1146560473,1113153706,951937596&country=us"
+    },
+    "teams": {
+      "file": "teams.png",
+      "publisher": "Microsoft Corporation",
+      "product": "Microsoft Teams",
+      "listing": "https://apps.apple.com/us/app/microsoft-teams/id1113153706?uo=4",
+      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/eb/d0/ed/ebd0ed22-43d7-a281-005f-5b762c1cdb82/AppIcon-0-0-1x_U007epad-0-1-0-0-85-220.png/100x100bb.jpg",
+      "lookup": "https://itunes.apple.com/lookup?id=1146560473,1113153706,951937596&country=us"
+    },
+    "outlook": {
+      "file": "outlook.png",
+      "publisher": "Microsoft Corporation",
+      "product": "Microsoft Outlook",
+      "listing": "https://apps.apple.com/us/app/microsoft-outlook/id951937596?uo=4",
+      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/fe/43/09/fe430946-d278-144b-6ab1-d1e5c42acfc2/AppIcon-outlook.prod-0-0-1x_U007epad-0-1-0-0-0-85-220.png/100x100bb.jpg",
+      "lookup": "https://itunes.apple.com/lookup?id=1146560473,1113153706,951937596&country=us"
+    }
+  },
+  "chat": {
+    "slack": {
+      "file": "slack.svg",
+      "assetSource": "https://plainicons.com/icons/logos/slack-icon",
+      "upstream": "https://github.com/gilbarbara/logos/blob/main/logos/slack-icon.svg",
+      "brandReference": "https://slack.com/media-kit"
+    },
+    "discord": {
+      "file": "discord.svg",
+      "assetSource": "https://plainicons.com/icons/logos/discord-icon",
+      "upstream": "https://github.com/gilbarbara/logos/blob/main/logos/discord-icon.svg",
+      "brandReference": "https://discord.com/branding"
+    },
+    "homebase": {
+      "file": "homebase.png",
+      "assetSource": "https://play-lh.googleusercontent.com/-1vLgOi53SpG2Lp-THhwg62W8aEKMV-eQtvXLHDQFEgUsCEZP0pIvShaS4tAdnnia1cJb7mvnl55DU5yUmmx=w240-h480",
+      "brandReference": "https://play.google.com/store/apps/details?id=com.joinhomebase.homebase.homebase"
+    }
+  },
+  "google": {
+    "google-drive.svg": "https://www.gstatic.com/images/branding/productlogos/drive_2026/v2/web/192px.svg",
+    "gmail.svg": "https://www.gstatic.com/images/branding/productlogos/gmail_2026/v2/web/192px.svg",
+    "google-calendar.svg": "https://www.gstatic.com/images/branding/productlogos/calendar_2026/v2/web/192px.svg"
+  }
+}

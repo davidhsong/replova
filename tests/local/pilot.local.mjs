@@ -190,7 +190,8 @@ async function run() {
   const unified=process.argv.includes('--unified-workspace')
   const phoneAndAi=process.argv.includes('--phone-and-ai')
   const trips=[]
-  const evidenceRun=unified || phoneAndAi || publicAuth || polish || deviceRun || profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
+  const approvedDashboard=process.argv.includes('--approved-dashboard')
+  const evidenceRun=approvedDashboard || unified || phoneAndAi || publicAuth || polish || deviceRun || profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
   const secondUser={...actor,id:randomUUID(),email:'second@example.invalid'}
   const secondSession={...session,user:secondUser,access_token:jwt('authenticated',secondUser.id)}
   if (evidenceRun) {
@@ -335,6 +336,7 @@ async function run() {
   for (const f of [
     'app',
     'components',
+    'workspace-ui',
     'public',
     'lib',
     'utils',
@@ -445,6 +447,13 @@ net.Socket.prototype.connect=function(...args){
     await checkDemoBooking(origin)
     await checkPublicNavigation(origin)
     if (!phoneAndAi) return
+  }
+  if (approvedDashboard) {
+    const {createClient}=await import('@supabase/supabase-js')
+    const cookiesFor=s=>[{name:'sb-127-auth-token',value:'base64-'+Buffer.from(JSON.stringify(s)).toString('base64url'),url:origin}]
+    return (await import('./approvedDashboard.mjs')).checkApprovedDashboard({
+      origin,admin:createClient(apiOrigin,service),ownerCookies:cookiesFor(session),otherCookies:cookiesFor(secondSession),
+    })
   }
   if (unified) await (await import('./unifiedWorkspace.mjs')).checkUnifiedWorkspace({origin,session,client,secondSession,cron,newClient:()=>pg.getPgClient()})
   else if (phoneAndAi) await (await import('./phoneAndAI.mjs')).checkPhoneAndAI({origin,session,secondSession,client})

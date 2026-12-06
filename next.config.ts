@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: { '/workspace-ui/**': ['./workspace-ui/**/*'] },
   async headers() {
     const sensitive = [
       { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
@@ -19,7 +20,11 @@ const nextConfig: NextConfig = {
     ]
   },
   async rewrites() {
-    return [{ source:'/:device/t/:placard([0-9a-fA-F-]{36})', destination:'/t/:placard' }]
+    return {
+      beforeFiles: [{ source:'/dashboard/:path*', destination:'/workspace-ui/:path*' }],
+      afterFiles: [{ source:'/:device/t/:placard([0-9a-fA-F-]{36})', destination:'/t/:placard' }],
+      fallback: [],
+    }
   },
   async redirects() {
     return [

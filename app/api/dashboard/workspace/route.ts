@@ -1,0 +1,184 @@
+import { cookies } from 'next/headers'
+import { createClient } from '@/utils/supabase/server'
+import { approvedScope, approvedSnapshot } from '@/lib/approvedDashboard'
+import { isTrustedBrowserMutation } from '@/lib/browserMutation'
+import { checked } from '@/lib/pilot/access'
+import { isUuid } from '@/lib/playbook'
+import {getPlanLimits} from '@/lib/planLimits'
+import { getStripe } from '@/lib/stripe'
+import { BASE_URL } from '@/lib/baseUrl'
+import { resolveDashboardCatalog } from '@/lib/dashboardCommerce'
+import { billingDecision,chooseDashboardPlan } from '@/lib/dashboardSubscription'
+import { purchaseCustomer,walletChange } from '@/lib/dashboardWallet'
+import {dashboardQuestion} from '@/lib/dashboardQuestion'
+import {accountCanActivateNewLocations} from '@/lib/accountEntitlements'
+import {startSlack,syncSlack,disconnectSlack,deliverSlack} from '@/lib/dashboardSlack'
+
+const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
+const bad=(message='Review the values and try again.')=>json({error:message},400)
+const stale=()=>json({error:'The record changed or is unavailable. Reload to review its current state.'},409)
+export async function GET(req:Request){
+  const scope=await approvedScope()
+  const session=new URL(req.url).searchParams.get('session')
+  if(session)return session===scope.workspace.id?json({authenticated:true}):stale()
+  if(new URL(req.url).searchParams.get('workspace')!==scope.workspace.id)return stale()
+  return json(await approvedSnapshot(scope))
+}
+
+export async function POST(req:Request){
+  if(!isTrustedBrowserMutation(req,true))return json({error:'Invalid origin.'},403)
+  if(!req.headers.get('content-type')?.startsWith('application/json'))return bad()
+  const raw=await req.text()
+  if(raw.length>250000)return bad('The request is too large.')
+  let body
+  try{body=JSON.parse(raw)}catch{return bad()}
+  if(!body||typeof body!=='object'||!body.fields||typeof body.fields!=='object')return bad()
+  const scope=await approvedScope()
+  const {workspace,user,admin,account,locations}=scope
+  if(body.workspace!==workspace.id)return stale()
+  const {action,fields}=body
+  const text=(key:string,limit:number)=>typeof fields[key]==='string'?fields[key].trim().slice(0,limit):''
+  const num=(key:string,max:number)=>{const v=Number(text(key,32));return text(key,32)&&Number.isFinite(v)&&v>=0&&v<=max?v:null}
+  const loc=locations.find(l=>l.id===body.location)
+  const id=isUuid(body.id)?body.id:null
+  const pref=async(setting:string,value:unknown)=>{
+    checked(await admin.from('dashboard_preferences').upsert({workspace_id:workspace.id,user_id:user.id,setting,value},{onConflict:'workspace_id,user_id,setting'}).select('setting').single())
+    return json({saved:true})
+  }
+  if(action==='logout'){
+    const {error}=await createClient(await cookies()).auth.signOut({scope:'local'})
+    return error?json({error:'Sign-out failed. Try again.'},503):json({saved:true})
+  }
+  if(action==='switch-business'&&scope.workspaces.some(w=>w.id===fields.target)){
+    const jar=await cookies()
+    jar.set('replova-approved-workspace',fields.target,{httpOnly:true,sameSite:'lax',secure:new URL(req.url).protocol==='https:',path:'/'})
+    return json({saved:true})
+  }
+  if(action==='select-plan'){
+    try{return json({url:await chooseDashboardPlan(account,fields.plan,fields.request)})}
+    catch{return bad('The plan could not be confirmed with the billing provider.')}
+  }
+  if(action==='wallet'){
+    try{return json(await walletChange(account,fields))}
+    catch{return bad('The payment method could not be confirmed. Reload Billing and try again.')}
+  }
+  if(action==='membership'&&['later','keep','refund'].includes(fields.choice)){
+    try{return json(await billingDecision(account,fields.choice,text('version',500)))}
+    catch(e){return bad(e instanceof Error && !('type' in e)?e.message:'The billing provider could not confirm the operation.')}
+  }
+  if(!['checkout','theme'].includes(action)&&!await accountCanActivateNewLocations(account))
+    return json({error:'Active membership is required.'},403)
+  if(action==='connect'&&fields.app==='Slack'&&loc)return json(await startSlack(scope,loc.id))
+  if(action==='sync-connector'&&fields.app==='Slack'&&loc)
+    return await syncSlack(scope,loc.id)?json({saved:true}):bad('Slack did not confirm synchronization. Review the channel permissions and retry.')
+  if(action==='confirm-disconnect'&&fields.app==='Slack'&&loc)
+    return await disconnectSlack(scope,loc.id)?json({saved:true}):stale()
+  if(action==='theme'&&['light','dark'].includes(fields.value))return pref('theme',fields.value)
+  if(action==='select-location'&&(loc||body.location===null))return pref('location',loc?.id??null)
+  if(action==='question'&&isUuid(fields.turn)&&(fields.thread==='original'||isUuid(fields.thread))&&text('q',4000)&&(loc||body.location===null)){
+    const answer=await dashboardQuestion(scope,fields.turn,fields.thread,loc?.id??null,text('q',4000),req.signal)
+    return json({answer})
+  }
+  if(action==='chat-view'&&(loc||body.location===null)&&(fields.thread==='original'||isUuid(fields.thread))&&(!fields.issue||isUuid(fields.issue)))
+    return pref('chat-view:'+(loc?.id??'all'),{thread:fields.thread,issue:fields.issue||''})
+  if(['member','role'].includes(action)&&['Manager','Shift lead'].includes(fields.role)){
+    if(action==='member'&&text('name',120).length>=2){
+      const saved=checked(await admin.from('playbook_people').insert({workspace_id:workspace.id,display_name:text('name',120),job_title:fields.role,department:'Operations',created_by:user.id}).select('id').single())
+      return json(saved)
+    }
+    if(action==='role'&&isUuid(fields.member)){
+      const saved=checked(await admin.from('playbook_people').update({job_title:fields.role}).eq('workspace_id',workspace.id).eq('id',fields.member).eq('is_workspace_owner',false).eq('active',true).select('id').maybeSingle())
+      return saved?json(saved):stale()
+    }
+  }
+  if(action==='chat'){
+    const m=fields.message
+    if(!m||!isUuid(m.id)||(!isUuid(m.thread)&&m.thread!=='original')||(!loc&&body.location!==null)||
+       typeof m.q!=='string'||!m.q.trim()||m.q.length>4000||!m.reply||typeof m.reply.body!=='string'||
+       !Array.isArray(m.reply.trace?.steps)||!Array.isArray(m.reply.trace?.evidence)||
+       m.reply.trace.evidence.some((r:{action:unknown})=>!r||!['brief-period','issue','brief-record','ask-savings','saving-entry','evidence-tab','feedback','source'].includes(String(r.action))))return bad()
+    // A turn is private to its author. It cannot authorize an issue transition.
+    const entry={id:m.id,workspace_id:workspace.id,user_id:user.id,location_id:loc?.id??null,
+      message:{q:m.q,thread:m.thread,contextIssue:m.contextIssue,reply:m.reply}}
+    checked(await admin.from('dashboard_chat_messages').upsert(entry,{onConflict:'id',ignoreDuplicates:true}))
+    const persisted=checked(await admin.from('dashboard_chat_messages').select('id').eq('id',m.id).eq('workspace_id',workspace.id).eq('user_id',user.id).maybeSingle())
+    return persisted?json({id:persisted.id}):stale()
+  }
+  if(action==='profile'&&text('name',80))return pref('profile',{name:text('name',80)})
+  if(action==='brand-photo'&&/^data:image\/png;base64,[A-Za-z0-9+/=]{1,180000}$/.test(text('logo',180023)))return pref('logo',fields.logo)
+  if(action==='business-profile'&&text('name',90)){
+    checked(await admin.from('business_workspaces').update({name:text('name',90)}).eq('id',workspace.id).eq('account_id',account.id).eq('status','active').select('id').single())
+    return json({saved:true})
+  }
+  if(action==='location'){
+    const saved=checked(await admin.rpc('dashboard_add_location',{p_workspace:workspace.id,p_user:user.id,p_name:text('name',60),p_zone:text('timezone',100)||'UTC',p_limit:getPlanLimits(account.plan).locations,p_active:true}))
+    return saved?json({id:saved}):bad('Check the location name and the number of locations included in your plan.')
+  }
+  if(action==='confirm-location'&&isUuid(fields.site)){
+    const saved=checked(await admin.from('restaurants').update({workspace_id:workspace.id}).eq('id',fields.site)
+      .eq('owner_email',account.owner_email).is('workspace_id',null).eq('active',true).select('id').maybeSingle())
+    return saved?json(saved):stale()
+  }
+  if(action==='hourly-rate'&&num('rate',10000)!==null)return pref(action,num('rate',10000))
+  if(action==='preferences')return pref(action,Object.fromEntries(['alerts','failures','updates'].map(k=>[k,fields[k]==='on'])))
+  if(action==='privacy'&&['30 days','90 days','180 days'].includes(fields.retention))return pref(action,{retention:fields.retention,private:fields.private==='on'})
+  if(action==='autonomy'&&['Review only','Assisted automation','Advanced automation'].includes(fields.level)&&num('limit',100000)!==null)return pref(action,{
+    level:fields.level,limit:num('limit',100000),rules:Object.fromEntries(['message','task','reminder','quote','booking','schedule','policy'].map(k=>[k,k==='booking'||fields[k]==='on']))})
+  if(action==='device'&&loc&&text('area',70)&&text('name',70)){
+    const target=locations.find(l=>scope.labels[l.id]===fields.loc)
+    if(!target)return bad()
+    if(id){
+      const ok=checked(await admin.rpc('tap_edit_device',{p_workspace:workspace.id,p_from:loc.id,p_location:target.id,p_device:id,p_name:text('name',70),p_placement:text('area',70)}))
+      return ok?json({id}):stale()
+    }
+    if(!['Placard','Sticker'].includes(fields.type))return bad()
+    const created=checked(await admin.rpc('tap_assign_device',{p_location:target.id,p_unit:null,p_name:text('name',70),p_product:fields.type==='Sticker'?'Dot':'Tap',p_spot:text('area',70),p_zone:target.pilot_timezone||'UTC'}))
+    return json({id:created})
+  }
+  if(['device-state','confirm-archive'].includes(action)&&id&&loc){
+    const revoke=fields.previous==='Active'
+    const query=admin.from('tap_placards').update({revoked_at:revoke||action==='confirm-archive'?new Date().toISOString():null}).eq('location_id',loc.id).eq('id',id)
+    const result=checked(await (revoke?query.is('revoked_at',null):query.not('revoked_at','is',null)).select('id').maybeSingle())
+    return result?json(result):stale()
+  }
+  if(action==='flag'&&id&&loc){
+    const row=checked(await admin.from('tap_feedback').select('id').eq('id',id).eq('location_id',loc.id).eq('is_test',false).maybeSingle())
+    return row?pref('flag:'+id,fields.flag===true):stale()
+  }
+  if(action==='delivery'&&loc&&id)return await deliverSlack(scope,loc.id,id)?json({saved:true}):stale()
+  if(['investigate','plan','approve','approve-send','complete','verify'].includes(action)&&loc&&id){
+    const saved=checked(await admin.rpc('dashboard_case_action',{p_workspace:workspace.id,p_user:user.id,p_location:loc.id,p_id:id,p_action:action,
+      p_version:Number.isInteger(body.version)?body.version:-1,p_text:text(action==='verify'?'observation':action==='approve-send'?'grant':'draft',2000),p_timing:text('due',150)}))
+    if(saved&&action==='approve-send'&&!await deliverSlack(scope,loc.id,id))return json({saved:true,warning:'Instruction approved. Slack delivery requires reconciliation.'})
+    return saved?json({id:saved}):stale()
+  }
+  if(['time-estimate','cost-comparison'].includes(action)&&id&&loc){
+    const row=checked(await admin.from('dashboard_cases').select('id').eq('id',id).eq('location_id',loc.id).eq('stage','verified').maybeSingle())
+    if(!row)return stale()
+    if(action==='time-estimate'&&num('manual',100000)!==null&&num('assisted',100000)!==null&&text('basis',180))
+      return pref(action+':'+id,{manual:num('manual',100000),assisted:num('assisted',100000),basis:text('basis',180)})
+    if(action==='cost-comparison'&&num('before',99999999)!==null&&num('paid',99999999)!==null&&text('proof',240))
+      return pref(action+':'+id,{before:num('before',99999999),paid:num('paid',99999999),proof:text('proof',240),owner:account.owner_email,at:Date.now()})
+  }
+  if(action==='checkout'&&isUuid(fields.request)){
+    const catalog=await resolveDashboardCatalog()
+    const keys=['tap','dot','bundle'] as const
+    if(keys.some(k=>!Number.isInteger(fields[k])||fields[k]<0||fields[k]>99))return bad()
+    const items=keys.filter(k=>fields[k]>0)
+    if(!items.length||items.some(k=>!catalog[k]))return bad('The selected hardware is unavailable for checkout.')
+    const address=fields.address
+    if(!address||!['recipient','street','city','region','zip'].every(k=>typeof address[k]==='string'&&address[k].trim()&&address[k].length<=100)||
+       !/^[A-Z]{2}$/.test(address.region)||!/^\d{5}(-\d{4})?$/.test(address.zip)||!['standard','express'].includes(fields.delivery))return bad()
+    const customer=await purchaseCustomer(account,true)
+    if(!customer)return bad('The billing customer could not be confirmed.')
+    const session=await getStripe().checkout.sessions.create({customer,mode:'payment',
+      line_items:items.map(k=>({price:catalog[k]!,quantity:fields[k]})),
+      payment_intent_data:{shipping:{name:address.recipient,address:{line1:address.street,line2:String(address.unit||'').slice(0,60),city:address.city,state:address.region,postal_code:address.zip,country:'US'}}},
+      shipping_options:[{shipping_rate_data:{type:'fixed_amount',fixed_amount:{currency:'usd',amount:fields.delivery==='standard'?500:1200},display_name:fields.delivery==='standard'?'Standard':'Express'}}],
+      metadata:{replova_order:'hardware',account:account.id,workspace:workspace.id,...Object.fromEntries(keys.map(k=>[k,String(fields[k])]))},
+      success_url:BASE_URL+'/dashboard/settings/hardware',cancel_url:BASE_URL+'/dashboard/settings/hardware'
+    },{idempotencyKey:'hardware:'+account.id+':'+fields.request})
+    return json({url:session.url})
+  }
+  return bad('This operation is unavailable for this workspace.')
+}

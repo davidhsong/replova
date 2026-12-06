@@ -1,8 +1,9 @@
+import { subscriptionPlan } from '@/lib/dashboardSubscription'
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@/utils/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase'
-import { getPlanFromStripePrice, getStripe, subscriptionGrantsAccess } from '@/lib/stripe'
+import { getStripe, subscriptionGrantsAccess } from '@/lib/stripe'
 import { setOwnerRestaurantAccess } from '@/lib/subscriptionAccess'
 import { getAccountForAuthUser } from '@/lib/accountAccess'
 
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.redirect(new URL('/dashboard/billing?billing_error=inactive_subscription', req.url))
     }
 
-    const plan = getPlanFromStripePrice(subscription.items.data[0]?.price.id ?? '')
+    const plan = await subscriptionPlan(subscription.items.data[0]?.price.id ?? '')
     if (!plan) {
       return NextResponse.redirect(new URL('/dashboard/billing?billing_error=invalid_checkout', req.url))
     }

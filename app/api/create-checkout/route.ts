@@ -4,7 +4,8 @@ import { NextRequest } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { BASE_URL } from '@/lib/baseUrl'
-import { getStripe, getStripePriceId } from '@/lib/stripe'
+import { getStripe } from '@/lib/stripe'
+import {resolveDashboardCatalog} from '@/lib/dashboardCommerce'
 import type { Plan } from '@/lib/planLimits'
 import { getAccountForAuthUser } from '@/lib/accountAccess'
 
@@ -53,10 +54,12 @@ export async function GET(req: NextRequest) {
     metadata: { ownerEmail: account.owner_email, accountId: account.id, plan },
     ...(account.stripe_customer_id ? {} : { trial_period_days: 30 }),
   }
+  const price=(await resolveDashboardCatalog())[plan]
+  if(!price)redirect('/dashboard/billing?billing_error=price_unavailable')
 
   const session = await stripe.checkout.sessions.create({
     mode: 'subscription',
-    line_items: [{ price: getStripePriceId(plan), quantity: 1 }],
+    line_items: [{ price, quantity: 1 }],
     ...(account.stripe_customer_id
       ? { customer: account.stripe_customer_id }
       : { customer_email: account.owner_email }),

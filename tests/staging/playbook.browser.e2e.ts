@@ -752,6 +752,13 @@ async function run() {
     actorA = await createActor(admin, environment, browser, server, 'A', runId)
     actorB = await createActor(admin, environment, browser, server, 'B', runId)
 
+    if (process.argv.includes('--approved-dashboard')) {
+      const {checkApprovedDashboard} = await import('../local/approvedDashboard.mjs')
+      await checkApprovedDashboard({ origin:server.origin,admin,ownerCookies:await actorA.context.cookies(),
+        otherCookies:await actorB.context.cookies(),executablePath:findChromeExecutable() })
+      return
+    }
+
     const identityRows = await requireNoError(
       admin.from('business_workspaces')
         .select('id, account_id')

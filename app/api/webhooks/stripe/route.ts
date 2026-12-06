@@ -1,7 +1,8 @@
+import { subscriptionPlan } from '@/lib/dashboardSubscription'
 import { NextRequest } from 'next/server'
 import Stripe from 'stripe'
 import { getSupabaseAdmin } from '@/lib/supabase'
-import { getPlanFromStripePrice, getStripe, subscriptionGrantsAccess } from '@/lib/stripe'
+import { getStripe, subscriptionGrantsAccess } from '@/lib/stripe'
 import type { Plan } from '@/lib/planLimits'
 import { setOwnerRestaurantAccess } from '@/lib/subscriptionAccess'
 
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
           : session.subscription?.id
         if (!ownerEmail || !customerId || !subscriptionId || session.mode !== 'subscription') break
         const subscription = await getStripe().subscriptions.retrieve(subscriptionId)
-        const plan = getPlanFromStripePrice(subscription.items.data[0]?.price.id ?? '')
+        const plan = await subscriptionPlan(subscription.items.data[0]?.price.id ?? '')
         if (!plan) throw new Error('Stripe subscription uses an unrecognized Replova price.')
 
         const { error: accountError } = await admin.from('accounts').upsert(
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
         const customerId = typeof subscription.customer === 'string'
           ? subscription.customer
           : subscription.customer.id
-        const plan = getPlanFromStripePrice(subscription.items.data[0]?.price.id ?? '')
+        const plan = await subscriptionPlan(subscription.items.data[0]?.price.id ?? '')
         if (plan) {
           const { error } = await admin
             .from('accounts')

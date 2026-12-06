@@ -1,0 +1,2 @@
+function membershipEnded(){return B().commerce.status==="ended"}
+function membershipButtons(){if(membershipEnded())return btn("Restart membership","member-review","restart");if(commerce().status==="scheduled")return btn("Keep membership","member-review","keep")+btn("End now & request refund","member-review","refund");return btn("Change plan","choose-plan","","","btn primary")+btn("Cancel membership","member-options","","","textbtn")}

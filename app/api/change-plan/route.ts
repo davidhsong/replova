@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@/utils/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase'
-import { getStripe, getStripePriceId, subscriptionGrantsAccess } from '@/lib/stripe'
+import { getStripe, subscriptionGrantsAccess } from '@/lib/stripe'
+import {resolveDashboardCatalog} from '@/lib/dashboardCommerce'
 import { setOwnerRestaurantAccess } from '@/lib/subscriptionAccess'
 
 type Plan = 'starter' | 'growth' | 'agency'
@@ -38,7 +39,9 @@ export async function POST(req: NextRequest) {
 
   let newPriceId: string
   try {
-    newPriceId = getStripePriceId(plan)
+    const price=(await resolveDashboardCatalog())[plan]
+    if(!price)throw Error('Price unavailable')
+    newPriceId=price
   } catch {
     return NextResponse.json({ error: 'Price not configured for this plan.' }, { status: 500 })
   }
