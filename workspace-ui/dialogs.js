@@ -66,7 +66,7 @@ function dialogContent(type,ref){
   case "feedback":
   return out("Customer submission",feedbackDetail(f),f.id);
   case "associate":
-  return out("Edit linked issues",form("associate",b.issues.filter(x=>x.loc===f.loc).map(x=>'<label class="checkRow"><span>'+esc(x.title)+'</span><input type="checkbox" name="issue" value="'+esc(x.id)+'" '+(f.issues.includes(x.id)?"checked":"")+'></label>').join(""),"Save associations",f.id));
+  return out("Edit linked issues",form("associate",b.issues.filter(x=>x.loc===f.loc).map(x=>'<label class="checkRow"><span>'+esc(x.title)+'</span><input type="checkbox" name="issue" value="'+esc(x.id)+'" '+(f.issues.includes(x.id)?"checked":"")+(f.originalIssues?.includes(x.id)?" disabled":"")+'></label>').join(""),"Save associations",f.id));
   case "edit-plan":
   return out("Edit proposed instruction",form("plan",field("Instruction",textArea("draft",x.draft))+field("Timing",inp("due",x.due)),"Save instruction",x.id),x.id);
   case "chat-draft":

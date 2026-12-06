@@ -35,7 +35,7 @@ const planDescriptions={
   growth:'Adds shared workflows and team approvals.',
   agency:'Adds multi-location oversight and reporting.',
 }
-type CaseLog={at:string;who:string;msg:string}
+type CaseLog={at:string;who:string;msg:string;action?:string}
 type Mention={name?:string}
 export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedScope>>) {
   const {admin,user,account,workspace,labels}=scope
@@ -64,7 +64,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     if(f)link(f.id,row.id)
     const time=pref['time-estimate:'+row.id]
     const source=slack.find(s=>s.location_id===row.location_id&&!s.sync_error&&s.synced_at)
-    return {id:row.id,locationId:row.location_id,loc:labels[row.location_id],stage:row.stage,title:row.title,
+    return {id:row.id,locationId:row.location_id,loc:labels[row.location_id],stage:row.stage==='inspect'&&row.activity.at(-1)?.action==='reject'?'rejected':row.stage,title:row.title,
       channel:source?.channel_name,grant:source?.version,delivery:row.dashboard_internal_tasks?.dashboard_deliveries,
       sources:(source?.records??[]).filter((m:{body:string})=>row.title.length>=4&&m.body.toLowerCase().includes(row.title.toLowerCase())).map((m:{at:number;body:string})=>({
         key:source?.version+'-'+m.at,app:'Slack',title:'Channel message',origin:source?.channel_name,at:m.at,body:m.body,available:true,fresh:'Recorded excerpt'})),
@@ -86,16 +86,21 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
       created:Date.parse(row.created_at),updated:Date.parse(row.owner_verification?.at||row.created_at),
       log:[{at:Date.parse(row.created_at),who:'Replova',msg:'Saved issue evidence.'}],followups:[],trail:[],minutes:0}
   })
+  const issues=[...issueRows,...legacyIssues]
+  const issueLocations=new Map(issues.map(i=>[i.id,i.locationId]))
   const locationId=pref.location
-  const state={name:workspace.name,locs:locations.map(l=>labels[l.id]),clock:Date.now(),issues:[...issueRows,...legacyIssues],
+  const state={name:workspace.name,locs:locations.map(l=>labels[l.id]),clock:Date.now(),issues,
     profile:{name,email:account.owner_email,logos:pref.logo?[pref.logo]:[]},
     team:[[name,'Owner'],...roster.filter(p=>!p.is_workspace_owner).map(p=>[p.display_name,p.job_title||'Team member'])],
     settings:{timezone:locations[0]?.pilot_timezone||'UTC',level:'Review only',rules:defaultRules,limit:0,
       alerts:true,failures:true,updates:true,private:true,retention:'90 days',...pref.preferences,...pref.privacy,...pref.autonomy,hourlyRate:pref['hourly-rate']},
     devices:devices.map(d=>({id:d.id,publicToken:d.id,locationId:d.location_id,loc:labels[d.location_id],area:d.placement,
-      name:d.device_name||d.placement||'Device',type:d.product_type==='Dot'?'Sticker':'Placard',created:Date.parse(d.created_at),state:d.revoked_at?'Inactive':'Active'})),
+      name:d.device_name||d.placement||'Device',type:d.product_type==='Dot'?'Sticker':'Placard',created:Date.parse(d.created_at),revokedAt:d.revoked_at,
+      state:d.revoked_at?(Date.parse(d.revoked_at)===pref['archived-device:'+d.id]?'Archived':'Inactive'):'Active'})),
     feedback:submissions.map(f=>({id:f.id,locationId:f.location_id,loc:labels[f.location_id],device:f.placard_id,body:f.comment,rating:f.rating,
-      at:Date.parse(f.created_at),issues:links.get(f.id)??[],tags:[...new Set<string>(([...f.themes??[],...f.praise_themes??[]] as Mention[]).flatMap(t=>t.name?[t.name]:[]))],flag:pref['flag:'+f.id]===true})),
+      at:Date.parse(f.created_at),originalIssues:links.get(f.id)??[],
+      issues:[...new Set([...(links.get(f.id)??[]),...(pref['associations:'+f.id]??[]).filter((id:string)=>issueLocations.get(id)===f.location_id)])],
+      tags:[...new Set<string>(([...f.themes??[],...f.praise_themes??[]] as Mention[]).flatMap(t=>t.name?[t.name]:[]))],flag:pref['flag:'+f.id]===true})),
     cons:Object.fromEntries(connectors.map(n=>[n,n==='Slack'&&slackConfigured()?{
       status:slack.some(s=>s.sync_error)?'Error':slack.length?'Connected':'Disconnected',sources:slack.map(s=>labels[s.location_id]+' · '+s.channel_name),
       grants:slack.map(s=>({location:s.location_id,label:labels[s.location_id],channel:s.channel_name,version:s.version,error:s.sync_error})),

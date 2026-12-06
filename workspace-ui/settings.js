@@ -100,7 +100,7 @@ function workspaceSettings(section){
         settingBlock("notices","Notifications",form("preferences",settingCheck("alerts","Approval requests","When an action needs your decision.",s.alerts)+settingCheck("failures","Failed actions","When an action needs a retry.",s.failures)+settingCheck("updates","Employee and vendor responses","When a reply arrives on an open issue.",s.updates),"Save notifications"));
     case "privacy":
       return form("privacy",settingBlock("retention","Data retention",field("Retention period",select("retention",["30 days","90 days","180 days"],s.retention),"Saved workspace policy preference."))+settingBlock("excerpts","Notification privacy",settingCheck("private","Hide customer excerpts","Keep customer feedback text out of notification previews.",s.private)),"Save data policy")+
-        settingBlock("access","Connected access",line("Session",HOSTED?"Verified business account":"Private offline preview")+line("External credentials","None stored")+btn("Review app permissions","nav","Integrations","shield-check"));
+        settingBlock("access","Connected access",line("Session","Verified business account")+line("External credentials",Object.values(b.cons).some(c=>c.grants?.length)?"Encrypted on server":"None stored")+btn("Review app permissions","nav","Integrations","shield-check"));
     case "billing":return billingSettings();
     case "hardware":return hardwareSettings();
   }

@@ -47,6 +47,7 @@ function syncProgress(){return "Synchronizing sources…"}
 function submitWorkspace(el,fd){
   const action=el.dataset.form,ref=el.dataset.ref,fields=Object.fromEntries(fd);
   const row=getIssue(ref)||byId(B().devices,ref)||byId(B().feedback,ref);
+  if(action==="associate")fields.issues=fd.getAll("issue");
   if(action==="connect")return requestWorkspace(action,{app:ref,loc:fields.loc}).then(r=>location.assign(r.url)).catch(e=>toast(e.message));
   if(["sync-connector","confirm-disconnect"].includes(action))return change(action,{app:ref,loc:fields.loc});
   const basket=commerce().basket;
@@ -64,12 +65,12 @@ function submitWorkspace(el,fd){
 }
 function changeRecord(action,id){
   const row=byId(B().devices,id)||byId(B().feedback,id);
-  if(row)return change(action,{previous:row.state,flag:!row.flag},row);
+  if(row)return change(action,{previous:row.state,revokedAt:row.revokedAt,flag:!row.flag},row);
 }
 function advanceIssue(x){
   if(!x)return;
   if(x.legacy)return toast("This historical issue is available for review.");
-  if(x.stage==="inspect")return modal("edit-plan",x.id);
+  if(x.stage==="inspect"||x.stage==="rejected")return modal("edit-plan",x.id);
   if(x.stage==="ack")return modal("verify-outcome",x.id);
   if(x.stage==="verified")return nav("Issues",x.id,"Outcome");
   if(x.stage==="plan")return modal("assistant-approve",x.id);

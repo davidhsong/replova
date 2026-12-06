@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
-export async function checkApprovedDashboard({origin,admin,ownerCookies,otherCookies,executablePath}){
+export async function checkApprovedDashboard({origin,admin,ownerCookies,otherCookies,executablePath,visitorCookies=[]}){
   const browser=await chromium.launch({headless:true,executablePath})
   try{
     const context=await browser.newContext({reducedMotion:'reduce'})
@@ -24,6 +24,7 @@ export async function checkApprovedDashboard({origin,admin,ownerCookies,otherCoo
     const site=await save('location',{name:'Market Street',timezone:'UTC'})
     const device=await save('device',{name:'Welcome desk',loc:'Market Street',area:'Lobby',type:'Placard'},{location:site.id})
     const anon=await browser.newContext({javaScriptEnabled:false,hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
+    await anon.addCookies(visitorCookies)
     const visit=await anon.newPage()
     await visit.goto(origin+'/t/'+device.id)
     await visit.locator('label').filter({has:visit.locator('input[value="2"]')}).click()
@@ -39,6 +40,14 @@ export async function checkApprovedDashboard({origin,admin,ownerCookies,otherCoo
     await save('plan',{draft:'Review the waiting time.',due:'This week'},{...target,version:0})
     const {data:second}=await admin.from('tap_feedback').insert({location_id:site.id,placard_id:device.id,rating:3,comment:'Signage at the entrance',is_test:false,analysis_status:'pending',id:crypto.randomUUID()}).select('id').single().throwOnError()
     const secondIssue=await save('investigate',{},{location:site.id,id:second.id})
+    const secondTarget={location:site.id,id:secondIssue.id}
+    await save('plan',{draft:'Inspect the entrance signs.',due:'This week'},{...secondTarget,version:0})
+    await save('reject',{reason:'Include the east entrance.'},{...secondTarget,version:1})
+    await save('associate',{issues:[secondIssue.id]},row)
+    const linked=(await (await context.request.get(origin+'/api/dashboard/workspace?workspace='+workspace)).json()).state
+    assert.ok(linked.feedback.find(f=>f.id===feedback.id).issues.includes(secondIssue.id))
+    assert.equal(linked.issues.find(i=>i.id===secondIssue.id).stage,'rejected')
+    assert.match(linked.issues.find(i=>i.id===secondIssue.id).log.at(-1).msg,/east entrance/)
     await page.goto(origin+'/dashboard/playbooks/'+issue.id)
     await page.locator('[data-act="ask-issue"]').click()
     await page.locator('#chatText').fill('What evidence supports this issue?')
@@ -93,6 +102,16 @@ export async function checkApprovedDashboard({origin,admin,ownerCookies,otherCoo
     assert.equal((await context.request.post(origin+'/api/dashboard/workspace',{headers:{origin:'https://unrelated.invalid'},data:{workspace,action:'complete',fields:{},...target}})).status(),403)
     await save('device-state',{previous:'Active'},{location:site.id,id:device.id})
     assert.equal((await anon.request.get(origin+'/t/'+device.id)).status(),404)
+    const deviceState=async()=>{
+      const res=await context.request.get(origin+'/api/dashboard/workspace?workspace='+workspace)
+      return (await res.json()).state.devices.find(d=>d.id===device.id)
+    }
+    const inactive=await deviceState()
+    await save('confirm-archive',{previous:'Inactive',revokedAt:inactive.revokedAt},{location:site.id,id:device.id})
+    const archived=await deviceState()
+    assert.equal(archived.state,'Archived')
+    await save('device-state',{previous:'Archived',revokedAt:archived.revokedAt},{location:site.id,id:device.id})
+    assert.equal((await anon.request.get(origin+'/t/'+device.id)).status(),200)
     assert.deepEqual(errors,[])
     console.log('PASS anonymous Tap, scoped investigation, saved revision and history, approval, task execution, owner verification, savings, theme, stale retry, revoked device and tenant isolation.')
     if(process.env.REPLOVA_APPROVED_REFERENCE)await (await import('./approvedParity.mjs')).compareDashboard({page,context,origin,issue:issue.id})

@@ -71,11 +71,17 @@ export async function compareDashboard({context,origin}){
           if(scene==='overview')document.querySelector('.briefDisclosure')?.setAttribute('open','');
           window.scrollTo(0,0);document.activeElement?.blur();
         },scene)
+        await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))})
         return page.screenshot({path:path.join(dir,scene+(index?'-candidate':'-reference')+'.png'),animations:'disabled',caret:'hide'})
       }))
       const [a,b]=buffers.map(buf=>PNG.sync.read(buf))
-      let pixels=0;for(let i=0;i<a.data.length;i+=4)if(a.data.readUInt32BE(i)!==b.data.readUInt32BE(i))pixels++
-      results.push({width,theme,scene,pixels})
+      let pixels=0,maxChannelDelta=0
+      for(let i=0;i<a.data.length;i+=4){
+        if(a.data.readUInt32BE(i)===b.data.readUInt32BE(i))continue
+        pixels++
+        for(let channel=0;channel<3;channel++)maxChannelDelta=Math.max(maxChannelDelta,Math.abs(a.data[i+channel]-b.data[i+channel]))
+      }
+      results.push({width,theme,scene,pixels,maxChannelDelta})
     }
   }
   await writeFile(path.join(root,'differences.json'),JSON.stringify(results,null,2))

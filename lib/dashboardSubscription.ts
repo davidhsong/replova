@@ -1,6 +1,6 @@
 import 'server-only'
 import type Stripe from 'stripe'
-import { resolveDashboardCatalog,offer } from '@/lib/dashboardCommerce'
+import { resolveDashboardCatalog,offer,matchingSku } from '@/lib/dashboardCommerce'
 import { getStripe, getPlanFromStripePrice, subscriptionGrantsAccess } from '@/lib/stripe'
 import { BASE_URL } from '@/lib/baseUrl'
 import type { ReplovaAccount } from '@/lib/accountAccess'
@@ -13,8 +13,10 @@ import {purchaseCustomer} from '@/lib/dashboardWallet'
 export async function subscriptionPlan(price:string){
   const legacy=getPlanFromStripePrice(price)
   if(legacy)return legacy
-  const catalog=await resolveDashboardCatalog()
-  return (['starter','growth','agency'] as const).find(k=>catalog[k]===price)??null
+  if(!price.startsWith('price_'))return null
+  const existing=await getStripe().prices.retrieve(price,{expand:['product']})
+  const sku=matchingSku(existing,true)
+  return sku==='starter'||sku==='growth'||sku==='agency'?sku:null
 }
 const billingUrl=BASE_URL+'/dashboard/billing'
 export async function chooseDashboardPlan(account:ReplovaAccount,plan:Plan,request:string){

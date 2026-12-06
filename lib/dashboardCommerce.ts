@@ -14,9 +14,9 @@ export const offer = {
 } as const
 export type SKU=keyof typeof offer
 const skuKeys=Object.keys(offer) as SKU[]
-export function matchingSku(price:Stripe.Price):SKU|undefined {
+export function matchingSku(price:Stripe.Price,existingSubscription=false):SKU|undefined {
   const product=price.product
-  if(typeof product==='string'||product.deleted||!product.active||!price.active||price.currency!=='usd'||price.billing_scheme!=='per_unit'||price.transform_quantity||price.custom_unit_amount)return
+  if(typeof product==='string'||product.deleted||(!existingSubscription&&(!product.active||!price.active))||price.currency!=='usd'||price.billing_scheme!=='per_unit'||price.transform_quantity||price.custom_unit_amount)return
   const clean=(value:string)=>value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
   return skuKeys.find(sku=>{
     const item=offer[sku],name=clean(product.name)
@@ -29,8 +29,10 @@ export function matchingSku(price:Stripe.Price):SKU|undefined {
 
 export async function resolveDashboardCatalog() {
   const matches=new Map<SKU,string[]>()
-  if(/^(sk|rk)_(test|live)_/.test(process.env.STRIPE_SECRET_KEY??'')){
+  const mode=process.env.REPLOVA_STRIPE_CATALOG_MODE
+  if((mode==='live'||mode==='test')&&new RegExp('^(sk|rk)_'+mode+'_').test(process.env.STRIPE_SECRET_KEY??'')){
     for await(const price of getStripe().prices.list({active:true,expand:['data.product'],limit:100})){
+      if(price.livemode!==(mode==='live'))continue
       const sku=matchingSku(price)
       if(sku)matches.set(sku,[...matches.get(sku)??[],price.id])
     }

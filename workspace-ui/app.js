@@ -173,7 +173,8 @@ function handleAction(id,ref){
       }
     }
   })();
-  case "test-device":case "device-open":return window.open(deviceUrl(d),"_blank","noopener");
+  case "test-device":return window.open(deviceUrl(d)+"?test=1","_blank","noopener");
+  case "device-open":return window.open(deviceUrl(d),"_blank","noopener");
   case "chat":
     if(!ui.chat&&ui.page==="Issues"&&!b.chatViews?.some(view=>view.location===db.location)&&!scopedMessages().length){
       const selected=scopedIssue(ui.issue||ui.selectedCase);

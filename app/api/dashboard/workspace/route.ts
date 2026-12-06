@@ -137,16 +137,44 @@ export async function POST(req:Request){
     return json({id:created})
   }
   if(['device-state','confirm-archive'].includes(action)&&id&&loc){
-    const revoke=fields.previous==='Active'
-    const query=admin.from('tap_placards').update({revoked_at:revoke||action==='confirm-archive'?new Date().toISOString():null}).eq('location_id',loc.id).eq('id',id)
-    const result=checked(await (revoke?query.is('revoked_at',null):query.not('revoked_at','is',null)).select('id').maybeSingle())
-    return result?json(result):stale()
+    const active=fields.previous==='Active'
+    if(!active&&(!['Inactive','Archived'].includes(fields.previous)||typeof fields.revokedAt!=='string'||!Number.isFinite(Date.parse(fields.revokedAt))))return bad()
+    const stamp=Date.now()
+    const revokedAt=active||action==='confirm-archive'?new Date(stamp).toISOString():null
+    const query=admin.from('tap_placards').update({revoked_at:revokedAt}).eq('location_id',loc.id).eq('id',id)
+    const result=checked(await (active?query.is('revoked_at',null):query.eq('revoked_at',fields.revokedAt)).select('id').maybeSingle())
+    if(!result)return stale()
+    if(action==='confirm-archive')return pref('archived-device:'+id,stamp)
+    return json(result)
   }
   if(action==='flag'&&id&&loc){
     const row=checked(await admin.from('tap_feedback').select('id').eq('id',id).eq('location_id',loc.id).eq('is_test',false).maybeSingle())
     return row?pref('flag:'+id,fields.flag===true):stale()
   }
   if(action==='delivery'&&loc&&id)return await deliverSlack(scope,loc.id,id)?json({saved:true}):stale()
+  if(action==='associate'&&loc&&id&&Array.isArray(fields.issues)&&fields.issues.length<=500&&fields.issues.every(isUuid)){
+    const feedback=checked(await admin.from('tap_feedback').select('id').eq('location_id',loc.id).eq('id',id).eq('is_test',false).maybeSingle())
+    if(!feedback)return stale()
+    const requested=[...new Set<string>(fields.issues)]
+    if(requested.length){
+      const [current,historical]=await Promise.all([
+        admin.from('dashboard_cases').select('id').eq('location_id',loc.id).in('id',requested).then(checked),
+        admin.from('issue_playbooks').select('id').eq('location_id',loc.id).eq('is_test',false).is('archived_at',null).in('id',requested).then(checked),
+      ])
+      if(new Set([...(current??[]),...(historical??[])].map(issue=>issue.id)).size!==requested.length)return stale()
+    }
+    return pref('associations:'+id,requested)
+  }
+  if(action==='reject'&&loc&&id&&Number.isInteger(body.version)&&text('reason',1500)){
+    const item=checked(await admin.from('dashboard_cases').select('activity').eq('id',id).eq('location_id',loc.id)
+      .eq('version',body.version).eq('stage','plan').maybeSingle())
+    if(!item)return stale()
+    const at=new Date().toISOString()
+    const saved=checked(await admin.from('dashboard_cases').update({stage:'inspect',version:body.version+1,updated_at:at,
+      activity:[...item.activity,{at,action:'reject',who:'Owner',msg:'Requested a revision: '+text('reason',1500)}]})
+      .eq('id',id).eq('location_id',loc.id).eq('version',body.version).eq('stage','plan').select('id').maybeSingle())
+    return saved?json(saved):stale()
+  }
   if(['investigate','plan','approve','approve-send','complete','verify'].includes(action)&&loc&&id){
     const saved=checked(await admin.rpc('dashboard_case_action',{p_workspace:workspace.id,p_user:user.id,p_location:loc.id,p_id:id,p_action:action,
       p_version:Number.isInteger(body.version)?body.version:-1,p_text:text(action==='verify'?'observation':action==='approve-send'?'grant':'draft',2000),p_timing:text('due',150)}))
@@ -172,11 +200,18 @@ export async function POST(req:Request){
        !/^[A-Z]{2}$/.test(address.region)||!/^\d{5}(-\d{4})?$/.test(address.zip)||!['standard','express'].includes(fields.delivery))return bad()
     const customer=await purchaseCustomer(account,true)
     if(!customer)return bad('The billing customer could not be confirmed.')
-    const session=await getStripe().checkout.sessions.create({customer,mode:'payment',
+    const stripe=getStripe()
+    for await(const prior of stripe.checkout.sessions.list({customer,limit:100})){
+      if(prior.metadata?.replova_order!=='hardware'||prior.metadata.workspace!==workspace.id||prior.metadata.account!==account.id||prior.metadata.request!==fields.request)continue
+      if(prior.payment_status==='paid')return json({url:BASE_URL+'/dashboard/settings/hardware'})
+      if(prior.status==='open'&&prior.url)return json({url:prior.url})
+      return bad('The previous checkout closed. Review your basket before starting another order.')
+    }
+    const session=await stripe.checkout.sessions.create({customer,mode:'payment',
       line_items:items.map(k=>({price:catalog[k]!,quantity:fields[k]})),
       payment_intent_data:{shipping:{name:address.recipient,address:{line1:address.street,line2:String(address.unit||'').slice(0,60),city:address.city,state:address.region,postal_code:address.zip,country:'US'}}},
       shipping_options:[{shipping_rate_data:{type:'fixed_amount',fixed_amount:{currency:'usd',amount:fields.delivery==='standard'?500:1200},display_name:fields.delivery==='standard'?'Standard':'Express'}}],
-      metadata:{replova_order:'hardware',account:account.id,workspace:workspace.id,...Object.fromEntries(keys.map(k=>[k,String(fields[k])]))},
+      metadata:{replova_order:'hardware',account:account.id,workspace:workspace.id,request:fields.request,...Object.fromEntries(keys.map(k=>[k,String(fields[k])]))},
       success_url:BASE_URL+'/dashboard/settings/hardware',cancel_url:BASE_URL+'/dashboard/settings/hardware'
     },{idempotencyKey:'hardware:'+account.id+':'+fields.request})
     return json({url:session.url})
