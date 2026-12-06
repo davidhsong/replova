@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 import { publicV5Routes } from './lib/publicV5Routes';
 
+// The interactive workspace owns only the views it implements. Keep existing
+// feature pages and role-specific entry points on their original handlers.
+const approvedWorkspaceViews = [
+  '', '/assistant', '/feedback', '/issues', '/issues/:id', '/themes',
+  '/playbooks', '/playbooks/:id([0-9a-fA-F-]{36})', '/tap', '/dot', '/devices',
+  '/connections', '/integrations', '/savings', '/settings', '/settings/business',
+  '/settings/team', '/settings/automation', '/settings/preferences', '/settings/privacy',
+  '/settings/billing', '/settings/hardware', '/team', '/billing',
+]
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
@@ -27,7 +37,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
-        { source:'/dashboard/:path*', destination:'/workspace-ui/:path*' },
+        ...approvedWorkspaceViews.map(view => ({
+          source: '/dashboard' + view,
+          destination: '/workspace-ui' + view.replace('([0-9a-fA-F-]{36})', ''),
+        })),
         { source:'/business-access-admin', destination:'/handoff-v5/business-access-admin' },
         ...Object.entries(publicV5Routes).map(([page, source]) => ({
           source,

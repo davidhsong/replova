@@ -25,8 +25,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 }
 
 async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
+  const requestHeaders = await headers()
+  const pathname = requestHeaders.get('x-replova-pathname') ?? '/dashboard'
+  if (pathname === '/dashboard/applicants') {
+    const { user } = await dashboardIdentity()
+    if (!await isCareerAdminEmail(user.email)) redirect('/dashboard')
+    return <main id="main-content">{children}</main>
+  }
+
   const loaded = await Promise.all([
-    dashboardOwnership(), headers(), dashboardIdentity().then(({ user }) => isCareerAdminEmail(user.email)),
+    dashboardOwnership(), dashboardIdentity().then(({ user }) => isCareerAdminEmail(user.email)),
   ]).catch(error => {
     unstable_rethrow(error)
     return null
@@ -37,8 +45,7 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
     <form method="get"><button type="submit">Retry</button></form>
   </main>
 
-  const [{user,account,restaurants,selectedLocation,workspace}, requestHeaders, isCareersAdmin] = loaded
-  const pathname = requestHeaders.get('x-replova-pathname') ?? '/dashboard'
+  const [{user,account,restaurants,selectedLocation,workspace}, isCareersAdmin] = loaded
 
   const plan: Plan = account.plan
   const needsTermsAcceptance = !account.terms_accepted_at
@@ -58,7 +65,6 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
       '/dashboard/billing',
       '/dashboard/settings',
       '/dashboard/settings/providers',
-      ...(isCareersAdmin ? ['/dashboard/applicants'] : []),
     ])
     if (
       !accountOnlyRoutes.has(pathname)
