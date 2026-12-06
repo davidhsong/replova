@@ -21,6 +21,10 @@ export async function checkApprovedDashboard({origin,admin,ownerCookies,otherCoo
       assert.equal(res.status(),200,action+' '+(await res.text()).slice(0,300))
       return res.json()
     }
+    for(const action of ['select-plan','checkout','wallet','membership']){
+      const held=await post(action)
+      assert.equal(held.status(),503,action+' requires a configured billing environment')
+    }
     const site=await save('location',{name:'Market Street',timezone:'UTC'})
     const device=await save('device',{name:'Welcome desk',loc:'Market Street',area:'Lobby',type:'Placard'},{location:site.id})
     const anon=await browser.newContext({javaScriptEnabled:false,hasTouch:true,isMobile:true,viewport:{width:390,height:844}})

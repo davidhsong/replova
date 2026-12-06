@@ -27,14 +27,26 @@ export function matchingSku(price:Stripe.Price,existingSubscription=false):SKU|u
   })
 }
 
+export function dashboardStripeMode() {
+  const mode=process.env.REPLOVA_STRIPE_CATALOG_MODE
+  if(mode!=='live'&&mode!=='test')return null
+  const keyMode=/^(?:sk|rk)_(live|test)_/.exec(process.env.STRIPE_SECRET_KEY??'')?.[1]
+  return keyMode===mode?mode:null
+}
+
 export async function resolveDashboardCatalog() {
   const matches=new Map<SKU,string[]>()
-  const mode=process.env.REPLOVA_STRIPE_CATALOG_MODE
-  if((mode==='live'||mode==='test')&&new RegExp('^(sk|rk)_'+mode+'_').test(process.env.STRIPE_SECRET_KEY??'')){
-    for await(const price of getStripe().prices.list({active:true,expand:['data.product'],limit:100})){
-      if(price.livemode!==(mode==='live'))continue
-      const sku=matchingSku(price)
-      if(sku)matches.set(sku,[...matches.get(sku)??[],price.id])
+  const mode=dashboardStripeMode()
+  if(mode){
+    try{
+      for await(const price of getStripe().prices.list({active:true,expand:['data.product'],limit:100})){
+        if(price.livemode!==(mode==='live'))continue
+        const sku=matchingSku(price)
+        if(sku)matches.set(sku,[...matches.get(sku)??[],price.id])
+      }
+    }catch{
+      // A partial catalog cannot establish uniqueness. Subscription reads can still proceed.
+      matches.clear()
     }
   }
   return Object.fromEntries(skuKeys.map(sku=>[sku,matches.get(sku)?.length===1?matches.get(sku)![0]:null])) as Record<SKU,string|null>

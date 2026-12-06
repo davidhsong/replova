@@ -7,7 +7,7 @@ import { isUuid } from '@/lib/playbook'
 import {getPlanLimits} from '@/lib/planLimits'
 import { getStripe } from '@/lib/stripe'
 import { BASE_URL } from '@/lib/baseUrl'
-import { resolveDashboardCatalog } from '@/lib/dashboardCommerce'
+import { dashboardStripeMode, resolveDashboardCatalog } from '@/lib/dashboardCommerce'
 import { billingDecision,chooseDashboardPlan } from '@/lib/dashboardSubscription'
 import { purchaseCustomer,walletChange } from '@/lib/dashboardWallet'
 import {dashboardQuestion} from '@/lib/dashboardQuestion'
@@ -54,6 +54,8 @@ export async function POST(req:Request){
     jar.set('replova-approved-workspace',fields.target,{httpOnly:true,sameSite:'lax',secure:new URL(req.url).protocol==='https:',path:'/'})
     return json({saved:true})
   }
+  if(['select-plan','checkout','wallet','membership'].includes(action)&&!dashboardStripeMode())
+    return json({error:'Billing is unavailable until the payment provider is connected.'},503)
   if(action==='select-plan'){
     try{return json({url:await chooseDashboardPlan(account,fields.plan,fields.request)})}
     catch{return bad('The plan could not be confirmed with the billing provider.')}
