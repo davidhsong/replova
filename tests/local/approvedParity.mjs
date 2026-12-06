@@ -31,6 +31,10 @@ export async function compareDashboard({context,origin}){
     for(const c of Object.values(b.cons))Object.assign(c,{status:'Unavailable',sources:[],sync:0})
     b.notices=[];b.settings.hourlyRate=null
     b.commerce={plan:'starter',status:'active',primary:'',backup:'',orders:[],changes:[],basket:newBasket(),available:{tap:true,dot:true,bundle:true}}
+    // The reference generates four supporting records on read. Materialize them
+    // in the shared fixture so the server-backed renderer receives the same data.
+    db.business=0;db.businesses=[b];db.location='All locations'
+    b.issues[0].sources=records(b.issues[0])
     return b
   })
   const results=[]

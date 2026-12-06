@@ -1,15 +1,18 @@
 const endpoint="/api/dashboard/workspace";
 function locationId(name){return HOSTED.locations.find(l=>l.name===name)?.id||null}
 async function requestWorkspace(action,fields={},row=null){
+  const body=JSON.stringify({action,workspace:HOSTED.workspace,fields,id:row?.id,version:row?.version,
+    location:row&&"locationId" in row?row.locationId:locationId(fields.loc||db.location)});
   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",
-    body:JSON.stringify({action,workspace:HOSTED.workspace,fields,id:row?.id,version:row?.version,
-      location:row&&"locationId" in row?row.locationId:locationId(fields.loc||db.location)})});
+    body,keepalive:action==="chat"&&new Blob([body]).size<48000});
   if(!response.headers.get("content-type")?.includes("application/json"))throw Error("Unable to confirm the operation. Reload to check the saved result.");
   const result=await response.json();
   if(!response.ok)throw Error(result.error||"Unable to confirm the operation.");
   return result;
 }
+const savingTurns=new Set();
 async function refreshWorkspace(){
+  await Promise.allSettled([...savingTurns,saveChatView]);
   const res=await fetch(endpoint+"?workspace="+encodeURIComponent(HOSTED.workspace),{cache:"no-store"});
   if(!res.ok||res.redirected||!res.headers.get("content-type")?.includes("application/json")){
     location.reload();throw Error("Workspace access changed.");
@@ -82,7 +85,9 @@ function persistTurn(msg){
     const retry=document.createElement("button");retry.className="btn";retry.textContent="Retry";
     retry.onclick=()=>{bar.remove();persistTurn(msg)};bar.append(retry);document.body.append(bar);
   };
-  requestWorkspace("chat",{message:msg},{locationId:locationId(msg.location)}).catch(failure);
+  const save=requestWorkspace("chat",{message:msg},{locationId:locationId(msg.location)});
+  savingTurns.add(save);
+  save.catch(failure).finally(()=>savingTurns.delete(save));
 }
 let appearanceRequest=Promise.resolve();
 function chooseTheme(next){

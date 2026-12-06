@@ -3,7 +3,7 @@ import { dashboardOwnership } from '@/lib/dashboardOwnership'
 import {cookies} from 'next/headers'
 import { teamDirectory } from '@/lib/workspaceTeam'
 import { checked } from '@/lib/pilot/access'
-import { PLAN_MARKETING, PLAN_ORDER } from '@/lib/pricing'
+import { PLAN_ORDER } from '@/lib/pricing'
 import { type RunState, statusText } from '@/lib/pilot/workflow'
 import { dashboardCommerce } from '@/lib/dashboardCommerce'
 import { slackConfigured } from '@/lib/dashboardSlack'
@@ -30,6 +30,11 @@ async function pages<T>(query: (start:number,end:number)=>PromiseLike<{data:T[]|
 
 const connectors=['Slack','Homebase','Google Drive','Gmail','Google Calendar','Microsoft Teams','Outlook','Discord','iMessage']
 const defaultRules={message:true,task:true,reminder:true,quote:true,booking:true,schedule:true,policy:true}
+const planDescriptions={
+  starter:'Customer feedback and issue tracking.',
+  growth:'Adds shared workflows and team approvals.',
+  agency:'Adds multi-location oversight and reporting.',
+}
 type CaseLog={at:string;who:string;msg:string}
 type Mention={name?:string}
 export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedScope>>) {
@@ -97,7 +102,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
       sync:Math.max(0,...slack.filter(s=>s.synced_at).map(s=>Date.parse(s.synced_at))),workspace:slack[0]?.team_name||''}:{status:'Unavailable',sources:[],sync:null}])),notices:[],
     chatViews:prefs.filter(p=>p.setting==='chat-view:all'||p.setting.startsWith('chat-view:')&&ids.includes(p.setting.slice(10))).map(p=>({...p.value,location:labels[p.setting.slice(10)]||'All locations'})),
     memberIds:[null,...roster.filter(p=>!p.is_workspace_owner).map(p=>p.id)],
-    chat:[...messages.filter(m=>!m.location_id||ids.includes(m.location_id)).map(m=>({...m.message,id:m.id,at:Date.parse(m.created_at),location:m.location_id?labels[m.location_id]:'All locations'})),
+    chat:[...messages.filter(m=>!m.location_id||ids.includes(m.location_id)).map(m=>({...m.message,id:m.id,at:m.message.sentAt??Date.parse(m.created_at),location:m.location_id?labels[m.location_id]:'All locations'})),
       ...oldMessages.flatMap(m=>{
         const thread=m.assistant_conversations as unknown as {location_id:string|null;location_ids:string[]}
         if(!thread||!thread.location_ids?.every(id=>ids.includes(id))||thread.location_id&&!ids.includes(thread.location_id))return []
@@ -109,6 +114,6 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
   return {workspace:workspace.id,email:account.owner_email,workspaces:scope.workspaces.map(w=>({id:w.id,name:w.name})),
     unassigned:scope.restaurants.filter(l=>!l.workspace_id&&l.active).map(l=>({id:l.id,name:l.name})),
     theme:pref.theme==='light'?'light':'dark',location:labels[locationId]||'All locations',
-    locations:locations.map(l=>({id:l.id,name:labels[l.id]})),plans:PLAN_ORDER.map(id=>({id,name:id==='agency'?'Scale':PLAN_MARKETING[id].name,description:PLAN_MARKETING[id].description,monthly:billing.rates[id],offerMonthly:{starter:29,growth:79,agency:149}[id]})),
+    locations:locations.map(l=>({id:l.id,name:labels[l.id]})),plans:PLAN_ORDER.map(id=>({id,name:{starter:'Starter',growth:'Growth',agency:'Scale'}[id],description:planDescriptions[id],monthly:billing.rates[id],offerMonthly:{starter:29,growth:79,agency:149}[id]})),
     checkout:billing.checkout, portal:billing.portal,state}
 }

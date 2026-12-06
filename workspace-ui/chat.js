@@ -3,6 +3,7 @@ const legacyThread="original";
 const composerDrafts=new WeakMap();
 const chatId=()=>crypto.randomUUID();
 const scopedMessages=()=>B().chat.filter(m=>m.location===db.location);
+let saveChatView=Promise.resolve();
 const messageThread=m=>m.thread||legacyThread;
 function activeChat(){
   const selected=B().chatViews?.find(v=>v.location===db.location);
@@ -14,7 +15,9 @@ function selectChat(thread,issue=""){
   const b=B();
   b.chatViews=(b.chatViews||[]).filter(view=>view.location!==db.location);
   b.chatViews.push({location:db.location,thread,issue});
-  requestWorkspace("chat-view",{thread,issue},{locationId:locationId(db.location)}).catch(()=>toast("Unable to save the selected conversation."));
+  const location={locationId:locationId(db.location)};
+  saveChatView=saveChatView.then(()=>requestWorkspace("chat-view",{thread,issue},location))
+    .catch(()=>toast("Unable to save the selected conversation."));
 }
 function threadMessages(){
   const id=activeChat().thread;
@@ -110,7 +113,7 @@ const pendingQuestions=new Set();
 async function ask(question,issue=""){
   const q=question.trim();if(!q)return;
   const view=activeChat(),contextIssue=scopedIssue(issue)?.id||chatIssue()?.id||"",reply=chatReply(q,contextIssue,!!scopedIssue(issue));
-  const msg={id:chatId("m"),thread:view.thread,location:db.location,contextIssue,q,reply};
+  const msg={id:chatId("m"),thread:view.thread,location:db.location,contextIssue,q,reply,sentAt:Date.now()};
   if(!issue&&["About this issue","Choose an issue","No issues recorded"].includes(reply.heading)&&/compare|explain|recommend|summari[sz]e|suggest|trend|pattern|how (can|should)|team members/i.test(q)){
     const key=draftKey();
     if(pendingQuestions.has(key))return;
