@@ -54,6 +54,30 @@ type JobOptions = {
   signal?: AbortSignal
   onTextDelta?: (text: string) => void
   onModelResponse?: (receipt: ModelReceipt) => void
+  founderAsk?: {
+    ownerId: string | null
+    workspaceId: string
+    origin: string | null
+    question: string
+    fresh: boolean
+  }
+}
+
+function founderAskJob(options: JobOptions) {
+  const ask = options.founderAsk
+  const setting = process.env.REPLOVA_FOUNDER_ASK_ONCE
+  if (!setting || !ask?.fresh || !ask.ownerId || ask.origin !== 'https://www.replova.app' ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL !== 'https://rxapxrlkfjpauounengo.supabase.co' ||
+    options.name !== 'workspace_feedback_answer' || options.operation !== 'workspace_feedback_chat') return null
+  const grant = (() => {
+    try { return JSON.parse(setting) } catch { return null }
+  })()
+  const expires = Date.parse(grant?.expiresAt)
+  const questionHash = createHash('sha256').update(ask.question).digest('hex')
+  if (!Number.isFinite(expires) || expires <= Date.now() || grant.ownerId !== ask.ownerId ||
+    grant.workspaceId !== ask.workspaceId || grant.questionHash !== questionHash) return null
+  // Keep the same key across tabs, conversations, redeploys and expiry changes.
+  return modelTurnJobKey(JSON.stringify([ask.ownerId, ask.workspaceId]), 'founder_ask_once', questionHash)
 }
 
 export function modelTurnJobKey(scope: string, name: string, turnId: string) {
@@ -61,7 +85,9 @@ export function modelTurnJobKey(scope: string, name: string, turnId: string) {
 }
 
 export async function createStructuredResponse<T>(options: JobOptions) {
-  if (!modelCallsEnabled()) throw Object.assign(new Error('Model generation is disabled.'), { status: 503 })
+  const enabled = modelCallsEnabled()
+  const oneUseJob = enabled ? null : founderAskJob(options)
+  if (!enabled && !oneUseJob) throw Object.assign(new Error('Model generation is disabled.'), { status: 503 })
   const { name, scope, instructions, input, schema, maxOutputTokens, signal } = options
   const client = getOpenAI()
   const payload = {
@@ -73,17 +99,30 @@ export async function createStructuredResponse<T>(options: JobOptions) {
   if (!scope || !inputLimits[name] || Buffer.byteLength(input) > inputLimits[name] ||
     Buffer.byteLength(encoded) > 180_000 || maxOutputTokens > 3000)
     throw new Error('Invalid model request size or scope')
-  const job = modelTurnJobKey(scope, name, options.turnId ?? encoded)
+  const job = oneUseJob ?? modelTurnJobKey(scope, name, options.turnId ?? encoded)
   const admin = getSupabaseAdmin()
   signal?.throwIfAborted()
   const lease = randomUUID()
-  const prepared = await admin.rpc('model_prepare', { p_job: job, p_feature: name, p_lease: lease })
-  if (prepared.error) throw new Error('Model job unavailable')
-  const { data: claim, error } = prepared.data === 'prepared_here' ? await admin.rpc('model_claim', {
+  let prepared
+  if (oneUseJob) {
+    // A plain insert spends this grant atomically. No retry path can replace this row.
+    const { error } = await admin.from('model_jobs').insert({
+      job_key: job, feature: name, lease, lease_until: new Date(Date.now() + 20_000).toISOString(),
+    })
+    if (error?.code === '23505')
+      throw Object.assign(new Error('The one-time model authorization is already spent.'), { status: 409 })
+    if (error) throw new Error('Model job unavailable')
+    prepared = 'prepared_here'
+  } else {
+    const { data, error } = await admin.rpc('model_prepare', { p_job: job, p_feature: name, p_lease: lease })
+    if (error) throw new Error('Model job unavailable')
+    prepared = data
+  }
+  const { data: claim, error } = prepared === 'prepared_here' ? await admin.rpc('model_claim', {
     p_job: job, p_lease: lease, p_model: OPENAI_MODEL, p_operation: options.operation ?? name,
     p_reserve: calculateCost(OPENAI_MODEL, Buffer.byteLength(encoded) + 128, maxOutputTokens),
     p_limit: options.rate?.limit ?? null, p_window_seconds: options.rate?.seconds ?? null,
-  }) : prepared
+  }) : { data: prepared, error: null }
   if (error) throw new Error('Model reservation unavailable')
   const decode = (text: string, receipt: ModelReceipt) => {
     options.onModelResponse?.(receipt)
@@ -94,6 +133,7 @@ export async function createStructuredResponse<T>(options: JobOptions) {
   }
   if (claim !== 'dispatch') {
     if (claim === 'limit' || claim === 'budget') throw Object.assign(new Error('Model limit reached'), { status: 429 })
+    if (oneUseJob) throw new Error('The one-time model authorization could not be dispatched.')
     // Join a concurrent caller using DB reads only. A lost outbound response stays unresolved.
     const until = Date.now() + 40_000
     for (;;) {
@@ -160,7 +200,7 @@ export async function createStructuredResponse<T>(options: JobOptions) {
   let saved = await finish()
   if (saved.error) saved = await finish()
   if (saved.error) throw new Error('Model receipt pending reconciliation')
-  await notifyBudget(saved.data).catch(() => console.error('Model budget notification failed'))
+  if (!oneUseJob) await notifyBudget(saved.data).catch(() => console.error('Model budget notification failed'))
   if (failure) throw failure
   if (result !== 'complete' || !output) throw new Error('Model returned an incomplete response')
   return decode(output, { model, requestId, inputTokens, outputTokens, modelCallMs })

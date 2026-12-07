@@ -83,7 +83,7 @@ export async function POST(req:Request){
   if(action==='theme'&&['light','dark'].includes(fields.value))return pref('theme',fields.value)
   if(action==='select-location'&&(loc||body.location===null))return pref('location',loc?.id??null)
   if(action==='question'&&isUuid(fields.turn)&&(fields.thread==='original'||isUuid(fields.thread))&&text('q',4000)&&(loc||body.location===null)){
-    const answer=await dashboardQuestion(scope,fields.turn,fields.thread,loc?.id??null,text('q',4000),req.signal,
+    const answer=await dashboardQuestion(scope,fields.turn,fields.thread,loc?.id??null,text('q',4000),req,
       isUuid(fields.issue)?fields.issue:undefined,text('title',85))
     return json({answer})
   }
