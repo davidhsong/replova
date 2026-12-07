@@ -9,6 +9,10 @@ export const OPENAI_MODEL = process.env.OPENAI_MODEL?.trim() || 'gpt-6-luna'
 
 let client: OpenAI | null = null
 
+export function modelCallsEnabled() {
+  return process.env.REPLOVA_MODEL_CALLS_ENABLED !== 'false'
+}
+
 export function getOpenAI(): OpenAI {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) throw new Error('OpenAI is not configured')
@@ -27,7 +31,7 @@ export type ModelReceipt = {
 
 // Input ceilings in UTF-8 bytes. No feature exposes tools or a model-driven loop.
 const inputLimits: Record<string, number> = {
-  operating_playbook_draft: 48000,
+  operating_playbook_draft: 48000, dashboard_issue_plan: 24_000,
   workspace_feedback_answer: 28_000, auto_reply: 12_000, review_reply_variants: 12_000, review_analysis: 34_000,
   local_feedback: 16_000, demo_feedback_answer: 40_000, weekly_action_items: 40_000,
   competitor_selection: 80_000, feedback_operations_analysis: 90_000,
@@ -57,6 +61,7 @@ export function modelTurnJobKey(scope: string, name: string, turnId: string) {
 }
 
 export async function createStructuredResponse<T>(options: JobOptions) {
+  if (!modelCallsEnabled()) throw Object.assign(new Error('Model generation is disabled.'), { status: 503 })
   const { name, scope, instructions, input, schema, maxOutputTokens, signal } = options
   const client = getOpenAI()
   const payload = {

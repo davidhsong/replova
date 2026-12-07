@@ -9,7 +9,7 @@ import { contextProviderEnabled } from './contextRelease'
 export type ContextAdmin = ReturnType<typeof getSupabaseAdmin>
 export type DriveActor = { admin: ContextAdmin; workspace: { id: string }; user: { id: string } }
 export type ContextRow = {
-  id: string; workspace_id: string; provider: 'drive' | 'gmail'; connection_id: string | null
+  id: string; workspace_id: string; provider: 'drive' | 'gmail' | 'slack' | 'calendar'; connection_id: string | null; slack_grant?: string | null; calendar_grant?: string | null
   account_subject: string; external_id: string; resource_key: string | null
   title: string; original_date: string | null; origin: string | null; sender: string | null; body: string | null
   revision: string | null; digest: string | null; status: string; synced_at: string | null

@@ -1,6 +1,6 @@
 import 'server-only'
 import type Stripe from 'stripe'
-import { getStripe, subscriptionGrantsAccess } from '@/lib/stripe'
+import { billingModificationsEnabled, getStripe, subscriptionGrantsAccess } from '@/lib/stripe'
 import type { ReplovaAccount } from '@/lib/accountAccess'
 import { purchaseCustomer } from '@/lib/dashboardWallet'
 
@@ -80,7 +80,7 @@ export async function dashboardCommerce(account:ReplovaAccount,workspace:string)
       commerce.primary=label(commerce.primaryId)
       commerce.backup=label(commerce.backupId)
       commerce.cards=cards.data.map(p=>({id:p.id,label:label(p.id)}))
-      portal=true
+      portal=billingModificationsEnabled()
       for await(const s of stripe.checkout.sessions.list({customer,status:'complete',limit:100,expand:['data.payment_intent.latest_charge']})){
         if(s.metadata?.replova_order!=='hardware'||s.metadata.account!==account.id||s.metadata.workspace!==workspace||s.payment_status!=='paid')continue
         const pi=s.payment_intent

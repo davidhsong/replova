@@ -1,0 +1,10 @@
+/.agents/
+/.codex/
+/.github/
+/artifacts/
+/docs/
+/scripts/
+/supabase/
+/tests/
+/tmp/
+/.env*

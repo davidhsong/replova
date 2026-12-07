@@ -13,7 +13,6 @@ const auth = new OAuth2Client()
 const endpoint = (step: string) => new URL('/api/connectors/gmail/' + step, BASE_URL).href
 const emailScope = 'https://www.googleapis.com/auth/userinfo.email'
 const messageScope = 'https://www.googleapis.com/auth/gmail.addons.current.message.action'
-const stagingOrigin = 'https://replova-netlify-staging.netlify.app'
 const stagingDatabase = 'https://yhoblsunpmheyoqtdlvu.supabase.co'
 type Event = {
   commonEventObject?: {hostApp?: string; parameters?: {consent?: string}; formInputs?: {workspace?: {stringInputs?: {value?: string[]}}}}
@@ -35,7 +34,8 @@ const buttonResponse = (renderActions: { action: object }) => respond({ renderAc
 const buttonCard = (title: string, widgets: unknown[]) => buttonResponse(renderCard(title, widgets))
 
 function gmailStagingWorkspace(email: string) {
-  if (BASE_URL !== stagingOrigin || process.env.NEXT_PUBLIC_SUPABASE_URL !== stagingDatabase) return null
+  if (BASE_URL !== process.env.CONTEXT_GMAIL_STAGING_ORIGIN ||
+      process.env.NEXT_PUBLIC_SUPABASE_URL !== stagingDatabase) return null
   // A staging tester can submit a snapshot to one workspace. This grants no account or read access.
   const [tester, workspace, extra] = (process.env.CONTEXT_GMAIL_STAGING_SHARE || '').split(',')
   return email === tester && isUuid(workspace) && extra === undefined ? workspace : null

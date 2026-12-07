@@ -130,6 +130,40 @@ async function contextAction(action,ref){
   finally{contextBusy=false}
 }
 
+
+let calendarBusy = false;
+let calendarChoices = null;
+function calendarDetail() {
+  const c = B().cons["Google Calendar"], selected = c.selected;
+  if (!c.configured) return info("Setup pending","Google Calendar is unavailable in this environment.");
+  const scope = info("Authorized scope","Only the chosen calendar is used. Ask Replova can cite event titles and times. Event creation requires owner approval.");
+  const choices = calendarChoices === null ? "" : calendarChoices.length ?
+    form("calendar-select",field("Test calendar",'<select name="id" required>'+calendarChoices.map(item=>
+      '<option value="'+esc(item.id)+'">'+esc(item.title+" ("+item.timezone+")")+'</option>').join("")+'</select>'),"Authorize calendar") :
+    info("No eligible calendar","The connected Google account must own the dedicated test calendar.");
+  return line("Workspace",B().name)+(c.email ? line("Google account",c.email) : "")+scope+
+    (selected ? line("Selected calendar",selected.title)+line("Calendar time zone",selected.timezone)+line("Last successful sync",c.sync?stamp(c.sync):"None") : "")+
+    '<div class="actionbar">'+(!c.email ? btn("Connect Google Calendar","calendar-connect","","link","btn primary") :
+      btn(selected?"Change calendar":"Choose calendar","calendar-choices","","folder-plus","btn primary")+
+      (selected?btn("Sync now","calendar-sync","","refresh-cw")+btn("Remove selection","calendar-remove","","trash-2"):"")+
+      btn("Disconnect","calendar-disconnect","","unlink"))+'</div>'+choices;
+}
+async function calendarAction(action, fields={}) {
+  if (calendarBusy) return;
+  calendarBusy=true;
+  try {
+    const response=await fetch("/api/dashboard/connections/calendar",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({workspace:HOSTED.workspace,action:action.slice("calendar-".length),...fields}),redirect:"error"});
+    const result=await response.json();
+    if (!response.ok) throw Error(result.error||"Google Calendar could not be updated.");
+    if(result.url){location.assign(result.url);return}
+    calendarChoices=result.calendars||null;
+    await refreshWorkspace();
+    render();modal("integration","Google Calendar",false);
+    if(action==="calendar-select")toast("Calendar authorized. Sync now to import test events.");
+  }catch(error){toast(error.message)}finally{calendarBusy=false}
+}
+
 function showDriveOutcome(outcome){
   if(outcome==="review"){
     resumeDriveSelection();

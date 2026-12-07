@@ -76,9 +76,11 @@ function chatHistoryDialog(){
   }
   const recent=new Map();
   for(const msg of scopedMessages().slice().reverse())if(!recent.has(messageThread(msg)))recent.set(messageThread(msg),msg);
+  const current=activeChat().thread;
   const rows=[...recent].map(([id,last])=>{
-    const messages=groups.get(id),first=messages[0];
-    return '<button class="threadRow"'+a("show-chat",last.id)+'><span><b>'+esc(first.q)+'</b><small>'+countLabel(messages.length,"question")+(id===activeChat().thread?" · Current chat":"")+'</small></span>'+icon("chevron-right",15)+'</button>';
+    const title=chatTopicTitle(groups.get(id));
+    return '<button class="threadRow"'+a("show-chat",last.id)+(id===current?' aria-current="true"':'')+
+      '><span title="'+esc(title)+'">'+esc(title)+'</span>'+icon("chevron-right",15)+'</button>';
   }).join("");
   return ["Chat history",B().name+" · "+db.location,rows||'<p class="quietCopy">Your conversations for this location will appear here after your first question.</p>',false];
 }
@@ -99,7 +101,7 @@ function turnMarkup(m){
     formatAnswer(m.reply)+contextCitations(m.reply)+answerActions(m)+renderReceipt(m)+'</div></article>';
 }
 function contextCitations(reply){
-  const links=(reply.citations||[]).filter(ref=>typeof ref.href==="string"&&ref.href.startsWith("/api/dashboard/connections/context?"));
+  const links=linkedContextCitations(reply);
   return links.length?'<div class="receiptCites">'+links.map(ref=>'<a class="cite" href="'+esc(ref.href)+'" target="_blank" rel="noopener noreferrer">'+esc(ref.label)+'</a>').join("")+'</div>':"";
 }
 function starterQuestions(x){
@@ -110,8 +112,8 @@ function assistant(){
   const msgs=threadMessages(),x=chatIssue(),scope=x?x.title:db.location;
   return '<aside class="assistant" aria-label="Ask Replova"><div class="assistantHead"><span class="askmark">'+appLogo(21)+'</span><h2>Ask Replova</h2>'+
     btn("New chat","new-chat","","plus","newChatButton")+ib("Chat history","modal","chat-history","clock-3")+ib(ui.expanded?"Narrow conversation":"Expand conversation","expand-chat","",ui.expanded?"minimize-2":"maximize-2")+ib("Close assistant","chat","","x")+
-    '</div><div class="chatcontext">'+icon(x?"layers-3":"map-pin",14)+'<span>'+esc(scope)+'</span></div><div class="chatbody">'+(msgs.length?msgs.map(turnMarkup).join(""):'<div class="chatintro"><div class="askmark">'+appLogo(29)+'</div><h2>What needs a closer look?</h2><div class="starterList">'+starterQuestions(x).map(q=>btn(q,"chat-query",q,"","prompt")).join("")+'</div></div>')+
-    (pendingQuestions.has(draftKey())?'<p role="status" class="quietCopy">Reading workspace records…</p>':'')+'</div><div class="chatFoot"><form data-form="chat" class="messageComposer"><label class="sr" for="chatText">Message Replova</label><textarea id="chatText" name="q" rows="1" required maxlength="4000" placeholder="Ask Replova…"></textarea><button class="send" type="submit" title="Send message" aria-label="Send message" disabled>'+icon("arrow-up",17)+'</button></form><small>Local workspace assistant</small></div></aside>';
+    '</div><div class="chatcontext">'+icon(x?"layers-3":"map-pin",14)+'<span>'+esc(scope)+'</span></div><div class="chatbody">'+(msgs.length?msgs.map(turnMarkup).join(""):'<div class="chatintro" data-chat-state="intro"><div class="askmark">'+appLogo(29)+'</div><h2>What needs a closer look?</h2><div class="starterList">'+starterQuestions(x).map(q=>btn(q,"chat-query",q,"","prompt")).join("")+'</div></div>')+
+    (pendingQuestions.has(draftKey())?'<p role="status" class="quietCopy" data-chat-state="pending">Reading workspace records…</p>':'')+'</div><div class="chatFoot"><form data-form="chat" class="messageComposer"><label class="sr" for="chatText">Message Replova</label><textarea id="chatText" name="q" rows="1" required maxlength="4000" placeholder="Ask Replova…"></textarea><button class="send" type="submit" title="Send message" aria-label="Send message" disabled>'+icon("arrow-up",17)+'</button></form><small>Local workspace assistant</small></div></aside>';
 }
 const pendingQuestions=new Set();
 async function ask(question,issue=""){
@@ -127,7 +129,8 @@ async function ask(question,issue=""){
     if(pendingQuestions.has(key))return;
     pendingQuestions.add(key);render();
     try{
-      const result=await requestWorkspace("question",{turn:msg.id,thread:msg.thread,q,issue:draftIssue},{locationId:locationId(msg.location)});
+      const result=await requestWorkspace("question",{turn:msg.id,thread:msg.thread,q,issue:draftIssue,
+        title:chatTopicTitle(threadMessages(),"")},{locationId:locationId(msg.location)});
       if(result.answer)msg.reply=result.answer;
     }
     catch{toast("The answer could not be completed. Try again.");return}

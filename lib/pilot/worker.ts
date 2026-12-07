@@ -31,6 +31,6 @@ async function read(id: string) {
   )
 }
 export async function advance(book: Book) {
-  if (book.category_id) return
+  if (book.category_id || (book.is_test && process.env.PILOT_PROVIDER_SIMULATION_ENABLED === 'false')) return
   return executeRun(book, book.is_test ? testAdapter : liveAdapter, read, transition)
 }

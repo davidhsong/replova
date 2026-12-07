@@ -24,6 +24,9 @@ function handleAction(id,ref){
   if(membershipEnded()&&!["skip-main","choose-plan","preview-plan","apply-plan","member-review","member-confirm","done-purchase","view-order","close","theme","set-theme","mobile","collapse","logout-verified","modal","nav","account-settings","open-setting","business"].includes(id))return toast("Membership has ended. Billing records are available.");
   if(membershipEnded()&&id==="modal"&&!["account","business"].includes(ref))return toast("Open Billing to manage your membership.");
   switch(id){
+  case "calendar-review":return modal(id,ref);
+  case "calendar-connect":case "calendar-choices":case "calendar-sync":case "calendar-remove":case "calendar-disconnect":
+  return calendarAction(id);
   case "context-connect":case "context-pick":case "context-confirm":case "context-sync":
   case "context-remove":case "context-disconnect":case "context-disconnect-review":
   return contextAction(id,ref);
@@ -31,6 +34,7 @@ function handleAction(id,ref){
   case "confirm-location":return modal(id,ref);
   case "attach-location":return change("confirm-location",{site:ref});
   case "sync-connector":return modal("sync-sources",ref);
+  case "prepare-plan":return change(id,{},x);
   case "confirm-instruction":return change(x.channel?"approve-send":"approve",{grant:x.grant},x);
   case "investigate":return change("investigate",{},byId(b.feedback,ref));
   case "member-options":case "member-review":case "member-confirm":return membershipAction(id,ref);

@@ -2,13 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@/utils/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase'
-import { getStripe, subscriptionGrantsAccess } from '@/lib/stripe'
+import { billingModificationsEnabled, getStripe, subscriptionGrantsAccess } from '@/lib/stripe'
 import {resolveDashboardCatalog} from '@/lib/dashboardCommerce'
 import { setOwnerRestaurantAccess } from '@/lib/subscriptionAccess'
 
 type Plan = 'starter' | 'growth' | 'agency'
 
 export async function POST(req: NextRequest) {
+  if (!billingModificationsEnabled()) {
+    return NextResponse.json({ error: 'Billing changes are unavailable.' }, { status: 503 })
+  }
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 

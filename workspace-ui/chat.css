@@ -42,10 +42,7 @@
 .chatFoot .send:hover:enabled{background:var(--main)}
 .chatFoot small{margin-top:5px;color:var(--muted);font-size:10.5px}
 .threadRow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px;text-align:left;border-radius:7px}
-.threadRow span{min-width:0;overflow-wrap:anywhere}
-.threadRow b,.threadRow small{display:block}
-.threadRow b{font-size:14px}
-.threadRow small{margin-top:2px;font-size:12px;color:var(--muted)}
+.threadRow span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:600}
 .threadRow svg{flex:none;color:var(--muted)}
 @media(min-width:681px){
   .chat-expanded .chatbody,.chat-expanded .chatFoot{padding-inline:clamp(18px,4vw,48px)}

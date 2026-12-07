@@ -44,7 +44,7 @@ export function liveJourneys(
         field('confirm-password', 'Confirm password', 'password', 'new-password')
       return html.replace('Create a business account', 'Create an account')
         .replace(/<p class="portalLead">[\s\S]*?<\/p><form[\s\S]*?<\/form>/,
-          lead('Verify your email, then submit your business details for review.') + form('signup', fields, 'Continue to email verification'))
+          lead('Verify your email to open your Replova workspace.') + form('signup', fields, 'Continue to email verification'))
     }
     case 'verify-email':
       return body(html.replace('Edit application', 'Back to account creation'), 'Verify your email',

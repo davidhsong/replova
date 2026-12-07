@@ -16,7 +16,8 @@ export type ReplovaAccount = {
 
 export async function getAccountForAuthUser(
   admin: ReturnType<typeof getSupabaseAdmin>,
-  user: Pick<User, 'id' | 'email'>
+  user: Pick<User, 'id' | 'email'>,
+  { provision = true } = {},
 ): Promise<ReplovaAccount | null> {
   const { data: accountById, error: idError } = await admin
     .from('accounts')
@@ -26,7 +27,7 @@ export async function getAccountForAuthUser(
 
   if (idError) throw idError
   if (accountById) return accountById
-  if (!user.email) return null
+  if (!user.email || !provision) return null
 
   const { error: provisionError } = await admin.rpc('provision_replova_account_workspace', {
     p_auth_user_id: user.id,

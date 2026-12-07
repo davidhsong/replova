@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     const email = user.email.toLowerCase()
     const admin = getSupabaseAdmin()
     if (body.action === 'apply') {
-      if (await getAccountForAuthUser(admin, user)) return reply({ next: '/dashboard' })
+      if (await getAccountForAuthUser(admin, user, { provision: false })) return reply({ next: '/dashboard' })
       const name = normalizeWorkspaceName(body.name)
       const url = typeof body.url === 'string' && body.url.length <= 500 ? URL.parse(body.url.trim()) : null
       const connection = typeof body.connection === 'string' ? body.connection.trim() : ''

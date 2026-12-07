@@ -1,5 +1,5 @@
 import 'server-only'
-import { createStructuredResponse, type ModelReceipt } from '@/lib/openai'
+import { createStructuredResponse, modelCallsEnabled, type ModelReceipt } from '@/lib/openai'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { checked } from './access'
 
@@ -42,6 +42,7 @@ type ClaimedFeedback = {
 }
 
 export async function analyzeNext() {
+  if (!modelCallsEnabled()) return false
   const admin = getSupabaseAdmin()
   const row = checked(await admin.rpc('tap_claim_scoped_analysis'))?.[0]
   if (!row) return false

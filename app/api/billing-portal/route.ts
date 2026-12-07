@@ -3,9 +3,10 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { BASE_URL } from '@/lib/baseUrl'
-import { getStripe } from '@/lib/stripe'
+import { billingModificationsEnabled, getStripe } from '@/lib/stripe'
 
 export async function GET() {
+  if (!billingModificationsEnabled()) redirect('/dashboard/billing?billing_error=unavailable')
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 

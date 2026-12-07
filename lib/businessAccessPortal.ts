@@ -81,7 +81,7 @@ export async function businessAccessPortal(page: Portal) {
       if (error) throw error
       return render('Business access reviews', lead('Verify each applicant through an independently listed business contact before approving access.') + adminQueue(data))
     }
-    if (await getAccountForAuthUser(admin, user)) return go('/dashboard')
+    if (await getAccountForAuthUser(admin, user, { provision: false })) return go('/dashboard')
     const { data, error } = await admin.from('business_access_applications').select(applicationColumns)
       .eq('applicant_id', user.id).maybeSingle<BusinessApplication>()
     if (error) throw error

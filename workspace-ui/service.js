@@ -30,23 +30,35 @@ async function change(action,fields={},row=null){
   const key=action+"/"+(row?.id||"");
   if(inFlight.has(key))return;
   inFlight.add(key);
+  const preparing=action==="prepare-plan";
+  if(preparing)modal("preparing-plan",row.id);
   const connection=action==="sync-connector"?B().cons[fields.app]:null;
   const previous=connection?.status;
   if(connection){connection.status="Syncing";connection.refreshing=true;render()}
   try{
     const result=await requestWorkspace(action,fields,row);
     await refreshWorkspace();
+    if(preparing){
+      const show=ui.modal?.type==="preparing-plan"&&ui.modal.ref===row.id;
+      readRoute();render();
+      if(show)modal("assistant-approve",row.id);
+      return;
+    }
+    const edited=action==="edit-prepared-plan";
     closeDialog(true);readRoute();render();
-    if(action==="investigate")nav("Issues",result.id);
+    if(edited)modal("assistant-approve",row.id);
+    else if(action==="investigate")nav("Issues",result.id);
     else if(action==="device"&&result.id)modal("device",result.id);
     else toast(result.warning||"Changes saved");
-  }catch(err){if(connection){connection.status=previous;render()}toast(err.message||"Unable to save changes.")}
+  }catch(err){if(preparing&&ui.modal?.type==="preparing-plan"&&ui.modal.ref===row.id)modal("prepare-plan-failed",row.id);
+    if(connection){connection.status=previous;render()}toast(err.message||"Unable to save changes.")}
   finally{inFlight.delete(key)}
 }
 function syncProgress(){return "Synchronizing sources…"}
 function submitWorkspace(el,fd){
   const action=el.dataset.form,ref=el.dataset.ref,fields=Object.fromEntries(fd);
   const row=getIssue(ref)||byId(B().devices,ref)||byId(B().feedback,ref);
+  if(action==="calendar-select")return calendarAction(action,fields);
   if(action==="associate")fields.issues=fd.getAll("issue");
   if(action==="connect")return requestWorkspace(action,{app:ref,loc:fields.loc}).then(r=>location.assign(r.url)).catch(e=>toast(e.message));
   if(["sync-connector","confirm-disconnect"].includes(action))return change(action,{app:ref,loc:fields.loc});
@@ -70,11 +82,11 @@ function changeRecord(action,id){
 function advanceIssue(x){
   if(!x)return;
   if(x.legacy)return toast("This historical issue is available for review.");
-  if(x.stage==="inspect"||x.stage==="rejected")return modal("edit-plan",x.id);
+  if(x.stage==="inspect"||x.stage==="rejected")return change("prepare-plan",{},x);
   if(x.stage==="ack")return modal("verify-outcome",x.id);
   if(x.stage==="verified")return nav("Issues",x.id,"Outcome");
   if(x.stage==="plan")return modal("assistant-approve",x.id);
-  if(x.delivery&&x.delivery.status!=="confirmed")return change("delivery",{},x);
+  if(x.delivery&&x.delivery.status!=="confirmed")return change(x.delivery.provider==="calendar"?"calendar-delivery":"delivery",{},x);
   return change("complete",{},x);
 }
 function persistTurn(msg){
@@ -106,6 +118,14 @@ function loadVerified(){
     url.searchParams.delete("drive");
     history.replaceState(history.state,"",url);
     showDriveOutcome(drive);
+  }
+  const calendar=url.searchParams.get("calendar"),slack=url.searchParams.get("connection");
+  if(calendar||slack){
+    url.searchParams.delete("calendar");url.searchParams.delete("connection");history.replaceState(history.state,"",url);
+    modal("integration",calendar?"Google Calendar":"Slack",false);
+    const outcome=calendar||slack;
+    toast(outcome==="connected"?(calendar?"Google account connected. Choose its test calendar.":"Slack channel connected."):
+      outcome==="canceled"?"Connection canceled.":outcome==="sync-error"?"Slack connected. Review channel access and sync again.":"Connection could not be confirmed.");
   }
   const setup=new URL(location.href).searchParams.get("wallet");
   if(setup)providerRequest("wallet",{operation:"finish",session:setup,role:new URL(location.href).searchParams.get("role")},()=>location.replace("/dashboard/billing"));

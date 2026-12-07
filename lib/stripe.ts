@@ -4,6 +4,10 @@ import { getActiveStripePriceId, identifyPlanFromStripePrice } from '@/lib/prici
 
 let stripe: Stripe | null = null
 
+export function billingModificationsEnabled() {
+  return process.env.REPLOVA_STRIPE_CATALOG_MODE !== 'disabled'
+}
+
 export function getStripe(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY
   if (!key) throw new Error('Stripe is not configured')

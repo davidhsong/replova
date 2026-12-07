@@ -4,6 +4,7 @@ import { checked } from './access'
 import { simulationStep, type IssueState } from './issueSimulation'
 
 export async function advanceSimulation(id: string, location: string) {
+  if (process.env.PILOT_PROVIDER_SIMULATION_ENABLED === 'false') return
   const admin = getSupabaseAdmin()
   for (let i = 0; i < 5; i++) {
     const row = checked(

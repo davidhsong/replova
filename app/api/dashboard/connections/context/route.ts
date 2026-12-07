@@ -1,11 +1,12 @@
 import { after, type NextRequest } from 'next/server'
 import { approvedScope } from '@/lib/approvedDashboard'
 import { isTrustedBrowserMutation } from '@/lib/browserMutation'
-import { ConnectorError, checkDriveRows, drainDrive, driveConfigured, driveConnection, driveSelectionCookie, hashContext, readDriveSelection, startDrive, syncDriveNow, type ContextRow } from '@/lib/contextDrive'
-import { connectorExternalLink, contextSettings } from '@/lib/workspaceContext'
+import { ConnectorError, drainDrive, driveConfigured, driveConnection, driveSelectionCookie, hashContext, readDriveSelection, startDrive, syncDriveNow } from '@/lib/contextDrive'
+import { contextSettings } from '@/lib/workspaceContext'
+import { dashboardConnectorCitation } from '@/lib/dashboardConnectorCitation'
 import { checked } from '@/lib/pilot/access'
 import { isUuid } from '@/lib/playbook'
-import { contextProviderAccess, contextProviderEnabled } from '@/lib/contextRelease'
+import { contextProviderAccess } from '@/lib/contextRelease'
 
 export const maxDuration = 120
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } })
@@ -16,17 +17,8 @@ export async function GET(request: Request) {
   if (params.get('workspace') !== scope.workspace.id) return json({ error: 'Workspace changed.' }, 409)
   const source = params.get('source')
   if (!source) return json(await contextSettings(scope))
-  if (!isUuid(source)) return json({ error: 'Source unavailable.' }, 404)
-  if (!contextProviderEnabled('drive') && !contextProviderEnabled('gmail')) return json({ error: 'Source unavailable.' }, 404)
-  const row = checked(await scope.admin.from('context_sources').select('*')
-    .eq('workspace_id', scope.workspace.id).eq('id', source).eq('status', 'ready').maybeSingle<ContextRow>())
-  if (!row || params.get('revision') !== row.digest ||
-    !(await contextProviderAccess(scope.admin, scope.workspace.id, { id: scope.user.id, email: scope.account.owner_email }, row.provider)) ||
-    !(await checkDriveRows(scope.admin, scope.workspace.id, [row])).length)
-    return json({ error: 'Source unavailable.' }, 404)
-  return new Response(null, {
-    status: 303,
-    headers: { Location: connectorExternalLink(row), 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' },
+  return dashboardConnectorCitation(scope, request, {
+    workspace: params.get('workspace'), source, revision: params.get('revision'),
   })
 }
 

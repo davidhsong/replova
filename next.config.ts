@@ -14,6 +14,7 @@ const approvedWorkspaceViews = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
+    '/approved-site/**': ['./public-v5/approved/*.html'],
     '/workspace-ui/**': ['./workspace-ui/**/*'],
     '/handoff-v5/**': ['./public-v5/*.html'],
     '/t/**': ['./public-v5/feedback*.html'],
