@@ -1,5 +1,7 @@
 # Replova Gmail Marketplace review packet
 
+**Status: Unsaved, pending a business mailing address.** Public listing work is paused. Google requires a trader mailing address to save the draft. Keep the owner's home address private. The existing HTTP deployment and verified Netlify settings remain in place.
+
 ## App configuration
 
 | Field | Value |
@@ -34,4 +36,4 @@ Provide a dedicated synthetic Gmail/Replova test identity and an approved synthe
 
 Upload the [32px](gmail-marketplace-assets/replova-32.png) and [128px](gmail-marketplace-assets/replova-128.png) icons, the [48px](gmail-marketplace-assets/replova-48.png) and [96px](gmail-marketplace-assets/replova-96.png) web-app variants, and the [220 × 140 card](gmail-marketplace-assets/replova-card-220x140.png). All use the existing Replova brand and are exported in the requested size.
 
-Capture one or more genuine 1280 × 800 screenshots with synthetic data: Gmail Add to Replova, workspace and share confirmation, and Connections Ready source. The real Gmail screenshot and reviewer credentials are pending. Save the listing as a draft. Submit after the canonical backend, access and privacy flows pass. Review can result in publication, so obtain the owner's release approval before submission. [Google listing requirements](https://developers.google.com/workspace/marketplace/create-listing) · [Google app review](https://developers.google.com/workspace/marketplace/about-app-review)
+When listing work resumes, capture one or more genuine 1280 × 800 screenshots with synthetic data showing the Gmail add-on, share confirmation, and the Ready source. The real Gmail screenshot and reviewer credentials are pending. Save the draft after the owner supplies a business mailing address and authorizes resuming the listing. Obtain publication approval after the canonical backend, access, and privacy flows pass. [Google listing requirements](https://developers.google.com/workspace/marketplace/create-listing) · [Google app review](https://developers.google.com/workspace/marketplace/about-app-review)
