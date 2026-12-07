@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { inspectSources } from '@/lib/evidenceInspection'
 import { findingsFor } from '@/lib/evidenceFindings'
-import { sourceCitation } from '@/lib/citations'
+import { sourceCitation, sourceReceipt } from '@/lib/citations'
 import { isUuid } from '@/lib/playbook'
 import { isSameOriginRequest } from '@/lib/accountOnboarding'
 import { trustedAuthOrigins } from '@/lib/authRedirect'
@@ -20,6 +20,7 @@ import {
 import type { AssistantTurn, Evidence } from '@/lib/assistantTypes'
 import { isChatInterest } from '@/lib/chatInterests'
 import { recordWorkspaceChatInterest } from '@/lib/workspaceChatInterests'
+import { inspectContext } from '@/lib/workspaceContext'
 
 export const maxDuration = 90
 class ChangedEvidence extends Error {}
@@ -46,7 +47,7 @@ function answerInput(
       context.evidence.sources?.map(({ kind, label, detail }, index) => ({
         kind,
         label: label.slice(0, 160),
-        detail: detail.slice(0, kind === 'Procedure' ? 3600 : 600),
+        detail: detail.slice(0, kind === 'Procedure' ? 3600 : kind === 'Connector' ? 1800 : 600),
         ref: index + 1,
       })) ?? [],
     proposal: context.evidence.proposal && {
@@ -202,7 +203,9 @@ export async function POST(request: Request) {
             turns,
             question,
           )
-          if (!context.directoryAnswer) context.evidence.dependencies = dependencies
+          const connectorRefs = [...dependencies, ...sources.flatMap(s => s.citation ? [s.citation] : [])]
+            .filter(ref => ref.type === 'connector')
+          if (!context.directoryAnswer) context.evidence.dependencies = [...dependencies, ...connectorRefs.filter(ref => !dependencies.includes(ref))]
           const supplied = new Set<number>(JSON.parse(modelInput).sources.map((s: { ref: number }) => s.ref))
           const validated = (text: string) =>
             text.replace(/\[S(\d+)\]/g, (marker, n) => (supplied.has(Number(n)) ? marker : ''))
@@ -262,11 +265,13 @@ export async function POST(request: Request) {
                       const text = partialBusinessAnswer(accumulated)
                       if (text && text !== last) {
                         last = text
-                        emit({ text: validated(text) })
+                        if (!connectorRefs.length) emit({ text: validated(text) })
                       }
                     },
               })
           signal.throwIfAborted()
+          if ((await inspectContext(owner, connectorRefs, false)).some(record => !record))
+            throw new ChangedEvidence('A selected source changed. Ask again using current sources.')
           const data: ChatAnswer = initialReport
             ? renderIssueReport(
                 {
@@ -281,7 +286,8 @@ export async function POST(request: Request) {
           if (!result.answer.trim()) throw new Error('Empty response')
           const evidence: Evidence =
             data.scope === 'business'
-              ? { ...context.evidence, findings: findingsFor(result.answer, sources, initialReport) }
+              ? { ...context.evidence, sources: sources.map(s => s.kind === 'Connector' ? sourceReceipt(s) : s),
+                findings: findingsFor(result.answer, sources, initialReport) }
               : {}
           const turn = checked(
             await update({

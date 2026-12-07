@@ -112,7 +112,7 @@ async function run() {
     email,
   ])
   await client.query(
-    "select * from provision_replova_account_workspace($1,$2,'Pilot Studio','growth')",
+    "select * from provision_replova_account_workspace_internal($1,$2,'Pilot Studio','growth')",
     [userId, email],
   )
   await client.query('update accounts set terms_accepted_at=now()')
@@ -191,16 +191,19 @@ async function run() {
   const phoneAndAi=process.argv.includes('--phone-and-ai')
   const trips=[]
   const approvedDashboard=process.argv.includes('--approved-dashboard')
-  const evidenceRun=approvedDashboard || unified || phoneAndAi || publicAuth || polish || deviceRun || profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
+  const contextConnectors=process.argv.includes('--context-connectors')
+  const evidenceRun=contextConnectors || approvedDashboard || unified || phoneAndAi || publicAuth || polish || deviceRun || profile || flowRun || process.argv.includes('--evidence') || process.argv.includes('--website-audit')
+  const connectorFixture=contextConnectors ? (await import('./contextConnectors.mjs')).googleFixture() : null
   const secondUser={...actor,id:randomUUID(),email:'second@example.invalid'}
   const secondSession={...session,user:secondUser,access_token:jwt('authenticated',secondUser.id)}
   if (evidenceRun) {
     await client.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[secondUser.id,secondUser.email])
-    await client.query("select * from provision_replova_account_workspace($1,$2,'Second business','growth')",[secondUser.id,secondUser.email])
+    await client.query("select * from provision_replova_account_workspace_internal($1,$2,'Second business','growth')",[secondUser.id,secondUser.email])
   }
   proxy = createServer(async (req, res) => {
     if(profile) trips.push(req.url.split('?')[0])
     try {
+      if(connectorFixture && req.url.startsWith('/fixture-google/')) return await connectorFixture.handle(req,res)
       if (evidenceRun && req.url === '/auth/v1/user' && req.headers.authorization === 'Bearer '+secondSession.access_token) {
         res.setHeader('content-type','application/json')
         return res.end(JSON.stringify(secondUser))
@@ -213,6 +216,8 @@ async function run() {
         let body = ''
         for await (const c of req) body += c
         const request = JSON.parse(body)
+        if (connectorFixture && request.text.format.schema.properties.findings)
+          return connectorFixture.respond(request,res)
         if (usageRun || ((profile || phoneAndAi || unified) && ['workspace_feedback_answer','demo_feedback_answer','dashboard_playbook_draft','operating_playbook_draft'].includes(request.text.format.name))) {
           const feature = request.text.format.name
           modelCalls.push(feature)
@@ -377,6 +382,11 @@ async function run() {
     DEMO_FROM_EMAIL: 'organizer@example.invalid', DEMO_OWNER_EMAIL: 'owner@example.invalid',
   })
   const blockedFile=path.join(lab,'external-attempts.log')
+  if (contextConnectors) Object.assign(env,{
+    CONTEXT_DRIVE_CLIENT_ID:'fixture-drive',CONTEXT_DRIVE_CLIENT_SECRET:'fixture-only',
+    CONTEXT_DRIVE_PICKER_KEY:'fixture-key',CONTEXT_DRIVE_PROJECT_NUMBER:'123456',
+    CONTEXT_DRIVE_ENCRYPTION_KEY:randomBytes(32).toString('base64'),CONTEXT_FIXTURE_GOOGLE:apiOrigin,
+  })
   if (evidenceRun) {
     // Preload in the real Next server and its workers. Count TCP egress (including SMTP)
     // before a connection is opened. Only hostnames are recorded on failure.
@@ -388,6 +398,9 @@ async function run() {
 const actualFetch=globalThis.fetch
 globalThis.fetch=async function(input,init){
  const url=new URL(typeof input==='string'||input instanceof URL?input:input.url)
+ if(process.env.CONTEXT_FIXTURE_GOOGLE && ['oauth2.googleapis.com','openidconnect.googleapis.com','www.googleapis.com'].includes(url.hostname)){
+   return actualFetch(process.env.CONTEXT_FIXTURE_GOOGLE+'/fixture-google/'+url.hostname+url.pathname+url.search,init)
+ }
  if(url.origin==='https://registry.npmjs.org' && ['/-/package/next/dist-tags','/next','/next/latest','/next/canary'].includes(url.pathname)){
    return new Response(null,{status:503})
  }
@@ -455,6 +468,9 @@ net.Socket.prototype.connect=function(...args){
       origin,admin:createClient(apiOrigin,service),ownerCookies:cookiesFor(session),otherCookies:cookiesFor(secondSession),
     })
   }
+  if (contextConnectors) return (await import('./contextConnectors.mjs')).checkContextConnectors({
+    origin,client,session,secondSession,fixture:connectorFixture,
+  })
   if (unified) await (await import('./unifiedWorkspace.mjs')).checkUnifiedWorkspace({origin,session,client,secondSession,cron,newClient:()=>pg.getPgClient()})
   else if (phoneAndAi) await (await import('./phoneAndAI.mjs')).checkPhoneAndAI({origin,session,secondSession,client})
   else if (publicAuth) {

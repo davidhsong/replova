@@ -7,6 +7,7 @@ import { PLAN_ORDER } from '@/lib/pricing'
 import { type RunState, statusText } from '@/lib/pilot/workflow'
 import { dashboardCommerce } from '@/lib/dashboardCommerce'
 import { slackConfigured } from '@/lib/dashboardSlack'
+import { contextDependencies, contextLink, contextSettings, unavailableContext } from '@/lib/workspaceContext'
 
 export async function approvedScope() {
   const owner = await dashboardOwnership()
@@ -51,7 +52,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     ids.length?pages((a,b)=>admin.from('tap_feedback').select('id,location_id,placard_id,rating,comment,themes,praise_themes,created_at,urgent').in('location_id',ids).eq('is_test',false).order('id').range(a,b)):[],
     ids.length?pages((a,b)=>admin.from('dashboard_cases').select('*,dashboard_internal_tasks(dashboard_deliveries(status,provider_reference))').in('location_id',ids).order('id').range(a,b)):[],
     ids.length?pages((a,b)=>admin.from('issue_playbooks').select('id,location_id,theme,snapshot,state,owner_context,owner_verification,category_id,created_at,revision').in('location_id',ids).eq('is_test',false).is('archived_at',null).order('id').range(a,b)):[],
-    operational?pages((a,b)=>admin.from('assistant_turns').select('id,conversation_id,question,answer,created_at,assistant_conversations!inner(user_id,workspace_id,location_id,location_ids,archived)').eq('assistant_conversations.workspace_id',workspace.id).eq('assistant_conversations.user_id',user.id).eq('assistant_conversations.archived',false).eq('status','complete').order('created_at').order('id').range(a,b)):[],
+    operational?pages((a,b)=>admin.from('assistant_turns').select('id,conversation_id,question,answer,created_at,dependencies:evidence->dependencies,assistant_conversations!inner(user_id,workspace_id,location_id,location_ids,archived)').eq('assistant_conversations.workspace_id',workspace.id).eq('assistant_conversations.user_id',user.id).eq('assistant_conversations.archived',false).eq('status','complete').order('created_at').order('id').range(a,b)):[],
   ])
   const pref=Object.fromEntries(prefs.map(p=>[p.setting,p.value]))
   const name=pref.profile?.name || roster.find(p=>p.is_workspace_owner)?.display_name || account.owner_email
@@ -59,17 +60,30 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
   const slack=ids.length?checked(await admin.from('dashboard_slack_sources').select('location_id,channel_name,team_name,synced_at,sync_error,records,version').eq('workspace_id',workspace.id).in('location_id',ids))??[]:[]
   const links=new Map<string,string[]>()
   function link(feedback:string,id:string){links.set(feedback,[...links.get(feedback)??[],id])}
+  const [context, invalid] = await Promise.all([
+    contextSettings(admin, workspace.id),
+    unavailableContext(scope, [
+      ...messages.map(m => contextDependencies(m.message?.reply?.contextDependencies)),
+      ...oldMessages.map(m => contextDependencies(m.dependencies)),
+      ...cases.map(row => contextDependencies(row.context_dependencies)),
+    ]),
+  ])
+  const contextTitles = new Map([...context.drive.records,...context.gmail.records].map(record=>[record.id,record.title]))
   const issueRows=cases.map(row=>{
     const f=feedbackById.get(row.feedback_id)
     if(f)link(f.id,row.id)
     const time=pref['time-estimate:'+row.id]
     const source=slack.find(s=>s.location_id===row.location_id&&!s.sync_error&&s.synced_at)
+    const refs=contextDependencies(row.context_dependencies)
+    const sourceChanged=invalid(refs)
     return {id:row.id,locationId:row.location_id,loc:labels[row.location_id],stage:row.stage==='inspect'&&row.activity.at(-1)?.action==='reject'?'rejected':row.stage,title:row.title,
-      channel:source?.channel_name,grant:source?.version,delivery:row.dashboard_internal_tasks?.dashboard_deliveries,
+      channel:refs.length?undefined:source?.channel_name,grant:refs.length?undefined:source?.version,delivery:row.dashboard_internal_tasks?.dashboard_deliveries,
+      contextPlan:refs.length>0,sourceChanged,
+      citations:sourceChanged?[]:refs.flatMap(ref=>contextTitles.has(ref.id)?[{label:contextTitles.get(ref.id),href:contextLink(ref)}]:[]),
       sources:(source?.records??[]).filter((m:{body:string})=>row.title.length>=4&&m.body.toLowerCase().includes(row.title.toLowerCase())).map((m:{at:number;body:string})=>({
         key:source?.version+'-'+m.at,app:'Slack',title:'Channel message',origin:source?.channel_name,at:m.at,body:m.body,available:true,fresh:'Recorded excerpt'})),
       sev:f?.urgent?'Urgent':'Medium',cat:row.title,summary:f?.comment||row.title,cause:'No contributing factor confirmed.',
-      draft:row.instruction,due:row.timing||'Awaiting owner review',owner:name,kind:'staff',icon:'layers-3',tone:'blue',
+      draft:sourceChanged&&row.stage==='plan'?'':row.instruction,due:row.timing||'Awaiting owner review',owner:name,kind:'staff',icon:'layers-3',tone:'blue',
       created:Date.parse(row.created_at),updated:Date.parse(row.updated_at),version:row.version,
       log:(row.activity as CaseLog[]).map(e=>({...e,at:Date.parse(e.at)})),followups:[],trail:[],timeEstimate:time,
       minutes:time?Math.max(0,time.manual-time.assisted):0}
@@ -89,6 +103,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
   const issues=[...issueRows,...legacyIssues]
   const issueLocations=new Map(issues.map(i=>[i.id,i.locationId]))
   const locationId=pref.location
+  const removed = { heading: 'Source unavailable', body: 'A selected source changed or was removed. Ask again using current sources.', ids: [] }
   const state={name:workspace.name,locs:locations.map(l=>labels[l.id]),clock:Date.now(),issues,
     profile:{name,email:account.owner_email,logos:pref.logo?[pref.logo]:[]},
     team:[[name,'Owner'],...roster.filter(p=>!p.is_workspace_owner).map(p=>[p.display_name,p.job_title||'Team member'])],
@@ -101,18 +116,20 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
       at:Date.parse(f.created_at),originalIssues:links.get(f.id)??[],
       issues:[...new Set([...(links.get(f.id)??[]),...(pref['associations:'+f.id]??[]).filter((id:string)=>issueLocations.get(id)===f.location_id)])],
       tags:[...new Set<string>(([...f.themes??[],...f.praise_themes??[]] as Mention[]).flatMap(t=>t.name?[t.name]:[]))],flag:pref['flag:'+f.id]===true})),
-    cons:Object.fromEntries(connectors.map(n=>[n,n==='Slack'&&slackConfigured()?{
+    cons:Object.fromEntries(connectors.map(n=>[n,n==='Google Drive' ? context.drive : n==='Gmail' ? context.gmail : n==='Slack'&&slackConfigured()?{
       status:slack.some(s=>s.sync_error)?'Error':slack.length?'Connected':'Disconnected',sources:slack.map(s=>labels[s.location_id]+' · '+s.channel_name),
       grants:slack.map(s=>({location:s.location_id,label:labels[s.location_id],channel:s.channel_name,version:s.version,error:s.sync_error})),
       sync:Math.max(0,...slack.filter(s=>s.synced_at).map(s=>Date.parse(s.synced_at))),workspace:slack[0]?.team_name||''}:{status:'Unavailable',sources:[],sync:null}])),notices:[],
     chatViews:prefs.filter(p=>p.setting==='chat-view:all'||p.setting.startsWith('chat-view:')&&ids.includes(p.setting.slice(10))).map(p=>({...p.value,location:labels[p.setting.slice(10)]||'All locations'})),
     memberIds:[null,...roster.filter(p=>!p.is_workspace_owner).map(p=>p.id)],
-    chat:[...messages.filter(m=>!m.location_id||ids.includes(m.location_id)).map(m=>({...m.message,id:m.id,at:m.message.sentAt??Date.parse(m.created_at),location:m.location_id?labels[m.location_id]:'All locations'})),
+    chat:[...messages.filter(m=>!m.location_id||ids.includes(m.location_id)).map(m=>({...m.message,
+      reply:invalid(contextDependencies(m.message?.reply?.contextDependencies)) ? removed : m.message.reply,
+      id:m.id,at:m.message.sentAt??Date.parse(m.created_at),location:m.location_id?labels[m.location_id]:'All locations'})),
       ...oldMessages.flatMap(m=>{
         const thread=m.assistant_conversations as unknown as {location_id:string|null;location_ids:string[]}
         if(!thread||!thread.location_ids?.every(id=>ids.includes(id))||thread.location_id&&!ids.includes(thread.location_id))return []
         return [{id:m.id,thread:m.conversation_id,location:labels[thread.location_id??'']||'All locations',at:Date.parse(m.created_at),q:m.question,
-          reply:{heading:'Workspace answer',body:m.answer,at:Date.parse(m.created_at),ids:[]}}]
+          reply:invalid(contextDependencies(m.dependencies)) ? removed : {heading:'Workspace answer',body:m.answer,at:Date.parse(m.created_at),ids:[]}}]
       })].sort((a,b)=>a.at-b.at),
     costRecords:Object.fromEntries(issueRows.filter(i=>pref['cost-comparison:'+i.id]).map(i=>[i.id,pref['cost-comparison:'+i.id]])),
     commerce:billing.commerce}

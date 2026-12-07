@@ -13,6 +13,8 @@ import { purchaseCustomer,walletChange } from '@/lib/dashboardWallet'
 import {dashboardQuestion} from '@/lib/dashboardQuestion'
 import {accountCanActivateNewLocations} from '@/lib/accountEntitlements'
 import {startSlack,syncSlack,disconnectSlack,deliverSlack} from '@/lib/dashboardSlack'
+import { contextDependencies, inspectContext } from '@/lib/workspaceContext'
+import { hashContext } from '@/lib/contextDrive'
 
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
 const bad=(message='Review the values and try again.')=>json({error:message},400)
@@ -78,7 +80,8 @@ export async function POST(req:Request){
   if(action==='theme'&&['light','dark'].includes(fields.value))return pref('theme',fields.value)
   if(action==='select-location'&&(loc||body.location===null))return pref('location',loc?.id??null)
   if(action==='question'&&isUuid(fields.turn)&&(fields.thread==='original'||isUuid(fields.thread))&&text('q',4000)&&(loc||body.location===null)){
-    const answer=await dashboardQuestion(scope,fields.turn,fields.thread,loc?.id??null,text('q',4000),req.signal)
+    const answer=await dashboardQuestion(scope,fields.turn,fields.thread,loc?.id??null,text('q',4000),req.signal,
+      isUuid(fields.issue)?fields.issue:undefined)
     return json({answer})
   }
   if(action==='chat-view'&&(loc||body.location===null)&&(fields.thread==='original'||isUuid(fields.thread))&&(!fields.issue||isUuid(fields.issue)))
@@ -168,18 +171,45 @@ export async function POST(req:Request){
     return pref('associations:'+id,requested)
   }
   if(action==='reject'&&loc&&id&&Number.isInteger(body.version)&&text('reason',1500)){
-    const item=checked(await admin.from('dashboard_cases').select('activity').eq('id',id).eq('location_id',loc.id)
+    const item=checked(await admin.from('dashboard_cases').select('activity,context_dependencies').eq('id',id).eq('location_id',loc.id)
       .eq('version',body.version).eq('stage','plan').maybeSingle())
     if(!item)return stale()
     const at=new Date().toISOString()
     const saved=checked(await admin.from('dashboard_cases').update({stage:'inspect',version:body.version+1,updated_at:at,
+      ...(item.context_dependencies.length ? { instruction:'', context_dependencies:[] } : {}),
       activity:[...item.activity,{at,action:'reject',who:'Owner',msg:'Requested a revision: '+text('reason',1500)}]})
       .eq('id',id).eq('location_id',loc.id).eq('version',body.version).eq('stage','plan').select('id').maybeSingle())
     return saved?json(saved):stale()
   }
   if(['investigate','plan','approve','approve-send','complete','verify'].includes(action)&&loc&&id){
-    const saved=checked(await admin.rpc('dashboard_case_action',{p_workspace:workspace.id,p_user:user.id,p_location:loc.id,p_id:id,p_action:action,
-      p_version:Number.isInteger(body.version)?body.version:-1,p_text:text(action==='verify'?'observation':action==='approve-send'?'grant':'draft',2000),p_timing:text('due',150)}))
+    const version=Number.isInteger(body.version)?body.version:-1
+    const unavailable=()=>json({error:'A selected source changed or was removed. Prepare a new instruction using current sources.'},409)
+    if(action==='plan'&&Object.hasOwn(fields,'contextConsent')){
+      const consent=text('contextConsent',60)
+      if(!/^[A-Za-z0-9_-]{43}$/.test(consent))return bad()
+      const digest=hashContext(consent)
+      const grant=checked(await admin.from('context_consents').select('payload').eq('digest',digest)
+        .eq('workspace_id',workspace.id).eq('actor',user.id).eq('purpose','case-draft').gt('expires_at',new Date().toISOString()).maybeSingle())
+      if(!grant||grant.payload.issue!==id||grant.payload.version!==version)return stale()
+      if((await inspectContext(scope,contextDependencies(grant.payload.refs))).some(r=>!r))return unavailable()
+      const applied=await admin.rpc('context_apply_case_draft',{w:workspace.id,actor:user.id,site:loc.id,issue:id,
+        version,consent:digest,draft:text('draft',2000),timing:text('due',150)})
+      if(applied.error?.message==='Connector source changed')return unavailable()
+      const saved=checked(applied)
+      return saved?json({id:saved}):stale()
+    }
+    if(action==='approve'||action==='approve-send'){
+      const row=checked(await admin.from('dashboard_cases').select('context_dependencies').eq('location_id',loc.id)
+        .eq('id',id).eq('version',version).maybeSingle())
+      if(!row)return stale()
+      const refs=contextDependencies(row.context_dependencies)
+      if(action==='approve-send'&&refs.length)return bad('Instructions based on selected sources can be assigned as internal tasks.')
+      if((await inspectContext(scope,refs)).some(r=>!r))return unavailable()
+    }
+    const changed=await admin.rpc('dashboard_case_action',{p_workspace:workspace.id,p_user:user.id,p_location:loc.id,p_id:id,p_action:action,
+      p_version:version,p_text:text(action==='verify'?'observation':action==='approve-send'?'grant':'draft',2000),p_timing:text('due',150)})
+    if(changed.error?.message==='Connector source changed')return unavailable()
+    const saved=checked(changed)
     if(saved&&action==='approve-send'&&!await deliverSlack(scope,loc.id,id))return json({saved:true,warning:'Instruction approved. Slack delivery requires reconciliation.'})
     return saved?json({id:saved}):stale()
   }

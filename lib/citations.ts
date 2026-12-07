@@ -15,6 +15,7 @@ export const citationTypes = [
   'role',
   'directory',
   'metric',
+  'connector',
 ] as const
 export type Citation = {
   type: (typeof citationTypes)[number]
@@ -59,6 +60,7 @@ export function validCitation(value: unknown): value is Citation {
   if (r.digest !== undefined && (typeof r.digest !== 'string' || !/^[0-9a-f]{64}$/.test(r.digest)))
     return false
   if (r.workspace !== undefined && !uuid.test(r.workspace)) return false
+  if (r.type === 'connector' && (!r.workspace || !r.digest)) return false
   if (r.location !== undefined && r.location !== 'all' && !uuid.test(r.location)) return false
   if (
     r.version !== undefined &&
@@ -71,7 +73,7 @@ export function validCitation(value: unknown): value is Citation {
       !Number.isSafeInteger(r.offset) ||
       !Number.isSafeInteger(r.length) ||
       r.offset! < 0 ||
-      r.offset! > 65536 ||
+      r.offset! > (r.type === 'connector' ? 180000 : 65536) ||
       r.length! < 1 ||
       r.length! > 2000
     )
@@ -118,6 +120,7 @@ export function citationFromHref(href: string, version?: number): Citation | und
   if (p === '/dashboard') return ref('metric', 'ratings', period)
 }
 const allowedTypes: Record<Source['kind'], ReadonlyArray<Citation['type']>> = {
+  Connector: ['connector'],
   Knowledge: ['knowledge'],
   Feedback: ['feedback', 'review'],
   Procedure: ['procedure'],

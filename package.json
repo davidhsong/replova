@@ -25,6 +25,8 @@
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.103.0",
     "@types/papaparse": "^5.5.2",
+    "google-auth-library": "^11.3.4",
+    "html-to-text": "^10.0.1",
     "next": "^16.4.6",
     "nodemailer": "^10.6.0",
     "openai": "^7.56.0",
@@ -39,6 +41,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.16",
     "@tailwindcss/postcss": "^4",
+    "@types/html-to-text": "^9.0.4",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.6",

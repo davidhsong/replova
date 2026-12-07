@@ -46,7 +46,7 @@ export function renderIssueReport(data: IssueReport, evidence: Evidence): ChatAn
       !context ||
       context.conflict ||
       context.detail.startsWith('Historical category plan') ||
-      !['Procedure', 'Knowledge', 'Workflow'].includes(context.kind) ||
+      !['Procedure', 'Knowledge', 'Workflow', 'Connector'].includes(context.kind) ||
       !f.text.trim()
     )
       return []

@@ -3,8 +3,8 @@ const appDescriptions = {
   "Microsoft Teams": "Bring operations channels into an issue and send team updates.",
   Discord: "Read shift discussions and post approved follow-ups.",
   Homebase: "Check the manager-approved roster for the people on shift.",
-  "Google Drive": "Find the policy or procedure that applies to a customer report.",
-  Gmail: "Read service correspondence and prepare vendor quote requests.",
+  "Google Drive": "Share selected Google Docs with your workspace.",
+  Gmail: "Share individual messages from the Replova add-on in Gmail.",
   "Google Calendar": "Check service windows and confirm approved appointments.",
   Outlook: "Review operations email and prepare replies for your team.",
   iMessage: "Private Messages conversations have no supported connection."
@@ -34,4 +34,122 @@ function integrationsPage(){
     '<div class="directoryTools">'+tabs(appFilters.map(n=>[n,n]),"app-filter",ui.appFilter||"All apps")+
     '<label class="appSearch">'+icon("search",16)+'<input id="appQuery" type="search" aria-label="Search apps" placeholder="Search apps" value="'+esc(ui.appQuery||"")+'"></label></div>'+
     '<div id="appResults">'+connectionDirectory()+'</div><p class="directoryNote">'+icon("lock-keyhole",14)+' Connections and actions are authorized in this workspace.</p></section>';
+}
+
+const contextEndpoint="/api/dashboard/connections/context";
+const contextStatus={ready:"Ready",syncing:"Syncing",failed:"Sync failed",unsupported:"Unsupported",unavailable:"Unavailable"};
+let selectionPreview, driveNotice, contextBusy=false;
+
+function contextDetail(name){
+  const c=B().cons[name], drive=name==="Google Drive";
+  const intro=line("Workspace",B().name)+info("Who can use these sources","The owner of this workspace can use selected sources in Ask Replova and action planning.");
+  const setup=c.configured?"":info("Setup pending",drive?"Google Drive must be configured for this environment.":"Install the Replova Gmail add-on for this environment.");
+  const rows=c.records?.map(row=>{
+    const date=drive?row.synced_at:row.original_date;
+    const source=drive?"Google Docs":[row.sender,row.origin].filter(Boolean).join(" · ");
+    return '<div class="plainRow contextRecord"><div><strong>'+esc(row.title)+'</strong><small>'+
+      esc([source,date?stamp(Date.parse(date)):"",contextStatus[row.status]].filter(Boolean).join(" · "))+
+      '</small></div>'+btn("Remove","context-remove",row.id,"trash-2","btn")+'</div>';
+  }).join("");
+  if(!drive)return intro+info("Share from Gmail","Open a message, choose Add to Replova, select this workspace and confirm. Each share saves a snapshot. Select later replies individually.")+
+    setup+'<h3>Selected messages</h3>'+(rows||'<p>No messages shared yet.</p>');
+  const controls=c.configured?(c.status==="Connected"?
+    btn("Choose Google Docs","context-pick","","folder-plus","btn primary")+
+    (c.records?.length?btn("Sync now","context-sync","","refresh-cw","btn"):""):
+    btn(c.email?"Reconnect Google Drive":"Connect Google Drive","context-connect","","link","btn primary")):"";
+  const notice=driveNotice?info(driveNotice.title,driveNotice.message)+
+    (driveNotice.retry==="connect"&&c.status==="Connected"?btn("Retry connection","context-connect","","link","btn"):""):"";
+  return intro+setup+(c.email?line("Google account",c.email):"")+notice+line("Supported files","Google Docs")+
+    line("Last successful sync",c.sync?stamp(c.sync):"None")+
+    '<div class="actionbar">'+controls+(c.email?btn("Disconnect","context-disconnect-review","","unlink","btn"):"")+
+    '</div><h3>Selected documents</h3>'+(rows||'<p>No documents selected yet.</p>');
+}
+async function contextRequest(action, fields={}){
+  const res=await fetch(contextEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({action,workspace:HOSTED.workspace,...fields}),redirect:"error"});
+  const result=await res.json();
+  if(!res.ok)throw Error(result.error||"Unable to update selected sources.");
+  return result;
+}
+async function resumeDriveSelection(){
+  contextBusy=true;
+  try{
+    selectionPreview=await contextRequest("selection");
+    driveNotice=null;
+    modal("context-preview","Google Drive",false);
+  }catch(error){
+    driveNotice={title:"Selection unavailable",message:error.message};
+    modal("integration","Google Drive",false);
+  }finally{contextBusy=false}
+}
+function contextPreview(){
+  return info("Share with "+B().name,"The workspace owner can use these documents in Ask Replova and action planning. Replova sends relevant excerpts to OpenAI when drafting an answer or instruction.")+
+    '<ul>'+selectionPreview.files.map(file=>'<li>'+esc(file.title)+'</li>').join("")+'</ul>'+
+    btn("Add to workspace","context-confirm","","plus","btn primary");
+}
+async function reloadContext(){
+  await refreshWorkspace();
+  render();
+}
+async function pollContext(){
+  for(let attempt=0;attempt<15;attempt++){
+    await new Promise(resolve=>setTimeout(resolve,2000));
+    if(ui.page!=="Integrations"&&ui.page!=="Connections")return;
+    const res=await fetch(contextEndpoint+"?workspace="+encodeURIComponent(HOSTED.workspace),{cache:"no-store"});
+    if(!res.ok||res.redirected)return;
+    const context=await res.json();
+    B().cons["Google Drive"]=context.drive;
+    B().cons.Gmail=context.gmail;
+    render();
+    if(!context.drive.records.some(row=>row.status==="syncing"))return;
+  }
+}
+async function contextAction(action,ref){
+  if(contextBusy)return;
+  contextBusy=true;
+  try{
+    if(action==="context-connect"||action==="context-pick"){
+      const result=await contextRequest(action==="context-connect"?"connect":"pick");
+      location.assign(result.url);
+      return;
+    }
+    if(action==="context-disconnect-review"){modal("context-disconnect","Google Drive");return}
+    const provider=ui.modal?.ref==="Gmail"?"Gmail":"Google Drive";
+    const operation=action.slice("context-".length);
+    const values=operation==="remove"?{id:ref}:operation==="confirm"?{consent:selectionPreview.consent}:{};
+    const saved=await contextRequest(operation,values);
+    if(provider==="Google Drive")driveNotice=null;
+    await reloadContext();
+    modal("integration",provider,false);
+    selectionPreview=null;
+    const status=operation==="confirm"?(saved.added?"Documents queued for sync.":"No new documents were added."):
+      operation==="sync"?"Selected documents queued for sync.":operation==="remove"?"Source removed.":"Google Drive disconnected.";
+    toast(status);
+    if(operation==="confirm"||operation==="sync")pollContext().catch(()=>undefined);
+  }catch(error){toast(error.message||"Unable to update selected sources.")}
+  finally{contextBusy=false}
+}
+
+function showDriveOutcome(outcome){
+  if(outcome==="review"){
+    resumeDriveSelection();
+    return;
+  }
+  const connected=B().cons["Google Drive"].status==="Connected";
+  const errors={
+    error:{title:"Connection attempt failed",retry:"connect",
+      message:connected?"This connection attempt did not complete. Your connected account is still available.":"Google Drive could not be connected. Try again."},
+    account:{title:"Different Google account",retry:"connect",message:"Reconnect with the Google account shown here."},
+    "picker-account":{title:"Different Google account",message:"Choose documents with the connected Google account shown here."},
+    "picker-error":{title:"Selection could not be verified",message:"Choose Google Docs again to retry."},
+    "picker-unavailable":{title:"Selected document unavailable",message:"Check that the connected Google account can open the document, then choose it again."},
+    "picker-unsupported":{title:"Unsupported file type",message:"Choose a native Google Doc."},
+    "picker-empty":{title:"No documents selected",message:"Choose a Google Doc and confirm the selection in Google."}
+  };
+  driveNotice=errors[outcome]||null;
+  modal("integration","Google Drive",false);
+  const message={connected:"Google Drive connected.",cancelled:"Google Drive connection cancelled.",
+    "picker-cancelled":"Document selection cancelled."}[outcome];
+  if(message)toast(message);
+  if(outcome==="connected")pollContext().catch(()=>undefined);
 }

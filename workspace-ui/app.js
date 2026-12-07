@@ -24,6 +24,9 @@ function handleAction(id,ref){
   if(membershipEnded()&&!["skip-main","choose-plan","preview-plan","apply-plan","member-review","member-confirm","done-purchase","view-order","close","theme","set-theme","mobile","collapse","logout-verified","modal","nav","account-settings","open-setting","business"].includes(id))return toast("Membership has ended. Billing records are available.");
   if(membershipEnded()&&id==="modal"&&!["account","business"].includes(ref))return toast("Open Billing to manage your membership.");
   switch(id){
+  case "context-connect":case "context-pick":case "context-confirm":case "context-sync":
+  case "context-remove":case "context-disconnect":case "context-disconnect-review":
+  return contextAction(id,ref);
   case "switch-business":return requestWorkspace(id,{target:ref}).then(()=>location.assign("/dashboard")).catch(e=>toast(e.message));
   case "confirm-location":return modal(id,ref);
   case "attach-location":return change("confirm-location",{site:ref});

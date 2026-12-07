@@ -1,4 +1,5 @@
 import 'server-only'
+import { retrieveContext } from './workspaceContext'
 import { authorizeSources,inspectSources } from './evidenceInspection'
 import { procedureSource } from './playbookOperating'
 import { createHash } from 'node:crypto'
@@ -91,6 +92,7 @@ export async function actionSeed(q: Query, manualProblem = '') {
     instruction = ''
   let origin: Origin = { kind: 'Manual', label: 'Owner proposal' }
   const sources: Source[] = []
+  const connectorSources: Source[] = []
   if (q.thread) {
     const { thread, owner } = await readThread(q.thread)
     const turn =
@@ -108,6 +110,12 @@ export async function actionSeed(q: Query, manualProblem = '') {
     const evidence = turn.evidence as Evidence
     evidence.sources=await authorizeSources(owner,evidence.sources || [])
     if (evidence.sources.some(s=>s.unavailable) || (await inspectSources(owner,evidence.dependencies || [])).some(r=>!r)) notFound()
+    connectorSources.push(...evidence.sources.filter(s => s.kind === 'Connector'))
+    const inherited = (evidence.dependencies || []).filter(ref => ref.type === 'connector' &&
+      !connectorSources.some(s => s.citation?.id === ref.id && s.citation.digest === ref.digest))
+    connectorSources.push(...await authorizeSources(owner, inherited.map(citation => ({
+      kind: 'Connector', citation, detail: '', label: '', href: '',
+    }))))
     const location = evidence.proposal?.location || thread.location_id
     if (!location || !thread.location_ids.includes(location) || (q.location && q.location !== location))
       notFound()
@@ -279,6 +287,9 @@ export async function actionSeed(q: Query, manualProblem = '') {
     )
     sources.push(...guidance.filter((s) => !sources.some((v) => v.href === s.href)))
   }
+  const matched = topic ? await retrieveContext(scope, topic) : []
+  const byRevision = new Map([...matched, ...connectorSources].map(s => [s.citation?.id, s]))
+  sources.push(...byRevision.values())
   const limits = new Set(sources.filter(s=>s.kind==='Procedure' && s.permittedMethod && s.permittedMethod!=='Any supported method').map(s=>s.permittedMethod!))
   const procedure = sources.find((s) => s.kind === 'Procedure' && !s.conflict)
   const investigationSteps: Record<string, string> = {
@@ -330,8 +341,8 @@ export async function actionSeed(q: Query, manualProblem = '') {
     .update(
       JSON.stringify(
         sources
-          .filter((s) => s.kind === 'Knowledge' || s.kind === 'Procedure')
-          .map((s) => [s.sourceId, s.version, Boolean(s.conflict)])
+          .filter((s) => s.kind === 'Knowledge' || s.kind === 'Procedure' || s.kind === 'Connector')
+          .map((s) => [s.sourceId || s.citation?.id, s.version || s.citation?.digest, Boolean(s.conflict)])
           .sort(),
       ),
     )

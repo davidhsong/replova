@@ -52,7 +52,7 @@ export type Source = {
   passage?: string
   permittedMethod?: string
   conflict?: boolean
-  kind: 'Knowledge' | 'Feedback' | 'Procedure' | 'Workflow' | 'Team' | 'Metric' | 'Investigation'
+  kind: 'Knowledge' | 'Feedback' | 'Procedure' | 'Workflow' | 'Team' | 'Metric' | 'Investigation' | 'Connector'
 }
 export type Evidence = {
   dependencies?:import('./citations').Citation[]

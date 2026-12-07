@@ -96,7 +96,11 @@ function answerActions(m){
 }
 function turnMarkup(m){
   return '<div class="question" tabindex="-1" data-chat-id="'+esc(m.id)+'">'+esc(m.q)+'</div><article class="reply" data-response="'+esc(m.id)+'"><strong class="answerBy">'+appLogo(16)+'Replova</strong><div class="answerContent">'+
-    formatAnswer(m.reply)+answerActions(m)+renderReceipt(m)+'</div></article>';
+    formatAnswer(m.reply)+contextCitations(m.reply)+answerActions(m)+renderReceipt(m)+'</div></article>';
+}
+function contextCitations(reply){
+  const links=(reply.citations||[]).filter(ref=>typeof ref.href==="string"&&ref.href.startsWith("/api/dashboard/connections/context?"));
+  return links.length?'<div class="receiptCites">'+links.map(ref=>'<a class="cite" href="'+esc(ref.href)+'" target="_blank" rel="noopener noreferrer">'+esc(ref.label)+'</a>').join("")+'</div>':"";
 }
 function starterQuestions(x){
   if(x)return ["What evidence supports this issue?","What is the next action?","What happened most recently?"];
@@ -114,11 +118,18 @@ async function ask(question,issue=""){
   const q=question.trim();if(!q)return;
   const view=activeChat(),contextIssue=scopedIssue(issue)?.id||chatIssue()?.id||"",reply=chatReply(q,contextIssue,!!scopedIssue(issue));
   const msg={id:chatId("m"),thread:view.thread,location:db.location,contextIssue,q,reply,sentAt:Date.now()};
-  if(!issue&&["About this issue","Choose an issue","No issues recorded"].includes(reply.heading)&&/compare|explain|recommend|summari[sz]e|suggest|trend|pattern|how (can|should)|team members/i.test(q)){
+  const general=["About this issue","Choose an issue","No issues recorded"].includes(reply.heading);
+  const contextReady=["Google Drive","Gmail"].some(name=>B().cons[name].configured||B().cons[name].records?.length);
+  const draftCase=scopedIssue(reply.id);
+  const draftIssue=(contextReady||draftCase?.contextPlan)&&reply.kind==="draft"&&canReviseIssue(draftCase)?reply.id:undefined;
+  if(draftIssue||!issue&&general&&(contextReady||/compare|explain|recommend|summari[sz]e|suggest|trend|pattern|how (can|should)|team members/i.test(q))){
     const key=draftKey();
     if(pendingQuestions.has(key))return;
     pendingQuestions.add(key);render();
-    try{const result=await requestWorkspace("question",{turn:msg.id,thread:msg.thread,q},{locationId:locationId(msg.location)});msg.reply=result.answer}
+    try{
+      const result=await requestWorkspace("question",{turn:msg.id,thread:msg.thread,q,issue:draftIssue},{locationId:locationId(msg.location)});
+      if(result.answer)msg.reply=result.answer;
+    }
     catch{toast("The answer could not be completed. Try again.");return}
     finally{pendingQuestions.delete(key);render()}
   }

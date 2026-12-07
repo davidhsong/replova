@@ -1,0 +1,25 @@
+{
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/gmail.addons.execute",
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/gmail.addons.current.message.action"
+  ],
+  "addOns": {
+    "common": {
+      "name": "Replova Staging",
+      "logoUrl": "https://replova-netlify-staging.netlify.app/brand/icon-192.png"
+    },
+    "gmail": {
+      "contextualTriggers": [
+        {
+          "unconditional": {},
+          "onTriggerFunction": "https://replova-netlify-staging.netlify.app/api/connectors/gmail/open"
+        }
+      ]
+    },
+    "httpOptions": {
+      "authorizationHeader": "SYSTEM_ID_TOKEN",
+      "granularOauthPermissionSupport": "OPT_IN"
+    }
+  }
+}

@@ -101,6 +101,12 @@ function chooseTheme(next){
   else document.querySelector('[data-act="set-theme"][aria-pressed="true"]')?.focus({preventScroll:true});
 }
 function loadVerified(){
+  const url=new URL(location.href), drive=url.searchParams.get("drive");
+  if(drive){
+    url.searchParams.delete("drive");
+    history.replaceState(history.state,"",url);
+    showDriveOutcome(drive);
+  }
   const setup=new URL(location.href).searchParams.get("wallet");
   if(setup)providerRequest("wallet",{operation:"finish",session:setup,role:new URL(location.href).searchParams.get("role")},()=>location.replace("/dashboard/billing"));
   window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});

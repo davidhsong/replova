@@ -9,6 +9,7 @@ import { dashboardUrl, feedbackPage, shiftDay, workspaceScope, workspaceSummary 
 import { assistantOwner, ownedThreads } from './assistantStore'
 import { isWorkspaceRosterRequest, orderTitleOptions, workspaceRosterMarkdown } from './teamHierarchy'
 import { teamDirectory, teamHierarchySettings, teamOptions } from './workspaceTeam'
+import { retrieveContext } from './workspaceContext'
 
 type Owner = Awaited<ReturnType<typeof assistantOwner>>
 const filler = new Set(
@@ -27,7 +28,11 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
   const q = { location: thread.location_id ?? 'all', start: thread.start_day, end: thread.end_day }
   // The saved period has already been validated. Preserve all-time and investigation bounds on every turn.
   const scope = { ...(await workspaceScope(q, owner, true)), ids: thread.location_ids }
-  if(thread.issue_pattern)return {...await issueInvestigation(scope,thread),directoryAnswer:undefined}
+  if(thread.issue_pattern) {
+    const [investigation, imported] = await Promise.all([issueInvestigation(scope,thread), retrieveContext(owner, question)])
+    investigation.evidence.sources?.unshift(...imported)
+    return {...investigation,directoryAnswer:undefined}
+  }
   const comparison = { start: shiftDay(scope.start, -scope.days), end: shiftDay(scope.start, -1) }
   if (isWorkspaceRosterRequest(question)) {
     const [people, options, settings] = await Promise.all([
@@ -200,6 +205,7 @@ export async function retrieveEvidence(owner: Owner, thread: Conversation, quest
         [question, theme?.name].filter(Boolean).join(' '),
       )),
     )
+  if (auto || knowledge || actions) sources.unshift(...await retrieveContext(owner, question))
   if (actions && scope.ids.length) {
     const books =
       checked(

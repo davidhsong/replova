@@ -1,6 +1,6 @@
 'use server'
 import {sourceReceipt} from '@/lib/citations'
-import {authorizeSources} from '@/lib/evidenceInspection'
+import {authorizeSources, inspectSources} from '@/lib/evidenceInspection'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { actionPath, actionSeed, readCorrectiveAction } from '@/lib/correctiveActions'
@@ -24,6 +24,7 @@ function fields(form: FormData) {
   }
 }
 const notices: Record<string, string> = {
+  'Connector source changed': 'A selected source changed or was removed. Create a new proposal using current evidence.',
   'Workflow grant changed': 'This workflow grant changed. Review its current definition before starting a new run.',
   'Workflow task differs from grant': 'The proposed task must match the authorized playbook steps and assignment.',
   'Workflow evidence changed': 'The original reports no longer meet the workflow threshold.',
@@ -76,7 +77,10 @@ export async function changeAction(
   form: FormData,
 ) {
   const scope = await workspaceScope({ location })
-  await readCorrectiveAction(scope, id)
+  const action = await readCorrectiveAction(scope, id)
+  if (['approve', 'start'].includes(op) &&
+    (await inspectSources(scope, action.sources.filter(s => s.kind === 'Connector').map(s => s.citation))).some(r => !r))
+    redirect(dashboardUrl(actionPath, { location, id, notice: notices['Connector source changed'] }))
   const { error } = await scope.admin.rpc('corrective_change', {
     p_id: id,
     p_location: location,

@@ -74,12 +74,15 @@ function dialogContent(type,ref){
     const m=threadMessages().find(msg=>msg.id===ref),x=scopedIssue(m?.reply.id);
     if(!canReviseIssue(x)||m.reply.kind!=="draft")return out("Plan unavailable",info("This plan has changed","Return to the current issue to review its next step."));
     if(m.reply.baseDraft!==undefined&&m.reply.baseDraft!==x.draft)return out("The instruction has changed",info("Review the current plan","Someone edited this instruction after the suggestion was created.")+btn("Open current plan","evidence-tab",x.id+"|Plan"));
-    return out("Review revised instruction",form("plan",field("Instruction",textArea("draft",m.reply.draft))+field("Timing",inp("due",x.due)),"Apply revised plan",x.id),x.id)
+    const consent=m.reply.contextConsent?'<input type="hidden" name="contextConsent" value="'+esc(m.reply.contextConsent)+'">':"";
+    return out("Review revised instruction",contextCitations(m.reply)+form("plan",consent+field("Instruction",textArea("draft",m.reply.draft))+field("Timing",inp("due",x.due)),"Apply revised plan",x.id),x.id)
   }
   case "reject":
   return out("Request a revision",form("reject",field("What should change?",textArea("reason","")),"Return plan for revision",ref),ref);
   case "assistant-approve":
-  return out("Review employee instruction",'<blockquote>'+esc(x.draft)+'</blockquote>'+line("Recipient",x.owner)+line("Destination",x.channel||"Workspace task")+btn(x.channel?"Approve and send":"Approve instruction","confirm-instruction",x.id,"","btn primary")+btn("Edit instruction","edit-plan",x.id,"pencil"),x.id);
+  return out("Review employee instruction",'<blockquote>'+esc(x.draft)+'</blockquote>'+contextCitations(x)+line("Recipient",x.owner)+line("Destination",x.channel||"Workspace task")+
+    (x.sourceChanged?info("A selected source changed","Request a revision and prepare a new instruction using current sources.")+btn("Request a revision","reject",x.id):
+      btn(x.channel?"Approve and send":"Approve instruction","confirm-instruction",x.id,"","btn primary")+btn("Edit instruction","edit-plan",x.id,"pencil")),x.id);
   case "new-device":
   return out("Add a device",formDevice(null),"Device setup");
   case "edit-device":
@@ -93,7 +96,12 @@ function dialogContent(type,ref){
   case "sent-feedback":
   return out("Feedback received",'<div class="successBanner">'+icon("circle-check",32)+'<h3>Thank you for sharing.</h3><p>Your anonymous feedback has been recorded.</p></div>'+btn("View submission","feedback",ref,"message-square-text","btn primary"));
   case "integration":
-  return out(ref,connectDetail(ref),"Connection details");
+  return out(ref,["Google Drive","Gmail"].includes(ref)?contextDetail(ref):connectDetail(ref),"Connection details");
+  case "context-preview":
+  return out("Review selected documents",contextPreview());
+  case "context-disconnect":
+  return out("Disconnect Google Drive?",info("Remove selected documents","This removes Google Drive documents from this workspace's answers and pending work.")+
+    btn("Disconnect Google Drive","context-disconnect","","unlink","btn primary"));
   case "connect":
   return out("Authorize "+ref,form("connect",line("Workspace",b.name)+field("Location",select("loc",b.locs,db.location))+info("Permission review","Choose a channel in Slack. Replova can read recent messages and post an instruction after owner approval."),"Continue to Slack",ref),"Connection permissions");
   case "sync-sources":

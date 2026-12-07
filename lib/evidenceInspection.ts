@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { checked, type pilotContext } from './pilot/access'
 import { sourceCitation, validCitation, type Citation, type Inspection } from './citations'
 import type { AssistantTurn, Source } from './assistantTypes'
+import { inspectContext } from './workspaceContext'
 
 type Owner = Pick<Awaited<ReturnType<typeof pilotContext>>, 'admin' | 'account' | 'workspace' | 'locations'>
 type RecordRow = Omit<Inspection, 'workspace' | 'workspaceName' | 'locationName'> & { slot: number }
@@ -10,8 +11,16 @@ type RecordRow = Omit<Inspection, 'workspace' | 'workspaceName' | 'locationName'
 export async function inspectSources(owner: Owner, refs: (Citation | undefined)[]) {
   const verified = refs.flatMap((ref, index) => (validCitation(ref) ? [{ ref, index }] : []))
   const result: (Inspection | null)[] = Array(refs.length).fill(null)
-  for (let i = 0; i < verified.length; i += 100) {
-    const batch = verified.slice(i, i + 100)
+  const connectors = verified.filter(item => item.ref.type === 'connector')
+  const internal = verified.filter(item => item.ref.type !== 'connector')
+  const records = await inspectContext(owner, connectors.map(item => item.ref))
+  connectors.forEach((item, index) => {
+    const record = records[index]
+    const {offset, length} = item.ref
+    result[item.index] = record && { ...record, excerpt: offset !== undefined && length ? record.body.slice(offset, offset + length) : undefined }
+  })
+  for (let i = 0; i < internal.length; i += 100) {
+    const batch = internal.slice(i, i + 100)
     const rows = checked(
       await owner.admin.rpc('inspect_evidence', {
         p_actor: owner.account.auth_user_id,

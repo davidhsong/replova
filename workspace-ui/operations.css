@@ -1,5 +1,8 @@
 /* Shared owner workspace. Brand artwork keeps its publisher's colors. */
 .connectionsPage,.savingsPage{max-width:1180px;margin:0 auto}
+.contextRecord{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.contextRecord>div{min-width:0;overflow-wrap:anywhere}
+.contextRecord small{display:block}
 .directoryTools,.impactTools{display:flex;justify-content:space-between;gap:18px;align-items:center;border-bottom:1px solid var(--line);margin:30px 0 22px;padding-bottom:12px}
 .directoryTools .tabs,.impactTools .tabs{margin:0;padding:3px;gap:2px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--subtle)}
 .directoryTools .tabs button,.impactTools .tabs button{padding:7px 13px;font-size:13px;white-space:nowrap;border-radius:5px;min-height:31px;color:var(--muted)}
