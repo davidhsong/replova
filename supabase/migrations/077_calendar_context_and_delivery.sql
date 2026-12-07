@@ -162,4 +162,27 @@ grant execute on function public.context_calendar_connect(uuid,uuid,text,jsonb),
   public.context_calendar_approve(uuid,uuid,uuid,uuid,int,uuid,timestamptz,timestamptz),public.context_calendar_claim(uuid,uuid,uuid,uuid)
   to service_role;
 
+-- Disabled connectors must not consume the retrieval limit for enabled sources.
+create function public.context_search(w uuid, actor uuid, terms text[], providers text[]) returns setof public.context_sources
+language sql stable set search_path=public,pg_temp as $$
+  with query as (
+    select to_tsquery('simple',string_agg(quote_literal(word),' | ')) as q
+    from unnest(terms) word where char_length(word) between 2 and 64
+  )
+  select s.* from context_sources s cross join query
+  where context_owner(w,actor) and s.workspace_id=w and s.provider=any(providers) and s.status='ready' and s.search @@ query.q
+    and (s.provider<>'drive' or exists(select from context_drive_connections c where c.workspace_id=w and c.id=s.connection_id and not c.expired))
+    and (s.provider<>'slack' or exists(select from dashboard_slack_sources g join restaurants l on l.id=g.location_id
+      where g.workspace_id=w and g.version=s.slack_grant and l.workspace_id=w and l.active and not g.sync_error))
+  order by ts_rank_cd(s.search,query.q) desc,s.synced_at desc,s.id limit 8
+$$;
+
+create or replace function public.context_search(w uuid, actor uuid, terms text[]) returns setof public.context_sources
+language sql stable set search_path=public,pg_temp as $$
+  select * from context_search(w,actor,terms,array['drive','gmail','slack','calendar'])
+$$;
+
+revoke all on function public.context_search(uuid,uuid,text[],text[]) from public,anon,authenticated;
+grant execute on function public.context_search(uuid,uuid,text[],text[]) to service_role;
+
 commit;

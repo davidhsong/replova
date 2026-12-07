@@ -55,6 +55,8 @@ test('Calendar context selection, approved writes and disconnect use one workspa
       "select id,digest from context_search($1,$2,array['weatherproofing'])",[w,actor])).rows
     assert.equal((await search(foreign)).length,0)
     assert.equal((await search(owner)).length,1)
+    const enabled = await db.query("select id from context_search($1,$2,array['weatherproofing'],array['drive','gmail','slack'])",[w,owner])
+    assert.equal(enabled.rows.length,0)
     const ref = {...(await search(owner))[0],workspace:w,type:'connector'}
     const items = (await db.query<{ id: string }>(
       'select id from tap_feedback where location_id=$1 and not is_test limit 2',[site])).rows

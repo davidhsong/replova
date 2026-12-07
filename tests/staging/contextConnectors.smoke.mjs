@@ -105,6 +105,7 @@ try {
       p_zone: 'America/Los_Angeles', p_limit: 5, p_active: true,
     }).throwOnError()
     assert.ok(location.data)
+    await owner.page.goto(origin + '/dashboard/connections', { waitUntil: 'domcontentloaded' })
     await owner.page.getByRole('button', { name: /Slack/ }).first().click()
     await owner.page.getByRole('button', { name: 'Review permissions', exact: true }).waitFor()
     const started = await owner.browserContext.request.post(origin + '/api/dashboard/workspace', {

@@ -83,6 +83,7 @@ export async function retrieveContext(owner: Reader, question: string): Promise<
   if (!terms.length || !owner.account.auth_user_id) return []
   const rows = checked(await owner.admin.rpc('context_search', {
     w: owner.workspace.id, actor: owner.account.auth_user_id, terms,
+    providers: ['drive','gmail',...(slackConfigured()?['slack']:[]),...(calendarConfigured()?['calendar']:[])],
   })) as ContextRow[]
   const access = await providerAccess(owner)
   const live = await checkConnectorRows(owner.admin, owner.workspace.id, rows.filter(row=>access[row.provider]))
