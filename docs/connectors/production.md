@@ -19,8 +19,8 @@ Use this checklist for the Google production project and private Netlify environ
    | `CONTEXT_DRIVE_CLIENT_ID` | Dedicated Drive web OAuth client ID. Owner confirmed it is saved in Production with Functions access. |
    | `CONTEXT_DRIVE_CLIENT_SECRET` | Dedicated Drive client secret, stored as sensitive. Owner confirmed it is saved in Production with Functions access. |
    | `CONTEXT_DRIVE_ENCRYPTION_KEY` | Independently generated 32-byte random key in base64. Verified the secret has a Production entry and Functions access. Retain it across releases. |
-   | `CONTEXT_GMAIL_CLIENT_ID` | HTTP Deployments → Authorization Resource → OAuth Client ID |
-   | `CONTEXT_GMAIL_SERVICE_ACCOUNT` | HTTP Deployments → Authorization Resource → Service Account Email |
+   | `CONTEXT_GMAIL_CLIENT_ID` | HTTP Deployments → Authorization Resource → OAuth Client ID. Netlify Production value matches the production Google project number and differs from the Drive client. Functions access verified. |
+   | `CONTEXT_GMAIL_SERVICE_ACCOUNT` | HTTP Deployments → Authorization Resource → Service Account Email. Netlify Production value matches the production Google project number. Functions access verified. |
    | `CONTEXT_CONNECTOR_FOUNDER_EMAIL` | Verified `davidhsongg@gmail.com` for the approved founder test |
    | `CONTEXT_DRIVE_RELEASE`, `CONTEXT_GMAIL_RELEASE` | Leave empty during prep. After approval, set each authorized provider to `founder`. Use `approved` only after that provider's external readiness and live business approval are verified. |
 
