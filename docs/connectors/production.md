@@ -16,8 +16,8 @@ Use this checklist for the Google production project and private Netlify environ
    | --- | --- |
    | `NEXT_PUBLIC_BASE_URL`, `NEXT_PUBLIC_APP_URL` | `https://www.replova.app` |
    | `NEXT_PUBLIC_SUPABASE_URL` | `https://rxapxrlkfjpauounengo.supabase.co` |
-   | `CONTEXT_DRIVE_CLIENT_ID` | Dedicated Drive web OAuth client ID |
-   | `CONTEXT_DRIVE_CLIENT_SECRET` | Dedicated Drive client secret, stored as sensitive |
+   | `CONTEXT_DRIVE_CLIENT_ID` | Dedicated Drive web OAuth client ID. Owner confirmed it is saved in Production with Functions access. |
+   | `CONTEXT_DRIVE_CLIENT_SECRET` | Dedicated Drive client secret, stored as sensitive. Owner confirmed it is saved in Production with Functions access. |
    | `CONTEXT_DRIVE_ENCRYPTION_KEY` | Independently generated 32-byte random key in base64, stored as sensitive and retained across releases |
    | `CONTEXT_GMAIL_CLIENT_ID` | HTTP Deployments → Authorization Resource → OAuth Client ID |
    | `CONTEXT_GMAIL_SERVICE_ACCOUNT` | HTTP Deployments → Authorization Resource → Service Account Email |
