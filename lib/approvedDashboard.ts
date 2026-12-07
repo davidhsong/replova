@@ -57,7 +57,8 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
   const pref=Object.fromEntries(prefs.map(p=>[p.setting,p.value]))
   const name=pref.profile?.name || roster.find(p=>p.is_workspace_owner)?.display_name || account.owner_email
   const feedbackById=new Map(submissions.map(f=>[f.id,f]))
-  const slack=ids.length?checked(await admin.from('dashboard_slack_sources').select('location_id,channel_name,team_name,synced_at,sync_error,records,version').eq('workspace_id',workspace.id).in('location_id',ids))??[]:[]
+  const slack=ids.length&&slackConfigured()?checked(await admin.from('dashboard_slack_sources').select('location_id,channel_name,team_name,synced_at,sync_error,records,version').eq('workspace_id',workspace.id).in('location_id',ids)
+    .eq('team_id',process.env.CONTEXT_SLACK_TEST_TEAM!).eq('channel_id',process.env.CONTEXT_SLACK_TEST_CHANNEL!))??[]:[]
   const links=new Map<string,string[]>()
   function link(feedback:string,id:string){links.set(feedback,[...links.get(feedback)??[],id])}
   const [context, invalid] = await Promise.all([
@@ -68,7 +69,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
       ...cases.map(row => contextDependencies(row.context_dependencies)),
     ]),
   ])
-  const contextTitles = new Map([...context.drive.records,...context.gmail.records].map(record=>[record.id,record.title]))
+  const contextTitles = new Map([...context.drive.records,...context.gmail.records,...context.slackRecords].map(record=>[record.id,record.title]))
   const issueRows=cases.map(row=>{
     const f=feedbackById.get(row.feedback_id)
     if(f)link(f.id,row.id)
@@ -76,8 +77,9 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     const source=slack.find(s=>s.location_id===row.location_id&&!s.sync_error&&s.synced_at)
     const refs=contextDependencies(row.context_dependencies)
     const sourceChanged=invalid(refs)
+    const canSend=source && refs.every(ref=>context.slackRecords.some(record=>record.id===ref.id && record.slack_grant===source.version))
     return {id:row.id,locationId:row.location_id,loc:labels[row.location_id],stage:row.stage==='inspect'&&row.activity.at(-1)?.action==='reject'?'rejected':row.stage,title:row.title,
-      channel:refs.length?undefined:source?.channel_name,grant:refs.length?undefined:source?.version,delivery:row.dashboard_internal_tasks?.dashboard_deliveries,
+      channel:canSend?source.team_name+' / #'+source.channel_name.replace(/^#/,''):undefined,grant:canSend?source.version:undefined,delivery:row.dashboard_internal_tasks?.dashboard_deliveries,
       contextPlan:refs.length>0,sourceChanged,
       citations:sourceChanged?[]:refs.flatMap(ref=>contextTitles.has(ref.id)?[{label:contextTitles.get(ref.id),href:contextLink(ref)}]:[]),
       sources:(source?.records??[]).filter((m:{body:string})=>row.title.length>=4&&m.body.toLowerCase().includes(row.title.toLowerCase())).map((m:{at:number;body:string})=>({

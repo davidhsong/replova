@@ -12,7 +12,7 @@ import { billingDecision,chooseDashboardPlan } from '@/lib/dashboardSubscription
 import { purchaseCustomer,walletChange } from '@/lib/dashboardWallet'
 import {dashboardQuestion} from '@/lib/dashboardQuestion'
 import {accountCanActivateNewLocations} from '@/lib/accountEntitlements'
-import {startSlack,syncSlack,disconnectSlack,deliverSlack} from '@/lib/dashboardSlack'
+import {startSlack,syncSlack,disconnectSlack,deliverSlack,slackConfigured} from '@/lib/dashboardSlack'
 import { contextDependencies, inspectContext } from '@/lib/workspaceContext'
 import { hashContext } from '@/lib/contextDrive'
 
@@ -72,7 +72,8 @@ export async function POST(req:Request){
   }
   if(!['checkout','theme'].includes(action)&&!await accountCanActivateNewLocations(account))
     return json({error:'Active membership is required.'},403)
-  if(action==='connect'&&fields.app==='Slack'&&loc)return json(await startSlack(scope,loc.id))
+  if(action==='connect'&&fields.app==='Slack'&&loc)
+    return slackConfigured()?json(await startSlack(scope,loc.id)):bad('Slack is unavailable.')
   if(action==='sync-connector'&&fields.app==='Slack'&&loc)
     return await syncSlack(scope,loc.id)?json({saved:true}):bad('Slack did not confirm synchronization. Review the channel permissions and retry.')
   if(action==='confirm-disconnect'&&fields.app==='Slack'&&loc)
@@ -203,12 +204,14 @@ export async function POST(req:Request){
         .eq('id',id).eq('version',version).maybeSingle())
       if(!row)return stale()
       const refs=contextDependencies(row.context_dependencies)
-      if(action==='approve-send'&&refs.length)return bad('Instructions based on selected sources can be assigned as internal tasks.')
+      if(action==='approve-send'&&!slackConfigured())return bad('Slack is unavailable.')
       if((await inspectContext(scope,refs)).some(r=>!r))return unavailable()
     }
     const changed=await admin.rpc('dashboard_case_action',{p_workspace:workspace.id,p_user:user.id,p_location:loc.id,p_id:id,p_action:action,
       p_version:version,p_text:text(action==='verify'?'observation':action==='approve-send'?'grant':'draft',2000),p_timing:text('due',150)})
     if(changed.error?.message==='Connector source changed')return unavailable()
+    if(changed.error?.message==='Connector draft requires an internal task')return bad('This instruction can be assigned as an internal task.')
+    if(changed.error?.message==='Channel authorization changed')return stale()
     const saved=checked(changed)
     if(saved&&action==='approve-send'&&!await deliverSlack(scope,loc.id,id))return json({saved:true,warning:'Instruction approved. Slack delivery requires reconciliation.'})
     return saved?json({id:saved}):stale()
