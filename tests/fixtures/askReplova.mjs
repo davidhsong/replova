@@ -7,9 +7,13 @@ export const harborleafQuestion="At Harborleaf West Store on Saturday, three dif
 
 export const harborleafAnswer={
   heading:"Review is triggered",
-  body:"The three reports at 2:05, 2:19, and 2:34 p.m. are within 45 minutes, so they meet the policy threshold, provided they are independent reports of the same issue at the same store. The threshold is reached at 2:34 p.m.; the acknowledgement is due by 2:46 p.m. Mira Vale is responsible as acting shift lead. Record it in the Indigo Shift Ledger using routing code KITE-4827. Jules Reed reviews the proposed corrective action. The authorized sources do not establish the supplier reconciliation reference for the West Store winter shipment.",
+  body:"Yes. The three independent reports at 2:05, 2:19, and 2:34 p.m. are at the same store and fall within 45 minutes, reaching the policy threshold at 2:34 p.m. The exact routing code is **KITE-4827**. The acting shift lead, **Mira Vale**, must acknowledge the review by **2:46 p.m.** (within 12 minutes of the threshold). Record the report times, routing code, and acknowledgment time in the **Indigo Shift Ledger**. **Mira Vale** records the review; **Jules Reed**, the store manager, reviews the proposed corrective action. [0][1]\n\nThe supplied authorized documents do not establish a supplier reconciliation reference for the West Store winter shipment. [0][1]",
   at:1796644260000,
-  citations:[citedSource("Harborleaf Service Policy","6"),citedSource("Harborleaf West Store Handoff","7")],
+  citations:[citedSource("Harborleaf West Store Handoff","7"),citedSource("Harborleaf Service Policy","6")],
+  contextDependencies:["6","7"].map(id=>{
+    const params=new URLSearchParams(citedSource("",id).href.split("?")[1]);
+    return {type:"connector",id:params.get("source"),workspace:params.get("workspace"),digest:params.get("revision")};
+  }),
   trace:{scope:"All locations",steps:[
     {command:"feedback.list",result:"Read 1 recent customer reports"},
     {command:"issues.list",result:"Read 1 current issues"},

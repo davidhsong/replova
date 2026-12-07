@@ -98,11 +98,16 @@ function answerActions(m){
 }
 function turnMarkup(m){
   return '<div class="question" tabindex="-1" data-chat-id="'+esc(m.id)+'">'+esc(m.q)+'</div><article class="reply" data-response="'+esc(m.id)+'"><strong class="answerBy">'+appLogo(16)+'Replova</strong><div class="answerContent">'+
-    formatAnswer(m.reply)+contextCitations(m.reply)+answerActions(m)+renderReceipt(m)+'</div></article>';
+    formatAnswer(m.reply)+contextCitations(m.reply,true)+answerActions(m)+renderReceipt(m)+'</div></article>';
 }
-function contextCitations(reply){
-  const links=linkedContextCitations(reply);
-  return links.length?'<div class="receiptCites">'+links.map(ref=>'<a class="cite" href="'+esc(ref.href)+'" target="_blank" rel="noopener noreferrer">'+esc(ref.label)+'</a>').join("")+'</div>':"";
+function contextCitations(reply,skipInline=false){
+  const used=new Set();
+  if(skipInline&&typeof reply.body==="string"){
+    const refs=answerReferences(reply);
+    for(const marker of reply.body.matchAll(/\[(\d+)\]/g))used.add(refs.get(Number(marker[1]))?.href);
+  }
+  const links=linkedContextCitations(reply).filter(ref=>!used.has(ref.href));
+  return links.length?'<div class="receiptCites">'+links.map(ref=>answerCitation(ref)).join("")+'</div>':"";
 }
 function starterQuestions(x){
   if(x)return ["What evidence supports this issue?","What is the next action?","What happened most recently?"];

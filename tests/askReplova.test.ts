@@ -47,3 +47,15 @@ test('History uses the conversation topic for long, vague, and untitled saved ch
     heading: 'Slack receipt', body: 'Open the delivery receipt.', historyTitle: 'Slack task delivery receipts',
   } }]), 'Slack task delivery receipts')
 })
+
+test('Inline links use prompt indices for saved and new answers independently of findings order', () => {
+  const replay = ui.formatAnswer(harborleafAnswer)
+  assert.doesNotMatch(replay, /\[[01]\]/)
+  assert.deepEqual([...replay.matchAll(/class="cite inlineCitation"[^>]*>([^<]+)/g)].map(match => match[1]),
+    ['Harborleaf Service Policy', 'Harborleaf West Store Handoff', 'Harborleaf Service Policy', 'Harborleaf West Store Handoff'])
+  const indexed = { ...harborleafAnswer, body:'First [3], second [2].',
+    citations: harborleafAnswer.citations.map((ref, i) => ({ ...ref, sourceIndex:2+i })) }
+  const current = ui.formatAnswer(indexed)
+  assert.ok(current.indexOf('Harborleaf Service Policy') < current.indexOf('Harborleaf West Store Handoff'))
+  assert.equal(ui.contextCitations(indexed, true), '')
+})

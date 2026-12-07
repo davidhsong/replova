@@ -139,7 +139,16 @@ function formatAnswer(r){
     const text=item.record?evidenceExcerpt(item.record):item.text;
     return '<li>'+(item.label?'<strong>'+esc(item.label)+'</strong> ':'')+esc(text)+(item.details?.length?'<ul>'+item.details.map(d=>'<li>'+esc(d)+'</li>').join("")+'</ul>':"")+'</li>';
   }).join("")+'</ul></section>').join("");
-  return '<h3>'+esc(title)+'</h3><p class="answerLead">'+esc(r.body)+'</p>'+groups;
+  const references=answerReferences(r);
+  const body=typeof r.body==="string"?r.body:"";
+  let text="",start=0;
+  for(const marker of body.matchAll(/\[(\d+)\]/g)){
+    const ref=references.get(Number(marker[1]));
+    if(!ref)continue;
+    text+=esc(body.slice(start,marker.index))+(ref.href?answerCitation(ref,"inlineCitation"):receiptButton(ref));
+    start=marker.index+marker[0].length;
+  }
+  return '<h3>'+esc(title)+'</h3><p class="answerLead">'+text+esc(body.slice(start))+'</p>'+groups;
 }
 function receiptButton(ref){
   if(ref.action==="feedback"&&(!byId(B().feedback,ref.ref)||byId(B().feedback,ref.ref).flag))return '<span class="cite">Report unavailable</span>';
@@ -153,6 +162,31 @@ function linkedContextCitations(reply){
     const params=new URLSearchParams(ref.href.slice(prefix.length));
     return uuid.test(params.get("workspace"))&&uuid.test(params.get("source"))&&/^[0-9a-f]{64}$/.test(params.get("revision"));
   });
+}
+function answerCitation(ref,className=""){
+  return '<a class="cite '+className+'" href="'+esc(ref.href)+'" target="_blank" rel="noopener noreferrer">'+esc(ref.label)+'</a>';
+}
+function answerReferences(reply){
+  const citations=linkedContextCitations(reply);
+  const byIndex=new Map();
+  const internal=(Array.isArray(reply.trace?.evidence)?reply.trace.evidence:[])
+    .filter(ref=>["feedback","issue"].includes(ref?.action)&&typeof ref.ref==="string"&&typeof ref.label==="string")
+    .map(({action,ref,label,sourceIndex})=>({action,ref,label,sourceIndex}));
+  for(const ref of [...internal,...citations]){
+    if(Number.isSafeInteger(ref.sourceIndex)&&ref.sourceIndex>=0)byIndex.set(ref.sourceIndex,ref);
+  }
+  // Older answers list connector dependencies in prompt order, ahead of any history dependencies.
+  const dependencies=Array.isArray(reply.contextDependencies)?reply.contextDependencies:[];
+  dependencies.forEach((dep,index)=>{
+    if(byIndex.has(index)||dep?.type!=="connector")return;
+    const match=citations.find(ref=>{
+      if(ref.sourceIndex!==undefined)return false;
+      const params=new URLSearchParams(ref.href.split("?")[1]);
+      return params.get("workspace")===dep.workspace&&params.get("source")===dep.id&&params.get("revision")===dep.digest;
+    });
+    if(match)byIndex.set(index,match);
+  });
+  return byIndex;
 }
 function renderReceipt(m){
   const r=m.reply,trace=r.trace;

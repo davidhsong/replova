@@ -15,7 +15,8 @@ const cons = Object.fromEntries(['Slack','Homebase','Google Drive','Gmail','Goog
   .map(name => [name,{status:'Unavailable',sources:[],configured:name==='Google Drive'}]))
 const newQuestion = 'How do I check whether a supplier follow-up reached the team?'
 const newAnswer = {
-  heading:'Checking a delivery',body:'Open the delivery receipt and verify the destination and confirmation time.',
+  ...harborleafAnswer,
+  citations:harborleafAnswer.citations.map((citation,index)=>({...citation,sourceIndex:1-index})),
   historyTitle:'Supplier follow-up delivery',at:harborleafAnswer.at,
   trace:{scope:location,steps:[],evidence:[]},
 }
@@ -51,6 +52,22 @@ try {
       return route.abort()
     })
     await page.goto(origin+'/dashboard/connections')
+    const verifyInline = async () => {
+      const inline = page.locator('.answerLead .inlineCitation')
+      assert.deepEqual(await inline.allTextContents(), [
+        'Harborleaf Service Policy','Harborleaf West Store Handoff','Harborleaf Service Policy','Harborleaf West Store Handoff',
+      ])
+      for (const citation of harborleafAnswer.citations) {
+        const links = inline.filter({hasText:citation.label})
+        assert.equal(await links.count(),2)
+        assert.equal(await links.first().getAttribute('href'),citation.href)
+      }
+      assert.doesNotMatch(await page.locator('.answerLead').innerText(),/\[[01]\]/)
+      assert.equal(await inline.evaluateAll(links=>links.every(link=>{
+        const line=link.closest('.answerLead')!.getBoundingClientRect(), box=link.getBoundingClientRect()
+        return box.left>=line.left && box.right<=line.right+1
+      })),true)
+    }
     const history = page.getByRole('button',{name:'Chat history',exact:true})
     for (const fixture of conversationFixtures) {
       await history.click()
@@ -68,14 +85,15 @@ try {
       if (fixture===conversationFixtures[1]) assert.equal(label.clipped,false)
       await row.click()
       assert.deepEqual(await page.locator('.question').allTextContents(),fixture.turns.map(turn=>turn.q))
-      assert.deepEqual(await page.locator('.answerLead').allTextContents(),fixture.turns.map(turn=>turn.reply.body))
-      if (fixture!==conversationFixtures[0]) continue
+      if (fixture!==conversationFixtures[0]) {
+        assert.deepEqual(await page.locator('.answerLead').allTextContents(),fixture.turns.map(turn=>turn.reply.body))
+        continue
+      }
+      await verifyInline()
       const receipt = page.locator('.receipt')
       await receipt.locator('summary').click()
       assert.doesNotMatch(await receipt.innerText(),/No supporting records found/)
       for (const step of harborleafAnswer.trace.steps) assert.match(await receipt.innerText(),new RegExp(step.command))
-      for (const citation of harborleafAnswer.citations)
-        assert.equal(await page.getByRole('link',{name:citation.label,exact:true}).getAttribute('href'),citation.href)
     }
     await page.waitForFunction(() => !document.querySelector('#dialog')?.hasAttribute('open'))
     assert.deepEqual([...new Set(actions)],['chat-view'],'History opening cannot request a model answer')
@@ -89,10 +107,11 @@ try {
     answer.resolve()
     assert.equal((await persisted).postDataJSON().fields.message.reply.historyTitle,newAnswer.historyTitle)
     assert.equal(await page.locator('[data-chat-state]').count(),0)
+    await verifyInline()
     await history.click()
     await page.getByRole('button',{name:newAnswer.historyTitle,exact:true}).click()
     assert.deepEqual(await page.locator('.question').allTextContents(),[newQuestion])
-    assert.deepEqual(await page.locator('.answerLead').allTextContents(),[newAnswer.body])
+    await verifyInline()
     assert.equal(actions.filter(action=>action==='question').length,1,'Only the explicit submission requested the fixture answer')
     assert.deepEqual(errors,[])
     await page.close()
