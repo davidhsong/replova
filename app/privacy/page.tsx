@@ -87,6 +87,17 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    heading: 'Connected Google Drive and Gmail sources',
+    content: (
+      <>
+        <p>Workspace owners can choose individual Google Docs or explicitly share the current Gmail message. Replova stores selected source text and metadata for the authorized workspace. Drive access is limited to files selected through Google and is used to refresh those files. Gmail access is limited to the current message when the owner confirms sharing.</p>
+        <p>When you ask a question or draft an action, Replova can send relevant excerpts to OpenAI to answer your request. Replova requests non-persistent API responses. Replova uses this data to provide these workspace features and does not use it to train a generalized AI model.</p>
+        <p>You can remove a source in Connections to prevent its use in new answers. Disconnecting Drive removes its connection and imported Docs. Uninstalling the Gmail add-on does not delete a snapshot you previously shared. Remove the snapshot in Connections.</p>
+        <p>Replova’s use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+      </>
+    ),
+  },
+  {
     heading: 'Career applicants',
     content: (
       <p>

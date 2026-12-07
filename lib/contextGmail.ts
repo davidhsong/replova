@@ -7,6 +7,7 @@ import { contextNonce, hashContext } from './contextDrive'
 import { externalId, gmailText, textLimit } from './contextConnectorText'
 import { gmailConfigured } from './workspaceContext'
 import { isUuid } from './playbook'
+import { contextProviderAccess } from './contextRelease'
 
 const auth = new OAuth2Client()
 const endpoint = (step: string) => new URL('/api/connectors/gmail/' + step, BASE_URL).href
@@ -93,8 +94,11 @@ async function gmailMessageAction(step: string, user: { email: string; sub: stri
   const verified = await admin.auth.admin.getUserById(account.auth_user_id)
   if (verified.error || !verified.data.user?.email_confirmed_at || verified.data.user.email?.toLowerCase() !== account.owner_email.toLowerCase())
     return notification('A verified Replova workspace owner is required.')
-  const spaces = delegated ? [delegated] : checked(await admin.from('business_workspaces').select('id,name').eq('account_id', account.id)
+  const candidates = delegated ? [delegated] : checked(await admin.from('business_workspaces').select('id,name').eq('account_id', account.id)
     .eq('status', 'active').order('name').limit(100)) ?? []
+  const access = await Promise.all(candidates.map(space => contextProviderAccess(admin, space.id,
+    { id: account.auth_user_id, email: account.owner_email }, 'gmail')))
+  const spaces = candidates.filter((_, i) => access[i])
   if (!spaces.length) return notification('No active Replova workspace is available.')
 
   if (step === 'choose') {

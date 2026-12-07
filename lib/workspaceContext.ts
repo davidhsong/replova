@@ -4,10 +4,11 @@ import { validCitation, type Citation, type Inspection } from './citations'
 import { checkDriveRows, driveConfigured, type ContextAdmin, type ContextRow } from './contextDrive'
 import { matchingPassage, searchTerms } from './contextConnectorText'
 import { checked } from './pilot/access'
+import { contextProviderAccess, contextProviderEnabled } from './contextRelease'
 
-type Reader = { admin: ContextAdmin; workspace: { id: string; name: string }; account: { auth_user_id: string | null } }
+type Reader = { admin: ContextAdmin; workspace: { id: string; name: string }; account: { auth_user_id: string | null; owner_email: string } }
 export function gmailConfigured() {
-  return !!(process.env.CONTEXT_GMAIL_CLIENT_ID && process.env.CONTEXT_GMAIL_SERVICE_ACCOUNT)
+  return !!(contextProviderEnabled('gmail') && process.env.CONTEXT_GMAIL_CLIENT_ID && process.env.CONTEXT_GMAIL_SERVICE_ACCOUNT)
 }
 export function connectorExternalLink(row: ContextRow) {
   return row.provider === 'drive'
@@ -21,31 +22,42 @@ export function contextLink(ref: Citation) {
     workspace: ref.workspace!, source: ref.id, revision: ref.digest!,
   })
 }
-export async function contextSettings(admin: ContextAdmin, workspace: string) {
-  const drive = driveConfigured(), gmail = gmailConfigured()
-  const [connection, sources] = await Promise.all([
-    admin.from('context_drive_connections').select('email,expired').eq('workspace_id', workspace).maybeSingle().then(checked),
-    admin.from('context_sources').select('id,provider,title,origin,sender,status,original_date,synced_at')
-      .eq('workspace_id', workspace).order('title').limit(550).then(checked),
+async function providerAccess({ admin, workspace, account }: Reader) {
+  const owner = { id: account.auth_user_id, email: account.owner_email }
+  return Promise.all([
+    contextProviderAccess(admin, workspace.id, owner, 'drive'),
+    contextProviderAccess(admin, workspace.id, owner, 'gmail'),
   ])
-  const docs = sources?.filter(s => s.provider === 'drive') ?? []
-  const mail = sources?.filter(s => s.provider === 'gmail') ?? []
+}
+
+export async function contextSettings(reader: Reader) {
+  const { admin, workspace: { id: workspace } } = reader
+  const [drive, gmail] = await providerAccess(reader)
+  const [connection, sources] = await Promise.all([
+    drive ? admin.from('context_drive_connections').select('email,expired').eq('workspace_id', workspace).maybeSingle().then(checked) : null,
+    drive || gmail ? admin.from('context_sources').select('id,provider,title,origin,sender,status,original_date,synced_at')
+      .eq('workspace_id', workspace).order('title').limit(550).then(checked) : [],
+  ])
+  const docs = drive ? sources?.filter(s => s.provider === 'drive') ?? [] : []
+  const mail = gmail ? sources?.filter(s => s.provider === 'gmail') ?? [] : []
   return {
-    drive: { status: connection ? connection.expired ? 'Error' : 'Connected' : drive ? 'Disconnected' : 'Unavailable',
-      configured: drive, email: connection?.email, records: docs, sources: [],
+    drive: { status: connection ? connection.expired ? 'Error' : 'Connected' : drive && driveConfigured() ? 'Disconnected' : 'Unavailable',
+      configured: drive && driveConfigured(), email: connection?.email, records: docs, sources: [],
       sync: Math.max(0, ...docs.map(doc => Date.parse(doc.synced_at || '') || 0)) },
-    gmail: { status: mail.length ? 'Connected' : gmail ? 'Disconnected' : 'Unavailable',
-      configured: gmail, records: mail, sources: [], sync: null },
+    gmail: { status: mail.length ? 'Connected' : gmail && gmailConfigured() ? 'Disconnected' : 'Unavailable',
+      configured: gmail && gmailConfigured(), records: mail, sources: [], sync: null },
   }
 }
 
 export async function retrieveContext(owner: Reader, question: string): Promise<Source[]> {
   const terms = searchTerms(question)
   if (!terms.length || !owner.account.auth_user_id) return []
+  const [drive, gmail] = await providerAccess(owner)
+  if (!drive && !gmail) return []
   const rows = checked(await owner.admin.rpc('context_search', {
     w: owner.workspace.id, actor: owner.account.auth_user_id, terms,
   })) as ContextRow[]
-  const live = await checkDriveRows(owner.admin, owner.workspace.id, rows)
+  const live = await checkDriveRows(owner.admin, owner.workspace.id, rows.filter(row => row.provider === 'drive' ? drive : gmail))
   return live.map(row => {
     const citation: Citation = { type: 'connector', id: row.id, workspace: owner.workspace.id, digest: row.digest! }
     const passage = matchingPassage(row.body || '', terms)
@@ -58,9 +70,12 @@ export async function inspectContext(owner: Reader, refs: Citation[], verifyGoog
   if (!refs.length) return []
   const matching = refs.filter(r => r.workspace === owner.workspace.id && r.digest)
   if (!matching.length) return refs.map(() => null)
+  const [drive, gmail] = await providerAccess(owner)
+  if (!drive && !gmail) return refs.map(() => null)
   const rows = checked(await owner.admin.from('context_sources').select('*').eq('workspace_id', owner.workspace.id)
     .eq('status', 'ready').in('id', [...new Set(matching.map(r => r.id))]).returns<ContextRow[]>()) ?? []
-  const live = verifyGoogle ? await checkDriveRows(owner.admin, owner.workspace.id, rows) : rows
+  const allowed = rows.filter(row => row.provider === 'drive' ? drive : gmail)
+  const live = verifyGoogle ? await checkDriveRows(owner.admin, owner.workspace.id, allowed) : allowed
   const map = new Map(live.map(row => [row.id, row]))
   return refs.map(ref => {
     const row = matching.includes(ref) && map.get(ref.id)

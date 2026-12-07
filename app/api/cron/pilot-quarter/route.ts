@@ -3,12 +3,13 @@ import { isAuthorizedCron } from '@/lib/cronAuth'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { checked } from '@/lib/pilot/access'
 import { drainDrive, driveConfigured } from '@/lib/contextDrive'
+import { gmailConfigured } from '@/lib/workspaceContext'
 export async function GET(req: NextRequest) {
   if (!isAuthorizedCron(req)) return new Response('Unauthorized', { status: 401 })
   const admin = getSupabaseAdmin()
   const connectorsOnly = req.nextUrl.searchParams.get('scope') === 'context-connectors'
-  // Netlify can refresh its selected files while the other staging jobs remain on their existing scheduler.
-  if (driveConfigured() || process.env.CONTEXT_GMAIL_CLIENT_ID) {
+  // The existing quarterly scheduler can also refresh selected files.
+  if (driveConfigured() || gmailConfigured()) {
     await Promise.allSettled([
       admin.from('context_consents').delete().lt('expires_at', new Date().toISOString()).then(checked),
       drainDrive(admin, undefined, connectorsOnly ? 1 : 4),

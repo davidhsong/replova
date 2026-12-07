@@ -112,7 +112,7 @@ async function run() {
     email,
   ])
   await client.query(
-    "select * from provision_replova_account_workspace_internal($1,$2,'Pilot Studio','growth')",
+    "select * from provision_replova_account_workspace($1,$2,'Pilot Studio','growth')",
     [userId, email],
   )
   await client.query('update accounts set terms_accepted_at=now()')
@@ -198,7 +198,7 @@ async function run() {
   const secondSession={...session,user:secondUser,access_token:jwt('authenticated',secondUser.id)}
   if (evidenceRun) {
     await client.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[secondUser.id,secondUser.email])
-    await client.query("select * from provision_replova_account_workspace_internal($1,$2,'Second business','growth')",[secondUser.id,secondUser.email])
+    await client.query("select * from provision_replova_account_workspace($1,$2,'Second business','growth')",[secondUser.id,secondUser.email])
   }
   proxy = createServer(async (req, res) => {
     if(profile) trips.push(req.url.split('?')[0])

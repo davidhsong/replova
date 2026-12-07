@@ -4,6 +4,7 @@ import { BASE_URL } from './baseUrl'
 import { getSupabaseAdmin } from './supabase'
 import { checked } from './pilot/access'
 import { driveDocument, driveScope, externalId, textLimit } from './contextConnectorText'
+import { contextProviderEnabled } from './contextRelease'
 
 export type ContextAdmin = ReturnType<typeof getSupabaseAdmin>
 export type DriveActor = { admin: ContextAdmin; workspace: { id: string }; user: { id: string } }
@@ -31,7 +32,7 @@ export const hashContext = (value: string) => createHash('sha256').update(value)
 export const contextNonce = () => randomBytes(32).toString('base64url')
 
 export function driveConfigured() {
-  return !!(process.env.CONTEXT_DRIVE_CLIENT_ID && process.env.CONTEXT_DRIVE_CLIENT_SECRET && secretKey().length === 32)
+  return !!(contextProviderEnabled('drive') && process.env.CONTEXT_DRIVE_CLIENT_ID && process.env.CONTEXT_DRIVE_CLIENT_SECRET && secretKey().length === 32)
 }
 
 function seal(token: string, workspace: string, subject: string) {

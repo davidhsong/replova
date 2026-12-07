@@ -5,6 +5,7 @@ import { ConnectorError, checkDriveRows, drainDrive, driveConfigured, driveConne
 import { connectorExternalLink, contextSettings } from '@/lib/workspaceContext'
 import { checked } from '@/lib/pilot/access'
 import { isUuid } from '@/lib/playbook'
+import { contextProviderAccess, contextProviderEnabled } from '@/lib/contextRelease'
 
 export const maxDuration = 120
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } })
@@ -14,11 +15,13 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   if (params.get('workspace') !== scope.workspace.id) return json({ error: 'Workspace changed.' }, 409)
   const source = params.get('source')
-  if (!source) return json(await contextSettings(scope.admin, scope.workspace.id))
+  if (!source) return json(await contextSettings(scope))
   if (!isUuid(source)) return json({ error: 'Source unavailable.' }, 404)
+  if (!contextProviderEnabled('drive') && !contextProviderEnabled('gmail')) return json({ error: 'Source unavailable.' }, 404)
   const row = checked(await scope.admin.from('context_sources').select('*')
     .eq('workspace_id', scope.workspace.id).eq('id', source).eq('status', 'ready').maybeSingle<ContextRow>())
   if (!row || params.get('revision') !== row.digest ||
+    !(await contextProviderAccess(scope.admin, scope.workspace.id, { id: scope.user.id, email: scope.account.owner_email }, row.provider)) ||
     !(await checkDriveRows(scope.admin, scope.workspace.id, [row])).length)
     return json({ error: 'Source unavailable.' }, 404)
   return new Response(null, {
@@ -45,7 +48,8 @@ export async function POST(request: NextRequest) {
       checked(await admin.rpc('context_disconnect_drive', { w: workspace.id, actor: user.id }))
       return json({ saved: true })
     }
-    if (!driveConfigured()) return json({ error: 'Google Drive setup is pending.' }, 503)
+    if (!driveConfigured() || !(await contextProviderAccess(admin, workspace.id, { id: user.id, email: scope.account.owner_email }, 'drive')))
+      return json({ error: 'Google Drive is unavailable for this workspace.' }, 503)
     if (body.action === 'connect') return json({ url: await startDrive(scope) })
     const conn = await driveConnection(admin, workspace.id)
     if (!conn || conn.expired) return json({ error: 'Reconnect the Google account.' }, 409)

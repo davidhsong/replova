@@ -61,7 +61,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
   const links=new Map<string,string[]>()
   function link(feedback:string,id:string){links.set(feedback,[...links.get(feedback)??[],id])}
   const [context, invalid] = await Promise.all([
-    contextSettings(admin, workspace.id),
+    contextSettings(scope),
     unavailableContext(scope, [
       ...messages.map(m => contextDependencies(m.message?.reply?.contextDependencies)),
       ...oldMessages.map(m => contextDependencies(m.dependencies)),
