@@ -15,5 +15,6 @@ export async function GET(_request: Request, context: { params: Promise<{ page: 
   const approved = approvedMarketingPages.find(key => key === page)
   if (!approved) return new Response(null, { status: 404 })
   const markup = await readFile(join(process.cwd(), 'public-v5', 'approved', approved + '.html'), 'utf8')
-  return publicV5Response(approved, markup)
+  const localNavigation = markup.replace(/(<a\b[^>]*?\bhref=")https:\/\/www\.replova\.app\//g, '$1/')
+  return publicV5Response(approved, localNavigation)
 }
