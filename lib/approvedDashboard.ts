@@ -7,6 +7,7 @@ import { PLAN_ORDER } from '@/lib/pricing'
 import { type RunState, statusText } from '@/lib/pilot/workflow'
 import { dashboardCommerce } from '@/lib/dashboardCommerce'
 import { slackConfigured } from '@/lib/dashboardSlack'
+import { calendarSettings } from '@/lib/contextCalendar'
 import { contextDependencies, contextLink, contextSettings, unavailableContext } from '@/lib/workspaceContext'
 
 export async function approvedScope() {
@@ -50,7 +51,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     operational?teamDirectory(scope):[],
     ids.length?pages((a,b)=>admin.from('tap_placards').select('id,location_id,device_name,product_type,placement,created_at,revoked_at').in('location_id',ids).order('id').range(a,b)):[],
     ids.length?pages((a,b)=>admin.from('tap_feedback').select('id,location_id,placard_id,rating,comment,themes,praise_themes,created_at,urgent').in('location_id',ids).eq('is_test',false).order('id').range(a,b)):[],
-    ids.length?pages((a,b)=>admin.from('dashboard_cases').select('*,dashboard_internal_tasks(dashboard_deliveries(status,provider_reference))').in('location_id',ids).order('id').range(a,b)):[],
+    ids.length?pages((a,b)=>admin.from('dashboard_cases').select('*,dashboard_internal_tasks(dashboard_deliveries(status,provider_reference),context_calendar_deliveries(status,provider_link))').in('location_id',ids).order('id').range(a,b)):[],
     ids.length?pages((a,b)=>admin.from('issue_playbooks').select('id,location_id,theme,snapshot,state,owner_context,owner_verification,category_id,created_at,revision').in('location_id',ids).eq('is_test',false).is('archived_at',null).order('id').range(a,b)):[],
     operational?pages((a,b)=>admin.from('assistant_turns').select('id,conversation_id,question,answer,created_at,dependencies:evidence->dependencies,assistant_conversations!inner(user_id,workspace_id,location_id,location_ids,archived)').eq('assistant_conversations.workspace_id',workspace.id).eq('assistant_conversations.user_id',user.id).eq('assistant_conversations.archived',false).eq('status','complete').order('created_at').order('id').range(a,b)):[],
   ])
@@ -61,15 +62,16 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     .eq('team_id',process.env.CONTEXT_SLACK_TEST_TEAM!).eq('channel_id',process.env.CONTEXT_SLACK_TEST_CHANNEL!))??[]:[]
   const links=new Map<string,string[]>()
   function link(feedback:string,id:string){links.set(feedback,[...links.get(feedback)??[],id])}
-  const [context, invalid] = await Promise.all([
+  const [context, calendar, invalid] = await Promise.all([
     contextSettings(scope),
+    calendarSettings(admin,workspace.id),
     unavailableContext(scope, [
       ...messages.map(m => contextDependencies(m.message?.reply?.contextDependencies)),
       ...oldMessages.map(m => contextDependencies(m.dependencies)),
       ...cases.map(row => contextDependencies(row.context_dependencies)),
     ]),
   ])
-  const contextTitles = new Map([...context.drive.records,...context.gmail.records,...context.slackRecords].map(record=>[record.id,record.title]))
+  const contextTitles = new Map([...context.drive.records,...context.gmail.records,...context.slackRecords,...context.calendarRecords].map(record=>[record.id,record.title]))
   const issueRows=cases.map(row=>{
     const f=feedbackById.get(row.feedback_id)
     if(f)link(f.id,row.id)
@@ -78,8 +80,11 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     const refs=contextDependencies(row.context_dependencies)
     const sourceChanged=invalid(refs)
     const canSend=source && refs.every(ref=>context.slackRecords.some(record=>record.id===ref.id && record.slack_grant===source.version))
+    const calendarAllowed=calendar.selected && refs.every(ref=>context.calendarRecords.some(record=>record.id===ref.id && record.calendar_grant===calendar.selected!.id))
+    const calendarDelivery=row.dashboard_internal_tasks?.context_calendar_deliveries
     return {id:row.id,locationId:row.location_id,loc:labels[row.location_id],stage:row.stage==='inspect'&&row.activity.at(-1)?.action==='reject'?'rejected':row.stage,title:row.title,
-      channel:canSend?source.team_name+' / #'+source.channel_name.replace(/^#/,''):undefined,grant:canSend?source.version:undefined,delivery:row.dashboard_internal_tasks?.dashboard_deliveries,
+      channel:canSend?source.team_name+' / #'+source.channel_name.replace(/^#/,''):undefined,grant:canSend?source.version:undefined,delivery:row.dashboard_internal_tasks?.dashboard_deliveries || (calendarDelivery&&{...calendarDelivery,provider:'calendar'}),
+      calendar:calendarAllowed?{id:calendar.selected!.id,title:calendar.selected!.title,timezone:calendar.selected!.timezone}:null,
       contextPlan:refs.length>0,sourceChanged,
       citations:sourceChanged?[]:refs.flatMap(ref=>contextTitles.has(ref.id)?[{label:contextTitles.get(ref.id),href:contextLink(ref)}]:[]),
       sources:(source?.records??[]).filter((m:{body:string})=>row.title.length>=4&&m.body.toLowerCase().includes(row.title.toLowerCase())).map((m:{at:number;body:string})=>({
@@ -118,7 +123,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
       at:Date.parse(f.created_at),originalIssues:links.get(f.id)??[],
       issues:[...new Set([...(links.get(f.id)??[]),...(pref['associations:'+f.id]??[]).filter((id:string)=>issueLocations.get(id)===f.location_id)])],
       tags:[...new Set<string>(([...f.themes??[],...f.praise_themes??[]] as Mention[]).flatMap(t=>t.name?[t.name]:[]))],flag:pref['flag:'+f.id]===true})),
-    cons:Object.fromEntries(connectors.map(n=>[n,n==='Google Drive' ? context.drive : n==='Gmail' ? context.gmail : n==='Slack'&&slackConfigured()?{
+    cons:Object.fromEntries(connectors.map(n=>[n,n==='Google Drive' ? context.drive : n==='Gmail' ? context.gmail : n==='Google Calendar' ? calendar : n==='Slack'&&slackConfigured()?{
       status:slack.some(s=>s.sync_error)?'Error':slack.length?'Connected':'Disconnected',sources:slack.map(s=>labels[s.location_id]+' · '+s.channel_name),
       grants:slack.map(s=>({location:s.location_id,label:labels[s.location_id],channel:s.channel_name,version:s.version,error:s.sync_error})),
       sync:Math.max(0,...slack.filter(s=>s.synced_at).map(s=>Date.parse(s.synced_at))),workspace:slack[0]?.team_name||''}:{status:'Unavailable',sources:[],sync:null}])),notices:[],

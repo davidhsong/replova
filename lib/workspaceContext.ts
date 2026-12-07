@@ -6,6 +6,8 @@ import { matchingPassage, searchTerms } from './contextConnectorText'
 import { checked } from './pilot/access'
 import { slackConfigured, slackPermalink } from './dashboardSlack'
 import { contextProviderAccess, contextProviderEnabled } from './contextRelease'
+import { calendarConfigured, calendarSelection } from './contextCalendar'
+import { calendarEventLink } from './calendarEvent'
 
 type Reader = { admin: ContextAdmin; workspace: { id: string; name: string }; account: { auth_user_id: string | null; owner_email: string } }
 export function gmailConfigured() {
@@ -13,6 +15,7 @@ export function gmailConfigured() {
 }
 export async function connectorExternalLink(admin: ContextAdmin, row: ContextRow) {
   if (row.provider === 'slack') return slackPermalink(admin, row)
+  if (row.provider === 'calendar') return calendarEventLink(row.resource_key)
   return row.provider === 'drive'
     ? 'https://docs.google.com/document/d/' + encodeURIComponent(row.external_id) + '/edit' +
       (row.resource_key ? '?' + new URLSearchParams({ resourcekey: row.resource_key }) : '')
@@ -30,23 +33,26 @@ async function providerAccess({ admin, workspace, account }: Reader) {
     contextProviderAccess(admin, workspace.id, owner, 'drive'),
     contextProviderAccess(admin, workspace.id, owner, 'gmail'),
   ])
-  return { drive, gmail, slack: slackConfigured() }
+  return { drive, gmail, slack: slackConfigured(), calendar: calendarConfigured() }
 }
 
 export async function contextSettings(reader: Reader) {
   const { admin, workspace: { id: workspace } } = reader
   const {drive,gmail} = await providerAccess(reader)
-  const [connection, sources, slackRecords] = await Promise.all([
+  const [connection, sources, slackRecords, calendarRecords] = await Promise.all([
     drive ? admin.from('context_drive_connections').select('email,expired').eq('workspace_id', workspace).maybeSingle().then(checked) : null,
     drive || gmail ? admin.from('context_sources').select('id,provider,title,origin,sender,status,original_date,synced_at')
       .eq('workspace_id', workspace).in('provider',['drive','gmail']).order('title').limit(550).then(checked) : [],
     slackConfigured() ? admin.from('context_sources').select('id,title,slack_grant').eq('workspace_id', workspace)
       .eq('provider','slack').eq('status','ready').limit(500).then(checked) : [],
+    calendarConfigured() ? admin.from('context_sources').select('id,title,calendar_grant').eq('workspace_id',workspace)
+      .eq('provider','calendar').eq('status','ready').limit(50).then(checked) : [],
   ])
   const docs = drive ? sources?.filter(s => s.provider === 'drive') ?? [] : []
   const mail = gmail ? sources?.filter(s => s.provider === 'gmail') ?? [] : []
   return {
     slackRecords: slackRecords ?? [],
+    calendarRecords: calendarRecords ?? [],
     drive: { status: connection ? connection.expired ? 'Error' : 'Connected' : drive && driveConfigured() ? 'Disconnected' : 'Unavailable',
       configured: drive && driveConfigured(), email: connection?.email, records: docs, sources: [],
       sync: Math.max(0, ...docs.map(doc => Date.parse(doc.synced_at || '') || 0)) },
@@ -56,16 +62,19 @@ export async function contextSettings(reader: Reader) {
 }
 
 export async function checkConnectorRows(admin: ContextAdmin, workspace: string, rows: ContextRow[], verifyDrive = true) {
-  const driveAndMail = rows.filter(row => row.provider !== 'slack')
+  const driveAndMail = rows.filter(row => row.provider === 'drive' || row.provider === 'gmail')
   const verified = verifyDrive ? await checkDriveRows(admin, workspace, driveAndMail) : driveAndMail
   const grants = rows.flatMap(row => row.slack_grant ? [row.slack_grant] : [])
-  if (!grants.length || !slackConfigured()) return verified
-  const selected = checked(await admin.from('dashboard_slack_sources').select('version,restaurants!inner(active,workspace_id)')
+  const [calendar, selected] = await Promise.all([
+    rows.some(row => row.calendar_grant) ? calendarSelection(admin,workspace) : null,
+    grants.length && slackConfigured() ? admin.from('dashboard_slack_sources').select('version,restaurants!inner(active,workspace_id)')
     .eq('workspace_id', workspace).eq('restaurants.workspace_id',workspace).eq('restaurants.active',true)
     .eq('team_id', process.env.CONTEXT_SLACK_TEST_TEAM!).eq('channel_id', process.env.CONTEXT_SLACK_TEST_CHANNEL!)
-    .eq('sync_error',false).in('version', grants)) ?? []
+    .eq('sync_error',false).in('version', grants).then(checked) : [],
+  ])
   const available = new Set([...verified.map(row => row.id),
-    ...rows.filter(row => selected.some(grant => grant.version === row.slack_grant)).map(row => row.id)])
+    ...rows.filter(row => selected?.some(grant => grant.version === row.slack_grant) ||
+      (row.calendar_grant && calendar?.id === row.calendar_grant && calendar.synced_at)).map(row => row.id)])
   return rows.filter(row => available.has(row.id))
 }
 
@@ -100,7 +109,7 @@ export async function inspectContext(owner: Reader, refs: Citation[], verifyGoog
     return {
       title: row.title, body: row.body || '', original: contextLink(ref), digest: row.digest!, site: null,
       stamp: row.synced_at, workspace: owner.workspace.id, workspaceName: owner.workspace.name, locationName: 'Workspace',
-      metadata: { Provider: { drive: 'Google Drive', gmail: 'Gmail', slack: 'Slack' }[row.provider], 'External ID': row.external_id,
+      metadata: { Provider: { drive: 'Google Drive', gmail: 'Gmail', slack: 'Slack', calendar: 'Google Calendar' }[row.provider], 'External ID': row.external_id,
         Revision: row.revision, 'Last synced': row.synced_at, 'Message source': row.sender },
     }
   })

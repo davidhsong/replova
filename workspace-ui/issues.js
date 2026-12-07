@@ -180,6 +180,7 @@ function plan(x){
   (x.stage==="failed"||x.stage==="blocked"?info("Action needs recovery",x.error||"The previous delivery did not receive a confirmation. Retry after checking the connection."):"")+
   (vendor&&["discover","draft","requested","quotes","booking"].includes(x.stage)?vendorPlan(x):'<div class="draft"><div class="drafthead">'+icon(vendor?"mail":"message-square",17)+'<b>'+esc(vendor?"Service instruction":"Employee instruction")+'</b>'+(!out&&!["sent","booking"].includes(x.stage)?btn("Edit","edit-plan",x.id,"pencil","textbtn"):"")+'</div><p>'+esc(x.draft)+'</p><small>'+esc(x.owner)+' · '+esc(vendor?"Service mailbox":"Workspace task")+'</small></div>')+
   '<div class="planDetails">'+line("Purpose",x.summary)+line("Timing",x.due)+line("Authorization",vendor?"Owner approval for paid service":needsPlanApproval(x)?"Owner review before sending":"Preauthorized "+rules[key].toLowerCase())+line("Cost",vendor?(x.stage==="quotes"?"$"+x.price:x.price?"$"+x.price:"Estimate required"):"No additional spend")+line("Completion",vendor?"Provider confirms service completion":"Owner confirms task completion")+
+  (x.delivery?.provider_link?'<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(x.delivery.provider_link)+'">Open confirmed calendar event</a>':"")+
   '</div><div class="actionbar">'+btn(actionLabel(x),"perform",x.id,"","btn primary")+(["plan","draft","quotes"].includes(x.stage)?btn("Request revision","reject",x.id):"")+'</div></section>'
 }
 function actionLabel(x){

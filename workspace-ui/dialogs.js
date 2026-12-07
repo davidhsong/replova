@@ -82,7 +82,14 @@ function dialogContent(type,ref){
   case "assistant-approve":
   return out("Review employee instruction",'<blockquote>'+esc(x.draft)+'</blockquote>'+contextCitations(x)+line("Recipient",x.owner)+line("Destination",x.channel||"Workspace task")+
     (x.sourceChanged?info("A selected source changed","Request a revision and prepare a new instruction using current sources.")+btn("Request a revision","reject",x.id):
-      btn(x.channel?"Approve and send":"Approve instruction","confirm-instruction",x.id,"","btn primary")+btn("Edit instruction","edit-plan",x.id,"pencil")),x.id);
+      btn(x.channel?"Approve and send":"Approve instruction","confirm-instruction",x.id,"","btn primary")+
+      (x.calendar?btn("Create calendar event","calendar-review",x.id,"calendar"):"")+btn("Edit instruction","edit-plan",x.id,"pencil")),x.id);
+  case "calendar-review":
+  if(!x?.calendar||x.stage!=="plan"||x.sourceChanged)return out("Event unavailable",info("Refresh this issue","The plan or your selected calendar changed."));
+  return out("Review calendar event",'<blockquote>'+esc(x.draft)+'</blockquote>'+contextCitations(x)+line("Calendar",x.calendar.title)+
+    line("Time zone",x.calendar.timezone)+form("approve-calendar",'<input type="hidden" name="grant" value="'+esc(x.calendar.id)+'">'+
+    field("Starts",'<input type="datetime-local" name="starts" required>')+field("Ends",'<input type="datetime-local" name="ends" required>'),
+    "Approve and create event",x.id),x.id);
   case "new-device":
   return out("Add a device",formDevice(null),"Device setup");
   case "edit-device":
@@ -96,7 +103,7 @@ function dialogContent(type,ref){
   case "sent-feedback":
   return out("Feedback received",'<div class="successBanner">'+icon("circle-check",32)+'<h3>Thank you for sharing.</h3><p>Your anonymous feedback has been recorded.</p></div>'+btn("View submission","feedback",ref,"message-square-text","btn primary"));
   case "integration":
-  return out(ref,["Google Drive","Gmail"].includes(ref)?contextDetail(ref):connectDetail(ref),"Connection details");
+  return out(ref,["Google Drive","Gmail"].includes(ref)?contextDetail(ref):ref==="Google Calendar"?calendarDetail():connectDetail(ref),"Connection details");
   case "context-preview":
   return out("Review selected documents",contextPreview());
   case "context-disconnect":

@@ -47,6 +47,7 @@ function syncProgress(){return "Synchronizing sources…"}
 function submitWorkspace(el,fd){
   const action=el.dataset.form,ref=el.dataset.ref,fields=Object.fromEntries(fd);
   const row=getIssue(ref)||byId(B().devices,ref)||byId(B().feedback,ref);
+  if(action==="calendar-select")return calendarAction(action,fields);
   if(action==="associate")fields.issues=fd.getAll("issue");
   if(action==="connect")return requestWorkspace(action,{app:ref,loc:fields.loc}).then(r=>location.assign(r.url)).catch(e=>toast(e.message));
   if(["sync-connector","confirm-disconnect"].includes(action))return change(action,{app:ref,loc:fields.loc});
@@ -74,7 +75,7 @@ function advanceIssue(x){
   if(x.stage==="ack")return modal("verify-outcome",x.id);
   if(x.stage==="verified")return nav("Issues",x.id,"Outcome");
   if(x.stage==="plan")return modal("assistant-approve",x.id);
-  if(x.delivery&&x.delivery.status!=="confirmed")return change("delivery",{},x);
+  if(x.delivery&&x.delivery.status!=="confirmed")return change(x.delivery.provider==="calendar"?"calendar-delivery":"delivery",{},x);
   return change("complete",{},x);
 }
 function persistTurn(msg){
@@ -106,6 +107,14 @@ function loadVerified(){
     url.searchParams.delete("drive");
     history.replaceState(history.state,"",url);
     showDriveOutcome(drive);
+  }
+  const calendar=url.searchParams.get("calendar"),slack=url.searchParams.get("connection");
+  if(calendar||slack){
+    url.searchParams.delete("calendar");url.searchParams.delete("connection");history.replaceState(history.state,"",url);
+    modal("integration",calendar?"Google Calendar":"Slack",false);
+    const outcome=calendar||slack;
+    toast(outcome==="connected"?(calendar?"Google account connected. Choose its test calendar.":"Slack channel connected."):
+      outcome==="canceled"?"Connection canceled.":outcome==="sync-error"?"Slack connected. Review channel access and sync again.":"Connection could not be confirmed.");
   }
   const setup=new URL(location.href).searchParams.get("wallet");
   if(setup)providerRequest("wallet",{operation:"finish",session:setup,role:new URL(location.href).searchParams.get("role")},()=>location.replace("/dashboard/billing"));

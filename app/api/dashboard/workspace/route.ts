@@ -14,7 +14,8 @@ import {dashboardQuestion} from '@/lib/dashboardQuestion'
 import {accountCanActivateNewLocations} from '@/lib/accountEntitlements'
 import {startSlack,syncSlack,disconnectSlack,deliverSlack,slackConfigured} from '@/lib/dashboardSlack'
 import { contextDependencies, inspectContext } from '@/lib/workspaceContext'
-import { hashContext } from '@/lib/contextDrive'
+import { ConnectorError, hashContext } from '@/lib/contextDrive'
+import { calendarSelection, calendarTimes, deliverCalendar } from '@/lib/contextCalendar'
 
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
 const bad=(message='Review the values and try again.')=>json({error:message},400)
@@ -158,6 +159,25 @@ export async function POST(req:Request){
     return row?pref('flag:'+id,fields.flag===true):stale()
   }
   if(action==='delivery'&&loc&&id)return await deliverSlack(scope,loc.id,id)?json({saved:true}):stale()
+  if(action==='calendar-delivery'&&loc&&id)return await deliverCalendar(scope,loc.id,id).catch(()=>false)?json({saved:true}):stale()
+  if(action==='approve-calendar'&&loc&&id&&Number.isInteger(body.version)&&isUuid(fields.grant)){
+    const selected=await calendarSelection(admin,workspace.id)
+    if(!selected||selected.id!==fields.grant)return stale()
+    const item=checked(await admin.from('dashboard_cases').select('context_dependencies').eq('id',id)
+      .eq('location_id',loc.id).eq('stage','plan').eq('version',body.version).maybeSingle())
+    if(!item)return stale()
+    if((await inspectContext(scope,contextDependencies(item.context_dependencies))).some(record=>!record))return stale()
+    try {
+      const {starts,ends}=calendarTimes(text('starts',16),text('ends',16),selected.timezone)
+      const result=await admin.rpc('context_calendar_approve',{w:workspace.id,actor:user.id,site:loc.id,issue:id,
+        version:body.version,selected:selected.id,starts,ends})
+      if(result.error?.message==='Connector source changed')return stale()
+      if(result.error?.message==='Calendar draft requires an internal task')return bad('This instruction can be assigned as an internal task.')
+      if(!checked(result))return stale()
+      const confirmed=await deliverCalendar(scope,loc.id,id).catch(()=>false)
+      return json({id,...(!confirmed&&{warning:'Instruction approved. Calendar delivery requires reconciliation.'})})
+    }catch(error){if(error instanceof ConnectorError)return bad(error.message);throw error}
+  }
   if(action==='associate'&&loc&&id&&Array.isArray(fields.issues)&&fields.issues.length<=500&&fields.issues.every(isUuid)){
     const feedback=checked(await admin.from('tap_feedback').select('id').eq('location_id',loc.id).eq('id',id).eq('is_test',false).maybeSingle())
     if(!feedback)return stale()
@@ -211,7 +231,7 @@ export async function POST(req:Request){
       p_version:version,p_text:text(action==='verify'?'observation':action==='approve-send'?'grant':'draft',2000),p_timing:text('due',150)})
     if(changed.error?.message==='Connector source changed')return unavailable()
     if(changed.error?.message==='Connector draft requires an internal task')return bad('This instruction can be assigned as an internal task.')
-    if(changed.error?.message==='Channel authorization changed')return stale()
+    if(changed.error?.message==='Channel authorization changed'||changed.error?.message==='Calendar event is awaiting confirmation')return stale()
     const saved=checked(changed)
     if(saved&&action==='approve-send'&&!await deliverSlack(scope,loc.id,id))return json({saved:true,warning:'Instruction approved. Slack delivery requires reconciliation.'})
     return saved?json({id:saved}):stale()
