@@ -34,6 +34,7 @@ try {
     const page = await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'})
     const errors:string[] = []
     const actions:string[] = []
+    const answer = Promise.withResolvers<void>()
     page.on('pageerror', error => { errors.push(error.message); console.error(error.stack) })
     await page.route('**/*', async route => {
       const request = route.request()
@@ -41,7 +42,10 @@ try {
       if (request.url() === origin+'/api/dashboard/workspace' && request.method()==='POST') {
         const { action } = request.postDataJSON()
         actions.push(action)
-        if(action==='question')return route.fulfill({json:{answer:newAnswer}})
+        if(action==='question'){
+          await answer.promise
+          return route.fulfill({json:{answer:newAnswer}})
+        }
         return route.fulfill({json:{saved:true}})
       }
       return route.abort()
@@ -80,7 +84,11 @@ try {
     await composer.fill(newQuestion)
     const persisted=page.waitForRequest(request=>request.method()==='POST'&&request.postDataJSON()?.action==='chat')
     await composer.press('Enter')
+    await page.getByText('Reading workspace records…',{exact:true}).waitFor()
+    assert.equal(await page.locator('.chatintro').count(),1)
+    answer.resolve()
     assert.equal((await persisted).postDataJSON().fields.message.reply.historyTitle,newAnswer.historyTitle)
+    assert.equal(await page.locator('[data-chat-state]').count(),0)
     await history.click()
     await page.getByRole('button',{name:newAnswer.historyTitle,exact:true}).click()
     assert.deepEqual(await page.locator('.question').allTextContents(),[newQuestion])

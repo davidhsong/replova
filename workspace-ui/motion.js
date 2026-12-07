@@ -59,7 +59,7 @@ function shellPiece(node,html){
   presented.set(node,html);
 }
 function patchChatHistory(node,next,scope){
-  const keyOf=el=>el.dataset.chatId?"q:"+el.dataset.chatId:el.dataset.response?"a:"+el.dataset.response:"intro";
+  const keyOf=el=>el.dataset.chatId?"q:"+el.dataset.chatId:el.dataset.response?"a:"+el.dataset.response:el.dataset.chatState;
   const old=new Map([...node.children].map(el=>[keyOf(el),el]));
   let anchor=node.firstElementChild;
   for(const incoming of [...next.children]){
