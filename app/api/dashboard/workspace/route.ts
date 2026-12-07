@@ -1,3 +1,4 @@
+import { buildIssuePlan, planSlackDestination, reviseIssuePlan } from '@/lib/dashboardIssuePlan'
 import { cookies } from 'next/headers'
 import { createClient } from '@/utils/supabase/server'
 import { approvedScope, approvedSnapshot } from '@/lib/approvedDashboard'
@@ -158,14 +159,17 @@ export async function POST(req:Request){
     const row=checked(await admin.from('tap_feedback').select('id').eq('id',id).eq('location_id',loc.id).eq('is_test',false).maybeSingle())
     return row?pref('flag:'+id,fields.flag===true):stale()
   }
-  if(action==='delivery'&&loc&&id)return await deliverSlack(scope,loc.id,id)?json({saved:true}):stale()
+  if(action==='delivery'&&loc&&id){
+    const confirmed=await deliverSlack(scope,loc.id,id).catch(()=>false)
+    return confirmed?json({saved:true}):json({saved:false,warning:'Slack delivery could not be confirmed. Review the channel before checking again.'})
+  }
   if(action==='calendar-delivery'&&loc&&id)return await deliverCalendar(scope,loc.id,id).catch(()=>false)?json({saved:true}):stale()
   if(action==='approve-calendar'&&loc&&id&&Number.isInteger(body.version)&&isUuid(fields.grant)){
     const selected=await calendarSelection(admin,workspace.id)
     if(!selected||selected.id!==fields.grant)return stale()
-    const item=checked(await admin.from('dashboard_cases').select('context_dependencies').eq('id',id)
+    const item=checked(await admin.from('dashboard_cases').select('context_dependencies,prepared_plan').eq('id',id)
       .eq('location_id',loc.id).eq('stage','plan').eq('version',body.version).maybeSingle())
-    if(!item)return stale()
+    if(!item||item.prepared_plan)return stale()
     if((await inspectContext(scope,contextDependencies(item.context_dependencies))).some(record=>!record))return stale()
     try {
       const {starts,ends}=calendarTimes(text('starts',16),text('ends',16),selected.timezone)
@@ -191,12 +195,37 @@ export async function POST(req:Request){
     }
     return pref('associations:'+id,requested)
   }
+  if(['prepare-plan','edit-prepared-plan'].includes(action)&&loc&&id&&Number.isInteger(body.version)){
+    const version=body.version
+    try {
+      const generated=action==='prepare-plan' ? await buildIssuePlan(scope,loc.id,id,version,req.signal) : null
+      let prepared=generated
+      if(action==='edit-prepared-plan'){
+        const row=checked(await admin.from('dashboard_cases').select('prepared_plan,context_dependencies')
+          .eq('location_id',loc.id).eq('id',id).eq('version',version).eq('stage','plan').maybeSingle())
+        if(!row?.prepared_plan)return stale()
+        prepared={plan:reviseIssuePlan(row.prepared_plan,fields),refs:contextDependencies(row.context_dependencies),
+          draft:text('draft',2000),timing:text('due',150)}
+        if(!prepared.draft||!prepared.timing||!prepared.plan.followUp)return bad('Enter the instruction, timing and completion check.')
+      }
+      if(!prepared)return stale()
+      if((await inspectContext(scope,prepared.refs)).some(record=>!record))return stale()
+      if(prepared.plan.kind==='slack'&&(await planSlackDestination(scope,loc.id))?.grant!==prepared.plan.grant)return stale()
+      const saved=await admin.rpc('dashboard_save_prepared_plan',{w:workspace.id,actor:user.id,site:loc.id,issue:id,
+        revision:version,draft:prepared.draft,timing:prepared.timing,plan:prepared.plan,refs:prepared.refs})
+      if(saved.error?.message==='Connector source changed')return stale()
+      return checked(saved)?json({id:saved.data}):stale()
+    }catch(error){
+      const status=error instanceof Error&&'status' in error&&error.status===429?429:503
+      return json({error:'The plan could not be prepared. Try again or write the instruction manually.'},status)
+    }
+  }
   if(action==='reject'&&loc&&id&&Number.isInteger(body.version)&&text('reason',1500)){
     const item=checked(await admin.from('dashboard_cases').select('activity,context_dependencies').eq('id',id).eq('location_id',loc.id)
       .eq('version',body.version).eq('stage','plan').maybeSingle())
     if(!item)return stale()
     const at=new Date().toISOString()
-    const saved=checked(await admin.from('dashboard_cases').update({stage:'inspect',version:body.version+1,updated_at:at,
+    const saved=checked(await admin.from('dashboard_cases').update({stage:'inspect',version:body.version+1,updated_at:at,prepared_plan:null,
       ...(item.context_dependencies.length ? { instruction:'', context_dependencies:[] } : {}),
       activity:[...item.activity,{at,action:'reject',who:'Owner',msg:'Requested a revision: '+text('reason',1500)}]})
       .eq('id',id).eq('location_id',loc.id).eq('version',body.version).eq('stage','plan').select('id').maybeSingle())
@@ -220,18 +249,20 @@ export async function POST(req:Request){
       return saved?json({id:saved}):stale()
     }
     if(action==='approve'||action==='approve-send'){
-      const row=checked(await admin.from('dashboard_cases').select('context_dependencies').eq('location_id',loc.id)
+      const row=checked(await admin.from('dashboard_cases').select('context_dependencies,prepared_plan').eq('location_id',loc.id)
         .eq('id',id).eq('version',version).maybeSingle())
       if(!row)return stale()
       const refs=contextDependencies(row.context_dependencies)
-      if(action==='approve-send'&&!slackConfigured())return bad('Slack is unavailable.')
+      if(row.prepared_plan && (row.prepared_plan.kind==='slack')!==(action==='approve-send'))return stale()
+      if(action==='approve-send'&&(!slackConfigured()||row.prepared_plan &&
+        (row.prepared_plan.grant!==fields.grant||(await planSlackDestination(scope,loc.id))?.grant!==fields.grant)))return stale()
       if((await inspectContext(scope,refs)).some(r=>!r))return unavailable()
     }
     const changed=await admin.rpc('dashboard_case_action',{p_workspace:workspace.id,p_user:user.id,p_location:loc.id,p_id:id,p_action:action,
       p_version:version,p_text:text(action==='verify'?'observation':action==='approve-send'?'grant':'draft',2000),p_timing:text('due',150)})
     if(changed.error?.message==='Connector source changed')return unavailable()
     if(changed.error?.message==='Connector draft requires an internal task')return bad('This instruction can be assigned as an internal task.')
-    if(changed.error?.message==='Channel authorization changed'||changed.error?.message==='Calendar event is awaiting confirmation')return stale()
+    if(changed.error?.message==='Prepared destination changed'||changed.error?.message==='Channel authorization changed'||changed.error?.message==='Calendar event is awaiting confirmation')return stale()
     const saved=checked(changed)
     if(saved&&action==='approve-send'&&!await deliverSlack(scope,loc.id,id))return json({saved:true,warning:'Instruction approved. Slack delivery requires reconciliation.'})
     return saved?json({id:saved}):stale()

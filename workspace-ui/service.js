@@ -30,17 +30,28 @@ async function change(action,fields={},row=null){
   const key=action+"/"+(row?.id||"");
   if(inFlight.has(key))return;
   inFlight.add(key);
+  const preparing=action==="prepare-plan";
+  if(preparing)modal("preparing-plan",row.id);
   const connection=action==="sync-connector"?B().cons[fields.app]:null;
   const previous=connection?.status;
   if(connection){connection.status="Syncing";connection.refreshing=true;render()}
   try{
     const result=await requestWorkspace(action,fields,row);
     await refreshWorkspace();
+    if(preparing){
+      const show=ui.modal?.type==="preparing-plan"&&ui.modal.ref===row.id;
+      readRoute();render();
+      if(show)modal("assistant-approve",row.id);
+      return;
+    }
+    const edited=action==="edit-prepared-plan";
     closeDialog(true);readRoute();render();
-    if(action==="investigate")nav("Issues",result.id);
+    if(edited)modal("assistant-approve",row.id);
+    else if(action==="investigate")nav("Issues",result.id);
     else if(action==="device"&&result.id)modal("device",result.id);
     else toast(result.warning||"Changes saved");
-  }catch(err){if(connection){connection.status=previous;render()}toast(err.message||"Unable to save changes.")}
+  }catch(err){if(preparing&&ui.modal?.type==="preparing-plan"&&ui.modal.ref===row.id)modal("prepare-plan-failed",row.id);
+    if(connection){connection.status=previous;render()}toast(err.message||"Unable to save changes.")}
   finally{inFlight.delete(key)}
 }
 function syncProgress(){return "Synchronizing sources…"}
@@ -71,7 +82,7 @@ function changeRecord(action,id){
 function advanceIssue(x){
   if(!x)return;
   if(x.legacy)return toast("This historical issue is available for review.");
-  if(x.stage==="inspect"||x.stage==="rejected")return modal("edit-plan",x.id);
+  if(x.stage==="inspect"||x.stage==="rejected")return change("prepare-plan",{},x);
   if(x.stage==="ack")return modal("verify-outcome",x.id);
   if(x.stage==="verified")return nav("Issues",x.id,"Outcome");
   if(x.stage==="plan")return modal("assistant-approve",x.id);

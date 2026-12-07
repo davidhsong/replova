@@ -34,6 +34,7 @@ function handleAction(id,ref){
   case "confirm-location":return modal(id,ref);
   case "attach-location":return change("confirm-location",{site:ref});
   case "sync-connector":return modal("sync-sources",ref);
+  case "prepare-plan":return change(id,{},x);
   case "confirm-instruction":return change(x.channel?"approve-send":"approve",{grant:x.grant},x);
   case "investigate":return change("investigate",{},byId(b.feedback,ref));
   case "member-options":case "member-review":case "member-confirm":return membershipAction(id,ref);

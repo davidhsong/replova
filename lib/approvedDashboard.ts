@@ -81,10 +81,13 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     const sourceChanged=invalid(refs)
     const canSend=source && refs.every(ref=>context.slackRecords.some(record=>record.id===ref.id && record.slack_grant===source.version))
     const calendarAllowed=calendar.selected && refs.every(ref=>context.calendarRecords.some(record=>record.id===ref.id && record.calendar_grant===calendar.selected!.id))
+    const prepared=row.prepared_plan
+    const preparedDestinationChanged=prepared?.kind==='slack'&&(!canSend||prepared.grant!==source.version)
     const calendarDelivery=row.dashboard_internal_tasks?.context_calendar_deliveries
     return {id:row.id,locationId:row.location_id,loc:labels[row.location_id],stage:row.stage==='inspect'&&row.activity.at(-1)?.action==='reject'?'rejected':row.stage,title:row.title,
-      channel:canSend?source.team_name+' / #'+source.channel_name.replace(/^#/,''):undefined,grant:canSend?source.version:undefined,delivery:row.dashboard_internal_tasks?.dashboard_deliveries || (calendarDelivery&&{...calendarDelivery,provider:'calendar'}),
-      calendar:calendarAllowed?{id:calendar.selected!.id,title:calendar.selected!.title,timezone:calendar.selected!.timezone}:null,
+      prepared,preparedDestinationChanged,
+      channel:canSend&&(!prepared||prepared.kind==='slack'&&!preparedDestinationChanged)?source.team_name+' / #'+source.channel_name.replace(/^#/,''):undefined,grant:canSend?source.version:undefined,delivery:row.dashboard_internal_tasks?.dashboard_deliveries || (calendarDelivery&&{...calendarDelivery,provider:'calendar'}),
+      calendar:calendarAllowed&&!prepared?{id:calendar.selected!.id,title:calendar.selected!.title,timezone:calendar.selected!.timezone}:null,
       contextPlan:refs.length>0,sourceChanged,
       citations:sourceChanged?[]:refs.flatMap(ref=>contextTitles.has(ref.id)?[{label:contextTitles.get(ref.id),href:contextLink(ref)}]:[]),
       sources:(source?.records??[]).filter((m:{body:string})=>row.title.length>=4&&m.body.toLowerCase().includes(row.title.toLowerCase())).map((m:{at:number;body:string})=>({

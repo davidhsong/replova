@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
+import { localSlackAdapter, localSlackEnvironment, seedPreparedPlanFixtures, simulatePreparedPlan } from './preparedPlanFixtures.mjs'
 import { harborleafQuestion, harborleafAnswer } from '../fixtures/askReplova.mjs'
 
 const root = process.cwd()
@@ -39,6 +40,8 @@ if (!existsSync(configPath)) writeFileSync(configPath, JSON.stringify({
   secret:randomBytes(40).toString('hex'), dbPassword:randomBytes(24).toString('hex'), driveKey:randomBytes(32).toString('base64'),
 }))
 const config = JSON.parse(readFileSync(configPath, 'utf8'))
+const slackKey = createHmac('sha256',config.secret).update('local-slack-key').digest('base64')
+const slack = localSlackAdapter(data)
 const { default: Embedded } = await import(pathToFileURL(path.join(tools,'node_modules/embedded-postgres/dist/index.js')))
 const pg = new Embedded({ databaseDir:path.join(data,'db'), port:4781, user:'postgres', password:config.dbPassword,
   initdbFlags:['--encoding=UTF8','--locale=C'], postgresFlags:['-c','io_method=sync','-c','listen_addresses=127.0.0.1'],
@@ -111,6 +114,7 @@ async function seed(client) {
 
 function simulatedModel(request) {
   const input=JSON.parse(request.input)
+  if (request.text?.format?.name==='dashboard_issue_plan') return simulatePreparedPlan(input)
   const schema=request.text?.format?.schema?.properties || {}
   if (schema.findings && schema.historyTitle) {
     const question=input.question || ''
@@ -171,6 +175,7 @@ try {
         return json(res,200,{id:'resp_'+randomUUID(),object:'response',status:'completed',model:model.model,
           output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(result)}]}],usage:{input_tokens:1,output_tokens:1}})
       }
+      if (url.pathname.startsWith('/slack/api/')) return await slack(req,res,url,read,json)
       if (url.pathname==='/google/oauth2.googleapis.com/token') return json(res,200,{access_token:'local-fixture',expires_in:3600})
       if (url.pathname.startsWith('/google/www.googleapis.com/drive/v3/files/')) {
         const file=url.pathname.split('/')[6]
@@ -191,6 +196,7 @@ try {
   if (!existsSync(path.join(data,'db','PG_VERSION'))) await pg.initialise()
   await pg.start(); databaseStarted=true
   client=pg.getPgClient(); await client.connect(); await seed(client)
+  await seedPreparedPlanFixtures(client,id,email,slackKey)
   const postgrestBin=process.env.POSTGREST_BIN || path.join(tools,'bin',process.platform==='win32'?'postgrest.exe':'postgrest')
   postgrest=spawn(postgrestBin,[],{windowsHide:true,stdio:'inherit',env:{...process.env,
     PATH:process.platform==='win32'?path.join(tools,'node_modules/@embedded-postgres/windows-x64/native/bin')+';'+process.env.PATH:process.env.PATH,
@@ -202,6 +208,7 @@ try {
     net.Socket.prototype.connect=function(...args){const opts=Array.isArray(args[0])?args[0][0]:net._normalizeArgs(args)[0]; if(!loopback(opts.host)) throw Error('Local owner harness blocks external connections'); return connect.apply(this,args)};
     globalThis.fetch=function(input,init){const url=new URL(typeof input==='string'||input instanceof URL?input:input.url);
       if(['oauth2.googleapis.com','www.googleapis.com'].includes(url.hostname)) return actualFetch('${api}/google/'+url.hostname+url.pathname+url.search,init);
+      if(url.origin==='https://slack.com'&&url.pathname.startsWith('/api/')) return actualFetch('${api}/slack'+url.pathname+url.search,init);
       if(!loopback(url.hostname)) return Promise.reject(Error('Local owner harness blocks external requests')); return actualFetch(input,init)};`)
   if (readdirSync(root).some(name=>/^\.env(?:\.|$)/.test(name) && name!=='.env.example')) throw Error('Remove environment files from the dedicated local owner worktree before launching.')
   const env = { ...Object.fromEntries(Object.entries(process.env).filter(([name])=>/^(Path|SystemRoot|SystemDrive|ComSpec|PATHEXT|TEMP|TMP|USERPROFILE|LOCALAPPDATA|APPDATA|WINDIR|HOME|NUMBER_OF_PROCESSORS)$/i.test(name))),
@@ -209,6 +216,7 @@ try {
     NEXT_PUBLIC_BASE_URL:origin,NEXT_PUBLIC_APP_URL:origin,NEXT_PUBLIC_MARKETING_URL:origin,
     DEVICE_PUBLIC_ORIGIN:origin,CRON_SECRET:config.secret, OPENAI_API_KEY:'local-fixture',OPENAI_BASE_URL:api+'/v1',
     CONTEXT_DRIVE_CLIENT_ID:'local-simulated-drive',CONTEXT_DRIVE_CLIENT_SECRET:'local-fixture-only',CONTEXT_DRIVE_ENCRYPTION_KEY:config.driveKey,
+    ...localSlackEnvironment(slackKey),
     NEXT_TELEMETRY_DISABLED:'1',NODE_OPTIONS:'--require "'+guard.split(path.sep).join('/')+'"' }
   next=spawn(process.execPath,[path.join(root,'node_modules/next/dist/bin/next'),'dev','--webpack','--hostname','127.0.0.1','--port','4778'],{cwd:root,windowsHide:true,stdio:'inherit',env})
   for (const child of [next,postgrest]) {

@@ -91,14 +91,14 @@ function decisionPage(x) {
     title = x.stage==="failed" ? "Message delivery failed" : "Proposed instruction";
     const channel = x.loc;
     content = '<div class="recipient">'+icon("message-square",14)+'<span>'+esc(channel)+' · '+esc(x.owner)+'</span></div><p class="messageText">'+esc(x.draft)+'</p>';
-    action = cta(x.stage==="failed"?"Retry delivery":needsPlanApproval(x)?"Approve instruction":"Send message")+
-      (x.stage==="plan" && !x.pending?btn("Edit message","edit-plan",x.id,"","quietbtn"):"");
+    action = cta(x.stage==="failed"?"Retry delivery":x.prepared?"Review prepared action":needsPlanApproval(x)?"Approve instruction":"Send message")+
+      (x.stage==="plan" && !x.pending?btn(x.prepared?"Edit prepared action":"Edit message","edit-plan",x.id,"","quietbtn"):"");
   } else if (["draft","quotes","improved","verified"].includes(x.stage)) {
     title = {draft:"Quote request ready",quotes:"Vendor quotes are ready",improved:"Review the outcome",verified:"Resolution verified"}[x.stage];
     content = '<p>'+esc(x.stage==="verified"?x.log.at(-1)?.msg||x.summary:nextText(x))+'</p>';
     action = btn(({draft:"Review quote request",quotes:"Compare quotes",improved:"Review follow-up feedback",verified:"View outcome"})[x.stage],"to-action",x.id,"","btn primary");
   } else {
-    title = ({discover:"Find a repair provider",requested:"Quote requests delivered",sent:"Message delivered",inspect:"Investigate this issue",booking:"Service visit booked",ack:"Corrective action completed",monitor:"Monitor the outcome",blocked:"Connection needs attention",rejected:"Instruction needs revision"})[x.stage]||states[x.stage];
+    title = x.delivery&&x.delivery.status!=="confirmed"?"Delivery needs confirmation":({discover:"Find a repair provider",requested:"Quote requests delivered",sent:"Message delivered",inspect:"Investigate this issue",booking:"Service visit booked",ack:"Corrective action completed",monitor:"Monitor the outcome",blocked:"Connection needs attention",rejected:"Instruction needs revision"})[x.stage]||states[x.stage];
     content = '<p>'+esc(x.stage==="discover"?"Replova can check the approved provider and prepare requests for comparable estimates.":(x.error||x.revision||nextText(x)))+'</p>';
     action = cta(actionLabel(x));
   }
@@ -138,7 +138,7 @@ function issuePage(x){
 }
 function overview(x){
   const context=hasScope("Microsoft Teams",x.loc)?'<div class="contextNote">'+icon("messages-square",16)+'<span>The location lead confirmed availability in Teams.</span>'+btn("Inspect note","source",x.id+"|4","","textbtn")+'</div>':"";
-  return '<div class="nextstep"><div class="eyebrow">'+icon("route",14)+' Next step</div><h2>'+esc(states[x.stage])+'</h2><p>'+esc(nextText(x))+'</p>'+btn(actions[x.stage],"to-action",x.id,"","btn primary")+'</div>'+context+
+  return '<div class="nextstep"><div class="eyebrow">'+icon("route",14)+' Next step</div><h2>'+esc(states[x.stage])+'</h2><p>'+esc(nextText(x))+'</p>'+btn(actions[x.stage],!x.legacy&&["inspect","rejected"].includes(x.stage)?"perform":"to-action",x.id,"","btn primary")+'</div>'+context+
   '<section class="section"><h2>Investigation</h2><h3>What we know</h3><p>'+esc(x.summary)+' '+reports(x).length+
   ' original customer reports are linked.</p><h3>Possible contributing factor</h3><p>'+esc(x.cause)+
   '</p><small class="muted">Working hypothesis · Confirm with the location lead.</small></section><section class="section"><div class="section-title"><h2>Supporting records</h2>'+btn("View evidence","issue-tab","Evidence","","textbtn")+'</div>'+sourceButtons(x,2)+'</section>'
@@ -151,7 +151,7 @@ function nextText(x){
     requested:"Quote requests were delivered. Check the service mailbox for replies.",
     quotes:"Compare the received estimates and authorize a paid appointment.",
     booking:"The provider confirmed the appointment. A completed service record is needed.",
-    sent:"The assigned task is ready for completion.",
+    sent:x.prepared?.kind==="slack"?"Confirm the follow-up after the Slack message is delivered.":"The assigned task is ready for completion.",
     ack:"The corrective action is complete. Monitor the next customer visits.",
     monitor:"Compare new feedback with the reports that opened this issue.",
     improved:"Review the follow-up evidence and decide whether to close the issue.",
@@ -175,18 +175,25 @@ function outcome(x){
 }
 function plan(x){
   let key=planRule(x),vendor=["vendor","pest"].includes(x.kind),out=["ack","monitor","improved","verified"].includes(x.stage);
-  return (x.pending?info('Awaiting confirmation',x.pending.app+' is processing the authorized action.'):x.stage==='rejected'&&x.revision?info('Requested change',x.revision):'')+
+  const slack=x.prepared?.kind==="slack";
+  const delivery=x.delivery;
+  const deliveryStatus=delivery&&delivery.status!=="confirmed"&&delivery.provider!=="calendar"?
+    info(delivery.status==="failed"?"Slack declined the post":"Slack delivery is unconfirmed",
+      delivery.status==="failed"?"Review channel access and retry the approved message.":"Check delivery status to look for the original post."):"";
+  return deliveryStatus+(x.pending?info('Awaiting confirmation',x.pending.app+' is processing the authorized action.'):x.stage==='rejected'&&x.revision?info('Requested change',x.revision):'')+
   '<section class="section"><div class="eyebrow">'+icon("route",14)+' Resolution plan</div><h2>'+esc(vendor?"Coordinate a service visit":"Coordinate the shift team")+'</h2><p>'+esc(nextText(x))+'</p>'+
   (x.stage==="failed"||x.stage==="blocked"?info("Action needs recovery",x.error||"The previous delivery did not receive a confirmation. Retry after checking the connection."):"")+
-  (vendor&&["discover","draft","requested","quotes","booking"].includes(x.stage)?vendorPlan(x):'<div class="draft"><div class="drafthead">'+icon(vendor?"mail":"message-square",17)+'<b>'+esc(vendor?"Service instruction":"Employee instruction")+'</b>'+(!out&&!["sent","booking"].includes(x.stage)?btn("Edit","edit-plan",x.id,"pencil","textbtn"):"")+'</div><p>'+esc(x.draft)+'</p><small>'+esc(x.owner)+' · '+esc(vendor?"Service mailbox":"Workspace task")+'</small></div>')+
+  (vendor&&["discover","draft","requested","quotes","booking"].includes(x.stage)?vendorPlan(x):'<div class="draft"><div class="drafthead">'+icon(vendor?"mail":"message-square",17)+'<b>'+esc(vendor?"Service instruction":slack?"Slack message":"Employee instruction")+'</b>'+(!out&&!["sent","booking"].includes(x.stage)?btn("Edit","edit-plan",x.id,"pencil","textbtn"):"")+'</div><p>'+esc(x.draft)+'</p><small>'+esc(x.owner)+' · '+esc(vendor?"Service mailbox":slack?x.prepared.channel:"Workspace task")+'</small></div>')+
   '<div class="planDetails">'+line("Purpose",x.summary)+line("Timing",x.due)+line("Authorization",vendor?"Owner approval for paid service":needsPlanApproval(x)?"Owner review before sending":"Preauthorized "+rules[key].toLowerCase())+line("Cost",vendor?(x.stage==="quotes"?"$"+x.price:x.price?"$"+x.price:"Estimate required"):"No additional spend")+line("Completion",vendor?"Provider confirms service completion":"Owner confirms task completion")+
+  (x.prepared?line("Suggested role",x.prepared.role)+line("Completion check",x.prepared.followUp):"")+
+  (x.delivery?.provider_reference&&x.delivery.status==="confirmed"?line("Slack delivery receipt",x.delivery.provider_reference):"")+
   (x.delivery?.provider_link?'<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(x.delivery.provider_link)+'">Open confirmed calendar event</a>':"")+
   '</div><div class="actionbar">'+btn(actionLabel(x),"perform",x.id,"","btn primary")+(["plan","draft","quotes"].includes(x.stage)?btn("Request revision","reject",x.id):"")+'</div></section>'
 }
 function actionLabel(x){
   if(x.delivery&&x.delivery.status!=="confirmed")return x.delivery.status==="failed"?"Retry delivery":"Check delivery status";
   if(x.pending)return 'Awaiting confirmation…';
-  if(x.stage==="plan")return needsPlanApproval(x)?"Approve instruction":"Send preauthorized instruction";
+  if(x.stage==="plan")return x.prepared?"Review prepared action":needsPlanApproval(x)?"Approve instruction":"Send preauthorized instruction";
   if(x.stage==="draft")return requiresRule("quote")?"Approve quote requests":"Send quote requests";
   if(x.stage==="quotes")return "Review booking approval";
   return ({sent:"Mark task complete",ack:"Verify resolution",verified:"View outcome"})[x.stage]||actions[x.stage]

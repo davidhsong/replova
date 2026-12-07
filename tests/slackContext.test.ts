@@ -17,7 +17,7 @@ test('selected Slack history filters bot content and finds only a matching deliv
 })
 
 test('Slack citations, versioned channel approval, and delivery claims are workspace scoped', async () => {
-  const db = await createDatabase(76)
+  const db = await createDatabase(78)
   try {
     const seed = (await readFile('tests/sql/feedbackFlowDemo.sql', 'utf8'))
       .replace('provision_replova_account_workspace(', 'provision_replova_account_workspace_internal(')
@@ -50,17 +50,27 @@ test('Slack citations, versioned channel approval, and delivery claims are works
     const items = (await db.query<{ id: string }>(
       'select id from tap_feedback where location_id=$1 and not is_test limit 2', [site])).rows
     assert.equal(items.length, 2)
-    const approve = async (feedback: string) => {
+    const approve = async (feedback: string, prepared = false) => {
       const issue = randomUUID()
       await db.query("insert into dashboard_cases(id,location_id,feedback_id,title,instruction,stage,context_dependencies) values ($1,$2,$3,'Test','Approved test task','plan',$4)",
         [issue, site, feedback, JSON.stringify([ref])])
-      const saved = await db.query<{ id: string }>("select dashboard_case_action($1,$2,$3,$4,'approve-send',0,$5,'') id",
-        [w, owner, site, issue, grant])
+      if (prepared) {
+        const plan = {kind:'slack', grant, channel:'#replova-test', followUp:'Verify the counter was checked.'}
+        const drafted = await db.query<{ id: string }>('select dashboard_save_prepared_plan($1,$2,$3,$4,0,$5,$6,$7,$8) id',
+          [w, owner, site, issue, 'Approved test task', 'Next handoff', JSON.stringify(plan), JSON.stringify([ref])])
+        assert.equal(drafted.rows[0].id, issue)
+        assert.equal((await db.query('select * from dashboard_internal_tasks where issue_id=$1', [issue])).rows.length, 0)
+        await assert.rejects(db.query("select dashboard_case_action($1,$2,$3,$4,'approve',1,'','')", [w, owner, site, issue]), /Prepared destination changed/)
+      }
+      const saved = await db.query<{ id: string }>("select dashboard_case_action($1,$2,$3,$4,'approve-send',$6,$5,'') id",
+        [w, owner, site, issue, grant, prepared ? 1 : 0])
       assert.equal(saved.rows[0].id, issue)
       return issue
     }
     const claim = (actor: string, issue: string) => db.query('select * from context_slack_claim($1,$2,$3,$4)', [w, actor, site, issue])
-    const first = await approve(items[0].id)
+    const first = await approve(items[0].id, true)
+    assert.deepEqual((await db.query('select instruction from dashboard_internal_tasks where issue_id=$1', [first])).rows,
+      [{instruction:'After Slack delivery to #replova-test: Verify the counter was checked.'}])
     assert.equal((await claim(foreign, first)).rows.length, 0)
     assert.deepEqual((await claim(owner, first)).rows, [{ token:'opaque', channel:'C123', instruction:'Approved test task' }])
     assert.equal((await claim(owner, first)).rows.length, 0)

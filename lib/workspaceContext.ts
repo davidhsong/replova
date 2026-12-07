@@ -78,7 +78,7 @@ export async function checkConnectorRows(admin: ContextAdmin, workspace: string,
   return rows.filter(row => available.has(row.id))
 }
 
-export async function retrieveContext(owner: Reader, question: string): Promise<Source[]> {
+export async function retrieveContext(owner: Reader, question: string, issue?: { slackGrant?: string }): Promise<Source[]> {
   const terms = searchTerms(question)
   if (!terms.length || !owner.account.auth_user_id) return []
   const access = await providerAccess(owner)
@@ -87,11 +87,12 @@ export async function retrieveContext(owner: Reader, question: string): Promise<
   const rows = checked(await owner.admin.rpc('context_search', {
     w: owner.workspace.id, actor: owner.account.auth_user_id, terms, providers,
   })) as ContextRow[]
-  const live = await checkConnectorRows(owner.admin, owner.workspace.id, rows.filter(row=>access[row.provider]))
+  const live = await checkConnectorRows(owner.admin, owner.workspace.id, rows.filter(row => access[row.provider] &&
+    (!issue || row.provider !== 'slack' || row.slack_grant === issue.slackGrant)))
   return live.map(row => {
     const citation: Citation = { type: 'connector', id: row.id, workspace: owner.workspace.id, digest: row.digest! }
     const passage = matchingPassage(row.body || '', terms)
-    return { kind: 'Connector', label: row.title, href: contextLink(citation), citation, detail: passage, passage,
+    return { kind: 'Connector', connectorProvider:row.provider, label: row.title, href: contextLink(citation), citation, detail: passage, passage,
       retrievedAt: row.synced_at || undefined }
   })
 }

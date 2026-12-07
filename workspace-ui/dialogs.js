@@ -67,7 +67,18 @@ function dialogContent(type,ref){
   return out("Customer submission",feedbackDetail(f),f.id);
   case "associate":
   return out("Edit linked issues",form("associate",b.issues.filter(x=>x.loc===f.loc).map(x=>'<label class="checkRow"><span>'+esc(x.title)+'</span><input type="checkbox" name="issue" value="'+esc(x.id)+'" '+(f.issues.includes(x.id)?"checked":"")+(f.originalIssues?.includes(x.id)?" disabled":"")+'></label>').join(""),"Save associations",f.id));
+  case "preparing-plan":
+  return out("Preparing the next action",'<p role="status">Reviewing the linked feedback, selected sources and authorized destinations.</p>',ref);
+  case "prepare-plan-failed":
+  return out("Plan unavailable",'<p>Try preparing the plan again or write the instruction yourself.</p><div class="actionbar">'+
+    btn("Try again","prepare-plan",ref)+btn("Write instruction","edit-plan",ref)+'</div>',ref);
   case "edit-plan":
+  if(x.prepared)return out("Edit prepared action",form("edit-prepared-plan",
+    (x.prepared.kind==="slack"?field("Destination",'<select name="destination">'+
+      (x.channel?'<option value="slack">'+esc(x.channel)+'</option>':'')+'<option value="task">Workspace task</option></select>'):'')+
+    field("Work to approve",textArea("draft",x.draft))+field("Suggested role",'<select name="role">'+
+      ["Workspace owner","Shift lead","Location manager"].map(role=>'<option'+(x.prepared.role===role?' selected':'')+'>'+role+'</option>').join("")+'</select>')+
+    field("Timing",inp("due",x.due))+field("Completion check",textArea("followUp",x.prepared.followUp)),"Save and review",x.id),x.id);
   return out("Edit proposed instruction",form("plan",field("Instruction",textArea("draft",x.draft))+field("Timing",inp("due",x.due)),"Save instruction",x.id),x.id);
   case "chat-draft":
   {
@@ -80,6 +91,20 @@ function dialogContent(type,ref){
   case "reject":
   return out("Request a revision",form("reject",field("What should change?",textArea("reason","")),"Return plan for revision",ref),ref);
   case "assistant-approve":
+  if(x.prepared){
+    const p=x.prepared, slack=p.kind==="slack";
+    const approve=slack?"Approve and post to "+p.channel:p.kind==="monitor"?"Approve and start monitoring":"Approve and create task";
+    return out("Review prepared action",'<h3>'+esc(p.recommendation)+'</h3><p>'+esc(p.reason)+'</p>'+
+      line("Destination",slack?x.channel||p.channel:"Workspace task")+
+      line("Task owner",x.owner)+line("Suggested role",p.role)+line("Timing",x.due)+
+      '<h3>'+(slack?"Message to post":"Task instructions")+'</h3><blockquote class="preparedInstruction">'+esc(x.draft)+'</blockquote>'+
+      '<h3>Completion check</h3><p>'+esc(p.followUp)+'</p>'+
+      (slack?'<p>Approval posts the message immediately and creates an internal follow-up task that stays open after delivery.</p>':'')+contextCitations(x)+
+      '<div class="actionbar">'+(x.sourceChanged?info("A selected source changed","Request a revision to prepare a plan with current sources."):
+        x.preparedDestinationChanged?info("Slack destination unavailable","Edit the action to use a workspace task."):
+        btn(approve,"confirm-instruction",ref,"","btn primary"))+
+      (x.sourceChanged?'':btn("Edit prepared action","edit-plan",ref))+btn("Request revision","reject",ref)+'</div>',ref);
+  }
   return out("Review employee instruction",'<blockquote>'+esc(x.draft)+'</blockquote>'+contextCitations(x)+line("Recipient",x.owner)+line("Destination",x.channel||"Workspace task")+
     (x.sourceChanged?info("A selected source changed","Request a revision and prepare a new instruction using current sources.")+btn("Request a revision","reject",x.id):
       btn(x.channel?"Approve and send":"Approve instruction","confirm-instruction",x.id,"","btn primary")+
