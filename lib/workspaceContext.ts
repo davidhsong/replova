@@ -81,11 +81,12 @@ export async function checkConnectorRows(admin: ContextAdmin, workspace: string,
 export async function retrieveContext(owner: Reader, question: string): Promise<Source[]> {
   const terms = searchTerms(question)
   if (!terms.length || !owner.account.auth_user_id) return []
-  const rows = checked(await owner.admin.rpc('context_search', {
-    w: owner.workspace.id, actor: owner.account.auth_user_id, terms,
-    providers: ['drive','gmail',...(slackConfigured()?['slack']:[]),...(calendarConfigured()?['calendar']:[])],
-  })) as ContextRow[]
   const access = await providerAccess(owner)
+  const providers = Object.entries(access).flatMap(([provider,enabled])=>enabled?[provider]:[])
+  if (!providers.length) return []
+  const rows = checked(await owner.admin.rpc('context_search', {
+    w: owner.workspace.id, actor: owner.account.auth_user_id, terms, providers,
+  })) as ContextRow[]
   const live = await checkConnectorRows(owner.admin, owner.workspace.id, rows.filter(row=>access[row.provider]))
   return live.map(row => {
     const citation: Citation = { type: 'connector', id: row.id, workspace: owner.workspace.id, digest: row.digest! }
