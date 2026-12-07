@@ -9,6 +9,7 @@ import { dashboardCommerce } from '@/lib/dashboardCommerce'
 import { slackConfigured } from '@/lib/dashboardSlack'
 import { calendarSettings } from '@/lib/contextCalendar'
 import { contextDependencies, contextLink, contextSettings, unavailableContext } from '@/lib/workspaceContext'
+import { homebaseEnabled } from './contextHomebase'
 
 export async function approvedScope() {
   const owner = await dashboardOwnership()
@@ -58,7 +59,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
   const pref=Object.fromEntries(prefs.map(p=>[p.setting,p.value]))
   const name=pref.profile?.name || roster.find(p=>p.is_workspace_owner)?.display_name || account.owner_email
   const feedbackById=new Map(submissions.map(f=>[f.id,f]))
-  const slack=ids.length&&slackConfigured()?checked(await admin.from('dashboard_slack_sources').select('location_id,channel_name,team_name,synced_at,sync_error,records,version').eq('workspace_id',workspace.id).in('location_id',ids)
+  const slack=ids.length&&slackConfigured(workspace.id)?checked(await admin.from('dashboard_slack_sources').select('location_id,channel_name,team_name,synced_at,sync_error,records,version').eq('workspace_id',workspace.id).in('location_id',ids)
     .eq('team_id',process.env.CONTEXT_SLACK_TEST_TEAM!).eq('channel_id',process.env.CONTEXT_SLACK_TEST_CHANNEL!))??[]:[]
   const links=new Map<string,string[]>()
   function link(feedback:string,id:string){links.set(feedback,[...links.get(feedback)??[],id])}
@@ -126,7 +127,12 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
       at:Date.parse(f.created_at),originalIssues:links.get(f.id)??[],
       issues:[...new Set([...(links.get(f.id)??[]),...(pref['associations:'+f.id]??[]).filter((id:string)=>issueLocations.get(id)===f.location_id)])],
       tags:[...new Set<string>(([...f.themes??[],...f.praise_themes??[]] as Mention[]).flatMap(t=>t.name?[t.name]:[]))],flag:pref['flag:'+f.id]===true})),
-    cons:Object.fromEntries(connectors.map(n=>[n,n==='Google Drive' ? context.drive : n==='Gmail' ? context.gmail : n==='Google Calendar' ? calendar : n==='Slack'&&slackConfigured()?{
+    cons:Object.fromEntries(connectors.map(n=>[n,n==='Google Drive' ? context.drive : n==='Gmail' ? context.gmail : n==='Google Calendar' ? calendar :
+      n==='Homebase'&&homebaseEnabled(workspace.id)?{
+        status:ids.includes(pref['homebase-schedule']?.site)?'Connected':'Disconnected', configured:true,
+        location:ids.includes(pref['homebase-schedule']?.site)?pref['homebase-schedule'].location.name:'',
+        sync:ids.includes(pref['homebase-schedule']?.site)?Date.parse(pref['homebase-schedule'].syncedAt):null, sources:[],
+      }:n==='Slack'&&slackConfigured(workspace.id)?{
       status:slack.some(s=>s.sync_error)?'Error':slack.length?'Connected':'Disconnected',sources:slack.map(s=>labels[s.location_id]+' · '+s.channel_name),
       grants:slack.map(s=>({location:s.location_id,label:labels[s.location_id],channel:s.channel_name,version:s.version,error:s.sync_error})),
       sync:Math.max(0,...slack.filter(s=>s.synced_at).map(s=>Date.parse(s.synced_at))),workspace:slack[0]?.team_name||''}:{status:'Unavailable',sources:[],sync:null}])),notices:[],

@@ -5,6 +5,8 @@ import { checked } from './pilot/access'
 import { createStructuredResponse } from './openai'
 import { slackConfigured } from './dashboardSlack'
 import { contextDependencies, retrieveContext } from './workspaceContext'
+import { homebaseSaved } from './contextHomebase'
+import { scheduleEvidence, scheduleFollowUp } from './homebaseSchedule'
 
 type Scope = Awaited<ReturnType<typeof approvedScope>>
 const roles = ['Workspace owner', 'Shift lead', 'Location manager'] as const
@@ -16,10 +18,11 @@ export type PreparedPlan = {
   followUp: string
   grant?: string
   channel?: string
+  homebaseSync?: string
 }
 
 export async function planSlackDestination(scope: Scope, location: string) {
-  if (!slackConfigured()) return null
+  if (!slackConfigured(scope.workspace.id)) return null
   const row = checked(await scope.admin.from('dashboard_slack_sources').select('version,channel_name')
     .eq('workspace_id', scope.workspace.id).eq('location_id', location)
     .eq('team_id', process.env.CONTEXT_SLACK_TEST_TEAM!).eq('channel_id', process.env.CONTEXT_SLACK_TEST_CHANNEL!)
@@ -48,6 +51,15 @@ export async function buildIssuePlan(scope: Scope, location: string, id: string,
   const feedback = checked(await admin.from('tap_feedback').select('rating,comment,created_at').eq('location_id', location)
     .eq('is_test', false).in('id', linked)) ?? []
   if (!feedback.length) return null
+  const pickup = feedback.filter(report=>/\bpick[ -]?up\b/i.test(report.comment))
+  if (pickup.length===1) {
+    const snapshot=await homebaseSaved(scope)
+    const schedule=scheduleEvidence(snapshot,{site:location,at:pickup[0].created_at})
+    if (snapshot && schedule) {
+      const { draft,timing,...plan }=scheduleFollowUp(schedule)
+      return { draft,timing,plan:{...plan,kind:'task' as const,homebaseSync:snapshot.syncedAt},refs:[] }
+    }
+  }
   const evidence = feedback.map(f => ({rating:f.rating, comment:text(f.comment, 400), received:f.created_at}))
   const sources = await retrieveContext(scope, [scope.labels[location], item.title, ...evidence.map(f => f.comment)].join(' '), {slackGrant:slack?.grant})
   const authorizedChannel = sources.every(s => s.connectorProvider === 'slack') ? slack : null

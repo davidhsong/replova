@@ -17,6 +17,7 @@ import {startSlack,syncSlack,disconnectSlack,deliverSlack,slackConfigured} from 
 import { contextDependencies, inspectContext } from '@/lib/workspaceContext'
 import { ConnectorError, hashContext } from '@/lib/contextDrive'
 import { calendarSelection, calendarTimes, deliverCalendar } from '@/lib/contextCalendar'
+import { homebaseEnabled, homebaseLocations, homebaseSaved, syncHomebase } from '@/lib/contextHomebase'
 
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
 const bad=(message='Review the values and try again.')=>json({error:message},400)
@@ -75,13 +76,27 @@ export async function POST(req:Request){
   if(!['checkout','theme'].includes(action)&&!await accountCanActivateNewLocations(account))
     return json({error:'Active membership is required.'},403)
   if(action==='connect'&&fields.app==='Slack'&&loc)
-    return slackConfigured()?json(await startSlack(scope,loc.id)):bad('Slack is unavailable.')
+    return slackConfigured(workspace.id)?json(await startSlack(scope,loc.id)):bad('Slack is unavailable.')
   if(action==='sync-connector'&&fields.app==='Slack'&&loc)
     return await syncSlack(scope,loc.id)?json({saved:true}):bad('Slack did not confirm synchronization. Review the channel permissions and retry.')
   if(action==='confirm-disconnect'&&fields.app==='Slack'&&loc)
     return await disconnectSlack(scope,loc.id)?json({saved:true}):stale()
   if(action==='theme'&&['light','dark'].includes(fields.value))return pref('theme',fields.value)
   if(action==='select-location'&&(loc||body.location===null))return pref('location',loc?.id??null)
+  if(['homebase-locations','homebase-select','homebase-sync'].includes(action)){
+    if(!homebaseEnabled(workspace.id))return json({error:'Homebase is unavailable.'},503)
+    try{
+      if(action==='homebase-locations')return json({locations:await homebaseLocations(scope)})
+      if(action==='homebase-select'&&loc){
+        await syncHomebase(scope,loc.id,text('remote',80),text('leadRole',100))
+        return json({saved:true})
+      }
+      const saved=await homebaseSaved(scope)
+      if(action!=='homebase-sync'||!saved)return bad('Select a Homebase location first.')
+      await syncHomebase(scope,saved.site,saved.location.id,saved.leadRole,saved.syncedAt)
+      return json({saved:true})
+    }catch{return json({error:'Homebase could not confirm the schedule. Check access and try again.'},503)}
+  }
   if(action==='question'&&isUuid(fields.turn)&&(fields.thread==='original'||isUuid(fields.thread))&&text('q',4000)&&(loc||body.location===null)){
     const answer=await dashboardQuestion(scope,fields.turn,fields.thread,loc?.id??null,text('q',4000),req,
       isUuid(fields.issue)?fields.issue:undefined,text('title',85))
@@ -252,9 +267,11 @@ export async function POST(req:Request){
       const row=checked(await admin.from('dashboard_cases').select('context_dependencies,prepared_plan').eq('location_id',loc.id)
         .eq('id',id).eq('version',version).maybeSingle())
       if(!row)return stale()
+      if(row.prepared_plan?.homebaseSync && (await homebaseSaved(scope))?.syncedAt!==row.prepared_plan.homebaseSync)
+        return bad('The Homebase schedule changed. Prepare the plan again before approving.')
       const refs=contextDependencies(row.context_dependencies)
       if(row.prepared_plan && (row.prepared_plan.kind==='slack')!==(action==='approve-send'))return stale()
-      if(action==='approve-send'&&(!slackConfigured()||row.prepared_plan &&
+      if(action==='approve-send'&&(!slackConfigured(workspace.id)||row.prepared_plan &&
         (row.prepared_plan.grant!==fields.grant||(await planSlackDestination(scope,loc.id))?.grant!==fields.grant)))return stale()
       if((await inspectContext(scope,refs)).some(r=>!r))return unavailable()
     }

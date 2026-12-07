@@ -36,6 +36,31 @@ function integrationsPage(){
     '<div id="appResults">'+connectionDirectory()+'</div><p class="directoryNote">'+icon("lock-keyhole",14)+' Connections and actions are authorized in this workspace.</p></section>';
 }
 
+let homebaseChoices=[];
+function homebaseDetail(){
+  const c=B().cons.Homebase;
+  if(!c.configured)return info("Setup pending","Homebase must approve read-only API access for this pilot.");
+  return line("Location",c.location||"No location selected")+line("Last successful sync",c.sync?stamp(c.sync):"None")+
+    '<div class="actionbar">'+btn(c.location?"Change location":"Choose Homebase location","homebase-choices","","map-pin","btn primary")+
+    (c.location?btn("Sync now","homebase-sync","","refresh-cw","btn"):"")+'</div>';
+}
+async function chooseHomebase(){
+  try{
+    const result=await requestWorkspace("homebase-locations");
+    homebaseChoices=result.locations;
+    modal("homebase-choices","Homebase",false);
+  }catch(e){toast(e.message)}
+}
+function homebaseLocationForm(){
+  if(!homebaseChoices.length)return info("No locations available","Verify that the Homebase API key has location access.");
+  return form("homebase-select",
+    field("Replova location",select("loc",B().locs,db.location))+
+    field("Homebase location",'<select name="remote">'+homebaseChoices.map(location=>
+      '<option value="'+esc(location.id)+'">'+esc(location.name+' · '+location.timezone)+'</option>').join("")+'</select>')+
+    field("Scheduled lead role",inp("leadRole","Shift lead","required maxlength=100")),
+    "Save location and sync");
+}
+
 const contextEndpoint="/api/dashboard/connections/context";
 const contextStatus={ready:"Ready",syncing:"Syncing",failed:"Sync failed",unsupported:"Unsupported",unavailable:"Unavailable"};
 let selectionPreview, driveNotice, contextBusy=false;

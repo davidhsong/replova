@@ -1,0 +1,13 @@
+{
+  "display_information": { "name": "Replova Production" },
+  "features": { "bot_user": { "display_name": "Replova Production", "always_online": false } },
+  "oauth_config": {
+    "redirect_urls": ["https://www.replova.app/api/dashboard/connections/slack"],
+    "scopes": { "bot": ["incoming-webhook", "channels:history", "groups:history", "chat:write"] }
+  },
+  "settings": {
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}

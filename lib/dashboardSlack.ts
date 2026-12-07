@@ -11,7 +11,12 @@ const redirectUri = new URL('/api/dashboard/connections/slack', BASE_URL).href
 const scopes = ['incoming-webhook', 'channels:history', 'groups:history', 'chat:write']
 const key = () => Buffer.from(process.env.DASHBOARD_CONNECTOR_ENCRYPTION_KEY || '', 'base64')
 
-export function slackConfigured() {
+export function slackConfigured(workspace?: string) {
+  const productionDatabase = process.env.NEXT_PUBLIC_SUPABASE_URL === 'https://rxapxrlkfjpauounengo.supabase.co'
+  const productionOrigin = BASE_URL === 'https://www.replova.app'
+  if ((productionDatabase || productionOrigin) &&
+    !(productionDatabase && productionOrigin && workspace && workspace === process.env.CONTEXT_SLACK_PILOT_WORKSPACE))
+    return false
   return process.env.CONTEXT_SLACK_ENABLED === 'true' && !!process.env.SLACK_CLIENT_ID &&
     !!process.env.SLACK_CLIENT_SECRET && /^T[A-Z0-9]+$/.test(process.env.CONTEXT_SLACK_TEST_TEAM || '') &&
     /^[CG][A-Z0-9]+$/.test(process.env.CONTEXT_SLACK_TEST_CHANNEL || '') && key().length === 32
@@ -33,7 +38,7 @@ function decrypt(value: string, workspace: string, location: string, version: st
 }
 
 export async function startSlack(scope: Scope, location: string) {
-  if (!slackConfigured() || !scope.ids.includes(location)) throw Error('Slack is unavailable.')
+  if (!slackConfigured(scope.workspace.id) || !scope.ids.includes(location)) throw Error('Slack is unavailable.')
   const state = contextNonce()
   checked(await scope.admin.from('dashboard_connection_states').insert({
     digest: hashContext(state), user_id: scope.user.id, workspace_id: scope.workspace.id, location_id: location,
@@ -58,7 +63,7 @@ async function slackApi(method: string, token: string, params: Record<string, st
 }
 
 export async function finishSlack(scope: Scope, state: string, code: string) {
-  if (!slackConfigured() || !/^[A-Za-z0-9_-]{43}$/.test(state)) return 'error'
+  if (!slackConfigured(scope.workspace.id) || !/^[A-Za-z0-9_-]{43}$/.test(state)) return 'error'
   const digest = hashContext(state)
   const states = scope.admin.from('dashboard_connection_states')
   const grant = checked(await (code ? states.update({ claimed_at: new Date().toISOString() }) : states.delete())
@@ -87,7 +92,7 @@ export async function finishSlack(scope: Scope, state: string, code: string) {
 }
 
 export async function syncSlack(scope: Scope, location: string) {
-  if (!slackConfigured() || !scope.ids.includes(location)) return false
+  if (!slackConfigured(scope.workspace.id) || !scope.ids.includes(location)) return false
   const workspace = scope.workspace.id
   const row = checked(await scope.admin.from('dashboard_slack_sources').select('token,channel_id,version')
     .eq('workspace_id', workspace).eq('location_id', location).eq('team_id', process.env.CONTEXT_SLACK_TEST_TEAM!).eq('channel_id', process.env.CONTEXT_SLACK_TEST_CHANNEL!).maybeSingle())
@@ -105,7 +110,7 @@ export async function disconnectSlack(scope: Scope, location: string) {
 }
 
 export async function slackPermalink(admin: ContextAdmin, row: ContextRow) {
-  if (!slackConfigured() || !row.slack_grant || !slackTimestamp(row.external_id)) return null
+  if (!slackConfigured(row.workspace_id) || !row.slack_grant || !slackTimestamp(row.external_id)) return null
   const selected = checked(await admin.from('dashboard_slack_sources').select('token,location_id,channel_id')
     .eq('workspace_id', row.workspace_id).eq('version', row.slack_grant).eq('sync_error', false)
     .eq('team_id', process.env.CONTEXT_SLACK_TEST_TEAM!).eq('channel_id', process.env.CONTEXT_SLACK_TEST_CHANNEL!).maybeSingle())
@@ -119,7 +124,7 @@ export async function slackPermalink(admin: ContextAdmin, row: ContextRow) {
 }
 
 export async function deliverSlack(scope: Scope, location: string, id: string) {
-  if (!slackConfigured() || !scope.ids.includes(location)) return false
+  if (!slackConfigured(scope.workspace.id) || !scope.ids.includes(location)) return false
   const { admin, workspace, user } = scope
   const issue = checked(await admin.from('dashboard_cases').select('id').eq('id', id).eq('location_id', location).maybeSingle())
   if (!issue) return false

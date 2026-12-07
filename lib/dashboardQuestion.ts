@@ -4,6 +4,8 @@ import { approvedScope } from '@/lib/approvedDashboard'
 import { checked } from '@/lib/pilot/access'
 import { contextDependencies, inspectContext, retrieveContext, unavailableContext } from '@/lib/workspaceContext'
 import { contextNonce, hashContext } from '@/lib/contextDrive'
+import { homebaseSaved } from './contextHomebase'
+import { scheduleEvidence } from './homebaseSchedule'
 
 export async function dashboardQuestion(scope:Awaited<ReturnType<typeof approvedScope>>,id:string,thread:string,location:string|null,question:string,request:Request,caseId?:string,currentTitle=''){
   const {admin,ids,workspace,user}=scope
@@ -11,19 +13,35 @@ export async function dashboardQuestion(scope:Awaited<ReturnType<typeof approved
   const history=admin.from('dashboard_chat_messages').select('message').eq('workspace_id',workspace.id).eq('user_id',user.id)
     .eq('message->>thread',thread).order('created_at',{ascending:false}).limit(6)
   const [feedback,cases,previous,flags,selected]=await Promise.all([
-    places.length?admin.from('tap_feedback').select('id,comment,rating,created_at').in('location_id',places).eq('is_test',false).order('created_at',{ascending:false}).limit(40).then(checked):[],
+    places.length?admin.from('tap_feedback').select('id,comment,rating,created_at,location_id').in('location_id',places).eq('is_test',false).order('created_at',{ascending:false}).limit(40).then(checked):[],
     places.length?admin.from('dashboard_cases').select('id,title,instruction,stage,context_dependencies').in('location_id',places).order('updated_at',{ascending:false}).limit(20).then(checked):[],
     (location?history.eq('location_id',location):history.is('location_id',null)).then(checked),
     admin.from('dashboard_preferences').select('setting').eq('workspace_id',workspace.id).eq('user_id',user.id).like('setting','flag:%').eq('value',true).then(checked),
     caseId && places.length ? admin.from('dashboard_cases').select('id,title,location_id,stage,version,context_dependencies')
       .eq('id',caseId).in('location_id',places).in('stage',['inspect','plan']).maybeSingle().then(checked) : null,
   ])
+  const excluded=new Set(flags?.map(f=>f.setting.slice(5)))
+  if (!caseId && /\bpick[ -]?up\b/i.test(question) && /\b(schedule[d]?|shift lead|coverage)\b/i.test(question)) {
+    const snapshot=await homebaseSaved(scope)
+    const pickup=(feedback??[]).filter(f=>f.location_id===snapshot?.site&&!excluded.has(f.id)&&/\bpick[ -]?up\b/i.test(f.comment))
+    const namedSite=snapshot && [scope.labels[snapshot.site],snapshot.location.name]
+      .some(name=>name && question.toLowerCase().includes(name.toLowerCase()))
+    if (snapshot && pickup.length===1 && (location?snapshot.site===location:namedSite)) {
+      const report=pickup[0]
+      const evidence=scheduleEvidence(snapshot,{site:report.location_id,at:report.created_at})
+      if(evidence)return {
+        heading:'Scheduled pickup coverage',body:evidence.text,at:Date.now(),ids:[],historyTitle:'Scheduled pickup coverage',
+        sections:[{heading:'Supporting findings',items:[{label:'Homebase published schedule',text:evidence.text}]}],
+        trace:{scope:scope.labels[snapshot.site],steps:[{command:'homebase.schedule',result:'Checked the published schedule at the linked report time'}],
+          evidence:[{action:'feedback',ref:report.id,label:'Pickup complaint'}]},
+      }
+    }
+  }
   const imported = await retrieveContext(scope, [question, selected?.title].filter(Boolean).join(' '))
   if (selected && !imported.length) {
     if (!contextDependencies(selected.context_dependencies).length) return null
     return { heading:'Selected sources unavailable', body:'Prepare a new instruction using current sources.', at:Date.now(), ids:[] }
   }
-  const excluded=new Set(flags?.map(f=>f.setting.slice(5)))
   const sources=[...imported.map(s => ({action:'connector',ref:s.citation!.id,label:s.label,text:s.detail,href:s.href})),
     ...(feedback??[]).filter(f=>!excluded.has(f.id)).map(f=>({action:'feedback',ref:f.id,label:'Customer report · '+f.rating+'/5',text:f.comment.slice(0,400),href:undefined})),
     ...(cases??[]).map(c=>({action:'issue',ref:c.id,label:c.title,

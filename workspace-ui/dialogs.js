@@ -128,7 +128,9 @@ function dialogContent(type,ref){
   case "sent-feedback":
   return out("Feedback received",'<div class="successBanner">'+icon("circle-check",32)+'<h3>Thank you for sharing.</h3><p>Your anonymous feedback has been recorded.</p></div>'+btn("View submission","feedback",ref,"message-square-text","btn primary"));
   case "integration":
-  return out(ref,["Google Drive","Gmail"].includes(ref)?contextDetail(ref):ref==="Google Calendar"?calendarDetail():connectDetail(ref),"Connection details");
+  return out(ref,["Google Drive","Gmail"].includes(ref)?contextDetail(ref):ref==="Google Calendar"?calendarDetail():ref==="Homebase"?homebaseDetail():connectDetail(ref),"Connection details");
+  case "homebase-choices":
+  return out("Select Homebase location",homebaseLocationForm());
   case "context-preview":
   return out("Review selected documents",contextPreview());
   case "context-disconnect":

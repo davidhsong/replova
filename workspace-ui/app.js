@@ -24,6 +24,8 @@ function handleAction(id,ref){
   if(membershipEnded()&&!["skip-main","choose-plan","preview-plan","apply-plan","member-review","member-confirm","done-purchase","view-order","close","theme","set-theme","mobile","collapse","logout-verified","modal","nav","account-settings","open-setting","business"].includes(id))return toast("Membership has ended. Billing records are available.");
   if(membershipEnded()&&id==="modal"&&!["account","business"].includes(ref))return toast("Open Billing to manage your membership.");
   switch(id){
+  case "homebase-choices":return chooseHomebase();
+  case "homebase-sync":return change(id);
   case "calendar-review":return modal(id,ref);
   case "calendar-connect":case "calendar-choices":case "calendar-sync":case "calendar-remove":case "calendar-disconnect":
   return calendarAction(id);

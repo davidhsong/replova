@@ -33,7 +33,7 @@ async function providerAccess({ admin, workspace, account }: Reader) {
     contextProviderAccess(admin, workspace.id, owner, 'drive'),
     contextProviderAccess(admin, workspace.id, owner, 'gmail'),
   ])
-  return { drive, gmail, slack: slackConfigured(), calendar: calendarConfigured() }
+  return { drive, gmail, slack: slackConfigured(workspace.id), calendar: calendarConfigured() }
 }
 
 export async function contextSettings(reader: Reader) {
@@ -43,7 +43,7 @@ export async function contextSettings(reader: Reader) {
     drive ? admin.from('context_drive_connections').select('email,expired').eq('workspace_id', workspace).maybeSingle().then(checked) : null,
     drive || gmail ? admin.from('context_sources').select('id,provider,title,origin,sender,status,original_date,synced_at')
       .eq('workspace_id', workspace).in('provider',['drive','gmail']).order('title').limit(550).then(checked) : [],
-    slackConfigured() ? admin.from('context_sources').select('id,title,slack_grant').eq('workspace_id', workspace)
+    slackConfigured(workspace) ? admin.from('context_sources').select('id,title,slack_grant').eq('workspace_id', workspace)
       .eq('provider','slack').eq('status','ready').limit(500).then(checked) : [],
     calendarConfigured() ? admin.from('context_sources').select('id,title,calendar_grant').eq('workspace_id',workspace)
       .eq('provider','calendar').eq('status','ready').limit(50).then(checked) : [],
@@ -67,7 +67,7 @@ export async function checkConnectorRows(admin: ContextAdmin, workspace: string,
   const grants = rows.flatMap(row => row.slack_grant ? [row.slack_grant] : [])
   const [calendar, selected] = await Promise.all([
     rows.some(row => row.calendar_grant) ? calendarSelection(admin,workspace) : null,
-    grants.length && slackConfigured() ? admin.from('dashboard_slack_sources').select('version,restaurants!inner(active,workspace_id)')
+    grants.length && slackConfigured(workspace) ? admin.from('dashboard_slack_sources').select('version,restaurants!inner(active,workspace_id)')
     .eq('workspace_id', workspace).eq('restaurants.workspace_id',workspace).eq('restaurants.active',true)
     .eq('team_id', process.env.CONTEXT_SLACK_TEST_TEAM!).eq('channel_id', process.env.CONTEXT_SLACK_TEST_CHANNEL!)
     .eq('sync_error',false).in('version', grants).then(checked) : [],
