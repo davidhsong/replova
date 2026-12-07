@@ -76,9 +76,11 @@ function chatHistoryDialog(){
   }
   const recent=new Map();
   for(const msg of scopedMessages().slice().reverse())if(!recent.has(messageThread(msg)))recent.set(messageThread(msg),msg);
+  const current=activeChat().thread;
   const rows=[...recent].map(([id,last])=>{
-    const messages=groups.get(id),first=messages[0];
-    return '<button class="threadRow"'+a("show-chat",last.id)+'><span><b>'+esc(first.q)+'</b><small>'+countLabel(messages.length,"question")+(id===activeChat().thread?" · Current chat":"")+'</small></span>'+icon("chevron-right",15)+'</button>';
+    const title=chatTopicTitle(groups.get(id));
+    return '<button class="threadRow"'+a("show-chat",last.id)+(id===current?' aria-current="true"':'')+
+      '><span title="'+esc(title)+'">'+esc(title)+'</span>'+icon("chevron-right",15)+'</button>';
   }).join("");
   return ["Chat history",B().name+" · "+db.location,rows||'<p class="quietCopy">Your conversations for this location will appear here after your first question.</p>',false];
 }
@@ -99,7 +101,7 @@ function turnMarkup(m){
     formatAnswer(m.reply)+contextCitations(m.reply)+answerActions(m)+renderReceipt(m)+'</div></article>';
 }
 function contextCitations(reply){
-  const links=(reply.citations||[]).filter(ref=>typeof ref.href==="string"&&ref.href.startsWith("/api/dashboard/connections/context?"));
+  const links=linkedContextCitations(reply);
   return links.length?'<div class="receiptCites">'+links.map(ref=>'<a class="cite" href="'+esc(ref.href)+'" target="_blank" rel="noopener noreferrer">'+esc(ref.label)+'</a>').join("")+'</div>':"";
 }
 function starterQuestions(x){
@@ -127,7 +129,8 @@ async function ask(question,issue=""){
     if(pendingQuestions.has(key))return;
     pendingQuestions.add(key);render();
     try{
-      const result=await requestWorkspace("question",{turn:msg.id,thread:msg.thread,q,issue:draftIssue},{locationId:locationId(msg.location)});
+      const result=await requestWorkspace("question",{turn:msg.id,thread:msg.thread,q,issue:draftIssue,
+        title:chatTopicTitle(threadMessages(),"")},{locationId:locationId(msg.location)});
       if(result.answer)msg.reply=result.answer;
     }
     catch{toast("The answer could not be completed. Try again.");return}

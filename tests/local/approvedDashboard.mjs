@@ -73,7 +73,7 @@ export async function checkApprovedDashboard({origin,admin,ownerCookies,otherCoo
     assert.ok(turns.some(({message})=>message.q.includes(secondIssue.id)),'second question persisted')
     await page.locator('.assistantLink').click()
     await page.locator('[data-act="modal"][data-ref="chat-history"]').click()
-    await page.locator('.threadRow').filter({hasText:'What evidence supports this issue?'}).click()
+    await page.locator('.threadRow').filter({hasText:'Waiting time at the front desk'}).click()
     assert.match(await page.locator('.question').first().innerText(),/What evidence supports this issue\?/)
     assert.match(await page.locator('.question').nth(1).innerText(),new RegExp(secondIssue.id))
     assert.ok(await page.locator('.reply').first().innerText())

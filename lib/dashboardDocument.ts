@@ -3,7 +3,7 @@ import path from 'node:path'
 
 const root=path.join(process.cwd(),'workspace-ui')
 const styles=['styles','components','inbox','operations','overview','presentation','settings','chat']
-const scripts=['data','ui','issues','management','workflows','dialogs','connections','savings','onboarding','receipts','chat','motion','overview','settings','commerce','membership','verified','service','billing','app']
+const scripts=['data','ui','issues','management','workflows','dialogs','connections','savings','onboarding','receipts','chatTitles','chat','motion','overview','settings','commerce','membership','verified','service','billing','app']
 const brands={'Slack':'slack.svg','Discord':'discord.svg','Homebase':'homebase.png','Microsoft Teams':'teams.png','Outlook':'outlook.png','iMessage':'imessage.png','Google Drive':'google-drive.svg','Google Calendar':'google-calendar.svg','Gmail':'gmail.svg'}
 
 async function uri(file:string,mime:string){

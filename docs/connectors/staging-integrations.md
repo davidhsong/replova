@@ -47,9 +47,13 @@ After Slack and Google Calendar, Outlook Calendar is the next complete workflow 
 
 ## Release record
 
+The owner completed the Google Drive two-document test in Replova Staging Acceptance on shared Netlify staging on December 7, 2026 at 3:51 a.m. Pacific. **Harborleaf Service Policy** and **Harborleaf West Store Handoff** both showed Ready. A fresh Ask Replova conversation combined them and returned **KITE-4827**, **2:46 p.m.**, **Mira Vale**, **Indigo Shift Ledger**, and **Jules Reed**. It reported the supplier reference as unavailable while the supplier memo was unselected. The owner opened both citations and confirmed that each led to its original Google Doc.
+
+The next combined staging release includes two Ask Replova changes. Activity & evidence now accounts for connector citations when deciding whether to show its empty message. History uses short titles produced during the existing answer request or derived locally from saved turns. Local browser fixtures verified the saved Harborleaf answer, complete conversation reopening, ordering, and single-line titles at 1,440 px and 320 px. These checks use saved or fixture responses. The shared staging verification remains pending the combined publish.
+
 | Connector | Implemented | Real provider on staging | Founder production test | Ordinary customers |
 | --- | --- | --- | --- | --- |
-| Drive | Yes | Verified baseline | Owned by production release thread | OAuth review pending |
+| Drive | Yes | Two-document retrieval, exclusion of an unselected memo, and both original citations passed on shared staging | Owned by production release thread | OAuth review pending |
 | Gmail | Yes | Verified baseline | Owned by production release thread | Marketplace review pending |
 | Slack | Deployed to stable staging | OAuth entry smoke passed. Real install, citation and owner-approved delivery pending | Pending | Marketplace and zero-copy review |
 | Google Calendar | Staging code and local tests complete | Awaiting OAuth setup and coordinated deploy | Pending | OAuth review pending |

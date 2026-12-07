@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import vm from 'node:vm'
+import { conversationFixtures, harborleafAnswer } from './fixtures/askReplova.mjs'
+
+const ui = vm.createContext({
+  esc: String, icon: () => '', countLabel: String, stamp: () => 'Dec 7', URLSearchParams,
+  btn: (label: string) => '<button>' + label + '</button>',
+})
+for (const file of ['receipts', 'chatTitles', 'chat'])
+  vm.runInContext(readFileSync('workspace-ui/' + file + '.js', 'utf8'), ui)
+
+test('Activity and evidence includes steps with connector citations, with or without internal records', () => {
+  for (const trace of [
+    harborleafAnswer.trace,
+    { ...harborleafAnswer.trace, evidence: [{ action: 'issue', label: 'Service issue', ref: 'issue-1' }] },
+  ]) {
+    const reply = { ...harborleafAnswer, trace }
+    const receipt = ui.renderReceipt({ reply })
+    assert.doesNotMatch(receipt, /No supporting records found/)
+    for (const step of trace.steps) assert.ok(receipt.includes(step.command))
+    for (const item of trace.evidence) assert.ok(receipt.includes(item.label))
+    const citations = ui.contextCitations(reply)
+    for (const citation of reply.citations) {
+      assert.ok(citations.includes(citation.label))
+      assert.ok(citations.includes(citation.href))
+    }
+  }
+  for (const citations of [[], [{ label: 'Bad link', href: 'https://example.invalid' }],
+    [{ label: 'Missing source', href: '/api/dashboard/connections/context?workspace=missing' }]]) {
+    const reply = { ...harborleafAnswer, citations }
+    assert.equal(ui.contextCitations(reply), '')
+    assert.match(ui.renderReceipt({ reply }), /No supporting records found/)
+  }
+})
+
+test('History uses the conversation topic for long, vague, and untitled saved chats', () => {
+  for (const fixture of conversationFixtures) assert.equal(ui.chatTopicTitle(fixture.turns), fixture.title)
+  const slack = conversationFixtures[1].turns
+  assert.equal(ui.chatTopicTitle(slack.slice(0, 1)), 'Workspace conversation')
+  assert.equal(ui.chatTopicTitle(slack.slice(0, 2)), 'Slack task delivery')
+  assert.equal(ui.chatTopicTitle([...slack, { q: 'Can you help me with this?', reply: {
+    heading: 'Workspace answer', body: 'Which step?', historyTitle: 'Workspace follow-up',
+  } }]), 'Slack task delivery')
+  assert.equal(ui.chatTopicTitle([...slack, { q: 'How do I verify the receipt for an approved Slack task?', reply: {
+    heading: 'Slack receipt', body: 'Open the delivery receipt.', historyTitle: 'Slack task delivery receipts',
+  } }]), 'Slack task delivery receipts')
+})

@@ -145,11 +145,21 @@ function receiptButton(ref){
   if(ref.action==="feedback"&&(!byId(B().feedback,ref.ref)||byId(B().feedback,ref.ref).flag))return '<span class="cite">Report unavailable</span>';
   return btn(ref.label,ref.action,ref.ref,"","cite");
 }
+function linkedContextCitations(reply){
+  const prefix="/api/dashboard/connections/context?";
+  const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  return (Array.isArray(reply.citations)?reply.citations:[]).filter(ref=>{
+    if(typeof ref?.label!=="string"||!ref.label.trim()||typeof ref.href!=="string"||!ref.href.startsWith(prefix))return false;
+    const params=new URLSearchParams(ref.href.slice(prefix.length));
+    return uuid.test(params.get("workspace"))&&uuid.test(params.get("source"))&&/^[0-9a-f]{64}$/.test(params.get("revision"));
+  });
+}
 function renderReceipt(m){
   const r=m.reply,trace=r.trace;
   if(!trace)return '<small class="receiptNote">Earlier answer · activity was not recorded.</small>'+(r.ids||[]).filter(scopedIssue).map(id=>btn(getIssue(id).title,"issue",id,"","cite")).join("");
   const refs=trace.evidence,steps=trace.steps;
   return '<details class="disclosure receipt"><summary><span>'+icon("list-checks",14)+' Activity &amp; evidence</span><small>'+countLabel(steps.length,"check")+'</small>'+icon("chevron-down",13)+'</summary><div class="disclosureBody"><small>'+esc(trace.scope)+' · '+esc(stamp(r.at))+'</small><ol>'+
     steps.map(s=>'<li><b>'+esc(s.result)+'</b><code>'+esc(s.command)+'</code></li>').join("")+'</ol>'+
-    (refs.length?'<div class="receiptCites">'+refs.map(receiptButton).join("")+'</div>':'<small>No supporting records found.</small>')+'</div></details>';
+    (refs.length?'<div class="receiptCites">'+refs.map(receiptButton).join("")+'</div>':
+      linkedContextCitations(r).length?"":'<small>No supporting records found.</small>')+'</div></details>';
 }
