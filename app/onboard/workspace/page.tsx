@@ -16,6 +16,7 @@ export default async function WorkspaceOnboardingPage() {
 
   const admin = getSupabaseAdmin()
   const account = await getAccountForAuthUser(admin, user)
+  if (user.email_confirmed_at && !account) redirect('/access-review')
   if (account?.auth_user_id === user.id) {
     const { data: workspace } = await admin
       .from('business_workspaces')

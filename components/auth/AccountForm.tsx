@@ -182,7 +182,7 @@ export function AccountForm({
         const result = await fetch('/api/auth/session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ accessToken:incoming.accessToken, refreshToken:incoming.refreshToken }),
+          body: JSON.stringify({ accessToken:incoming.accessToken, refreshToken:incoming.refreshToken, recovery:incoming.recovery }),
         })
         if (result.status >= 500) throw new Error('Session verification unavailable')
         linkTokens.current = null

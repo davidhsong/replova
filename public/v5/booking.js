@@ -1,0 +1,282 @@
+"use strict";
+(() => {
+  const host=document.querySelector("#booking"), page=document.body.dataset.page;
+  const $=(selector,root=host)=>root.querySelector(selector);
+  const h=string=>String(string).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const storeKey="replova.demo-calendar.v5";
+  const detected=Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Los_Angeles";
+  let saved={};
+  try{saved=JSON.parse(sessionStorage.getItem(storeKey)||"{}")||{};}catch{}
+  const persist=()=>{try{sessionStorage.setItem(storeKey,JSON.stringify(saved));}catch{}};
+  function validZone(zone){try{return !!zone&&!!new Intl.DateTimeFormat("en",{timeZone:zone});}catch{return false;}}
+  let zone=validZone(saved.zone)?saved.zone:detected;
+  const zones=[...new Set([detected,zone,"America/Los_Angeles","America/Denver","America/Chicago","America/New_York","Europe/London","Europe/Paris","Asia/Kolkata","Asia/Seoul","Australia/Sydney","UTC"])];
+  const fmt=(ms,opts,tz=zone)=>new Intl.DateTimeFormat("en-US",{timeZone:tz,...opts}).format(ms);
+  const dateKey=(ms,tz=zone)=>new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(ms).reduce((obj,p)=>(obj[p.type]=p.value,obj),{});
+  function dayKey(ms){const p=dateKey(ms);return p.year+"-"+p.month+"-"+p.day;}
+  const time=ms=>fmt(ms,{hour:"numeric",minute:"2-digit",hour12:!saved.hour24});
+  const longDate=ms=>fmt(ms,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  const fullTime=ms=>time(ms)+" – "+time(ms+45*60000)+" "+fmt(ms,{timeZoneName:"short"}).split(" ").pop();
+  const slots=[];
+  const available = new Map();
+  let receipt;
+  const moving=new URLSearchParams(location.search).get("reschedule")==="1";
+  const calendarPath=moving?"/demo?reschedule=1":"/demo";
+  let day=saved.day, month="", selected=Number(saved.draft)||null;
+  function group(){
+    const byDay=new Map();
+    for(const start of slots){
+      const key=dayKey(start);if(!byDay.has(key))byDay.set(key,[]);byDay.get(key).push(start);
+    }
+    return byDay;
+  }
+  function remember(){saved.zone=zone;saved.day=day;saved.draft=selected;persist();}
+  window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
+  function findSelection(){
+    const groups=group();
+    if(selected&&!groups.get(dayKey(selected))?.includes(selected))selected=null;
+    if(selected)day=dayKey(selected);
+    if(!groups.has(day))day=groups.keys().next().value;
+    month=day?.slice(0,7)||"";
+  }
+  function moveFocus(selector){$(selector)?.focus({preventScroll:true});}
+  function enter(){if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&host.animate)host.animate([{opacity:.74,transform:"translateY(3px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"});}
+  function heading(label,desc=""){return '<h2 tabindex="-1" class="stepTitle">'+label+'</h2>'+(desc?'<p class="panelLead">'+desc+'</p>':'');}
+  function steps(active){
+    return '<ol class="steps" aria-label="Booking progress">'+["Choose time","Your details","Confirmation"].map((t,i)=>'<li'+(i===active?' aria-current="step"':'')+' class="'+(i<active?'done':'')+'"><i aria-hidden="true">'+(i<active?'✓':i+1)+'</i>'+t+'</li>').join("")+'</ol>';
+  }
+  function action(url,label,minor=false){return '<a class="button '+(minor?'secondary':'light')+' block" href="'+url+'">'+label+'</a>';}
+  function summary(start){
+    return '<dl class="meetingSummary"><div><dt>Date</dt><dd>'+h(longDate(start))+'</dd></div><div><dt>Time</dt><dd>'+h(fullTime(start))+'</dd></div><div><dt>Time zone</dt><dd>'+h(zone.replaceAll("_"," "))+'</dd></div></dl>';
+  }
+  function calendar(focus){
+    const groups=group(), dates=[...groups.keys()], months=[...new Set(dates.map(k=>k.slice(0,7)))];
+    if(!dates.length){host.innerHTML=heading("No times available","Check back for new openings.")+action(moving?"/demo/manage":"/help",moving?"Keep existing booking":"Get help");return;}
+    if(!months.includes(month))month=months[0];
+    const [year,mon]=month.split("-").map(Number), first=Date.UTC(year,mon-1,1);
+    let days='<span class="dayBlank" aria-hidden="true" style="grid-column:span '+new Date(first).getUTCDay()+'"></span>';
+    if(new Date(first).getUTCDay()===0)days="";
+    for(let i=1;i<=new Date(Date.UTC(year,mon,0)).getUTCDate();i++){
+      const key=month+"-"+String(i).padStart(2,"0"), available=groups.has(key);
+      const label=fmt(Date.UTC(year,mon-1,i,12),{weekday:"long",month:"long",day:"numeric"},"UTC");
+      days+='<button type="button" data-day="'+key+'" aria-label="'+h(label)+'" aria-pressed="'+(day===key)+'"'+(available?'':' disabled')+'>'+i+'</button>';
+    }
+    const times=groups.get(day)||[];
+    host.innerHTML=steps(0)+heading(moving?"Choose a new time":"Choose a time",moving?"Your existing time stays reserved until the change is confirmed.":"Select a date and time for your walkthrough.")+
+      '<div class="timeOptions"><label for="timezone">Time zone</label><select id="timezone">'+zones.map(z=>'<option'+(z===zone?' selected':'')+' value="'+h(z)+'">'+h(z.replaceAll("_"," "))+'</option>').join("")+'</select></div>'+
+      '<div class="calendarCols"><div class="monthView"><div class="monthNav"><h3>'+fmt(first,{year:"numeric",month:"long"},"UTC")+'</h3><div><button class="monthPrev" aria-label="Previous month"'+(months.indexOf(month)===0?' disabled':'')+'></button><button class="monthNext" aria-label="Next month"'+(months.indexOf(month)===months.length-1?' disabled':'')+'></button></div></div><div class="weekday" aria-hidden="true">'+["S","M","T","W","T","F","S"].map(v=>'<span>'+v+'</span>').join("")+'</div><div class="days" role="group" aria-label="Available dates">'+days+'</div></div>'+
+      '<div class="slots"><div class="slotHead"><h3>'+fmt(times[0]||first,{weekday:"short",month:"short",day:"numeric"})+'</h3><button class="clockMode" aria-label="Switch time format">'+(saved.hour24?"24h":"12h")+'</button></div><div class="slotList" role="group" aria-label="Available times">'+times.map(t=>'<button data-time="'+t+'" aria-pressed="'+(selected===t)+'">'+h(time(t))+'</button>').join("")+'</div></div></div>'+
+      '<button type="button" id="continueSlot" class="button light block"'+(selected?'':' disabled')+'>Continue</button>';
+    $("#timezone").onchange=e=>{zone=e.target.value;findSelection();remember();calendar("#timezone");};
+    $(".clockMode").onclick=()=>{saved.hour24=!saved.hour24;persist();calendar(".clockMode");};
+    for(const [selector,increment] of [[".monthPrev",-1],[".monthNext",1]])$(selector).onclick=()=>{
+      month=months[months.indexOf(month)+increment];day=dates.find(k=>k.startsWith(month));selected=null;remember();calendar('[data-day="'+day+'"]');
+    };
+    host.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{const k=b.dataset.day;if(k!==day)selected=null;day=k;remember();calendar('[data-day="'+day+'"]');});
+    host.querySelectorAll("[data-time]").forEach(b=>b.onclick=()=>{selected=Number(b.dataset.time);remember();calendar('[data-time="'+selected+'"]');});
+    $("#continueSlot").onclick=()=>{
+      if(!selected||!group().get(day)?.includes(selected))return;
+      if(moving)saved.move={start:selected,revision:receipt.revision};
+      remember();
+      location.assign("/demo/details"+(moving?"?reschedule=1":""));
+    };
+    if(focus){
+      moveFocus(focus);
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&host.animate)$(".slotList").animate([{opacity:.7},{opacity:1}],{duration:150});
+    }else enter();
+  }
+  function details(){
+    const slot=available.get(selected)??(!moving&&saved.attempt?.start===Number(saved.draft)?saved.attempt.slot:null);
+    if(!slot){host.innerHTML=heading("Choose a time first","Pick an available slot before continuing.")+action(calendarPath,"Back to times");return;}
+    if(moving){
+      if(saved.move?.start!==selected||saved.move.revision!==receipt.revision){
+        host.innerHTML=heading("Your booking changed","Review your current booking before choosing a replacement.")+action("/demo/manage","Review your booking");
+        return;
+      }
+      host.innerHTML=steps(1)+heading("Confirm the new time","We’ll update your original calendar event and email you the change.")+
+        summary(selected)+manageButtons("Confirm new time")+action(calendarPath,"Back to times",true);
+      $("#bookingAction").onclick=()=>change({action:"reschedule",revision:saved.move.revision,date:slot.date,time:slot.time});
+      enter();
+      return;
+    }
+    selected=slot.start;
+    host.innerHTML=steps(1)+heading("Your details","Enter the contact details for your calendar invitation.")+summary(selected)+
+      '<form id="demoForm"><div class="formField"><label for="guestName">Your name</label><input id="guestName" autocomplete="name" required maxlength="100"></div><div class="formField"><label for="guestEmail">Work email</label><input id="guestEmail" type="email" autocomplete="email" required maxlength="254"></div><div class="formField"><label for="guestBusiness">Business name</label><input id="guestBusiness" autocomplete="organization" required maxlength="120"></div><p class="formError" role="alert" hidden></p><button class="button light block" type="submit">Confirm booking</button></form>'+action("/demo","Back to times",true);
+    const form=$("#demoForm"), button=$("button[type=submit]",form), error=$(".formError",form);
+    if(saved.attempt?.start!==selected){
+      saved.attempt={start:selected,requestId:crypto.randomUUID(),slot};
+      persist();
+    }
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(button.disabled)return;
+      const [name,email,company]=["guestName","guestEmail","guestBusiness"].map(id=>{
+        const input=$("#"+id);
+        input.value=input.value.trim();
+        return input.value;
+      });
+      if(!form.reportValidity())return;
+      error.hidden=true;
+      button.disabled=true;
+      form.setAttribute("aria-busy","true");
+      let navigating=false;
+      try {
+        const response=await fetch("/api/demo/book",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({name,email,company,date:slot.date,time:slot.time,requestId:saved.attempt.requestId}),
+        });
+        const result=await response.json();
+        if(!response.ok || !result.success){
+          if(response.status===409)button.hidden=true;
+          throw new Error(result.error || "The booking could not be confirmed.");
+        }
+        delete saved.attempt;
+        delete saved.draft;
+        delete saved.day;
+        persist();
+        navigating=true;
+        location.assign("/demo/confirmed");
+      } catch (failure) {
+        error.textContent=failure.message || "The booking could not be confirmed. Please try again.";
+        error.hidden=false;
+      } finally {
+        if(!navigating)button.disabled=false;
+        form.removeAttribute("aria-busy");
+      }
+    };enter();
+  }
+
+  function deliveryText(booking) {
+    if(booking.delivery==="accepted")return "A booking email was accepted by the mail provider.";
+    if(booking.delivery==="failed")return "The calendar change is saved. The booking email could not be sent.";
+    if(booking.delivery==="unconfirmed")return "The calendar change is saved. Booking email delivery is unconfirmed.";
+    return "The calendar change is saved. The booking email is still being processed.";
+  }
+  function manageButtons(label) {
+    return '<p class="formError" id="bookingError" role="alert" hidden></p><button type="button" class="button light block" id="bookingAction">'+label+'</button>';
+  }
+  async function change(payload) {
+    const button=$("#bookingAction"), error=$("#bookingError");
+    if(button.disabled)return;
+    button.disabled=true;
+    error.hidden=true;
+    try {
+      const response=await fetch("/api/demo/manage",{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),
+      });
+      const result=await response.json();
+      if(!response.ok) {
+        if(result.booking?.pending&&page==="demo-details"){
+          location.assign("/demo/manage");
+          return;
+        }
+        throw new Error(result.error||"The change could not be confirmed.");
+      }
+      delete saved.move;
+      delete saved.draft;
+      persist();
+      location.assign(result.booking.status==="cancelled"?"/demo/cancelled":"/demo/manage");
+    } catch (failure) {
+      error.textContent=failure.message;
+      error.hidden=false;
+      button.disabled=false;
+    }
+  }
+  function manage(confirmCancel=false) {
+    if(!receipt){host.innerHTML=heading("Open your booking email","Use the manage link in your Replova booking email.")+
+      action("mailto:support@replova.app","Contact support");return;}
+    if(receipt.pending||["pending","sending"].includes(receipt.delivery)){
+      host.innerHTML=heading("Booking update pending","Check the status of the same booking while the calendar and email update.")+
+        summary(receipt.start)+manageButtons("Check booking status");
+      $("#bookingAction").onclick=()=>change({action:"resume"});
+    }else if(receipt.status==="cancelled"){
+      host.innerHTML=heading("Demo cancelled",deliveryText(receipt))+summary(receipt.start)+action("/demo","Choose another time");
+      if(receipt.delivery==="failed"){
+        host.innerHTML+=manageButtons("Retry booking email");
+        $("#bookingAction").onclick=()=>change({action:"resume"});
+      }
+    }else if(confirmCancel){
+      host.innerHTML=heading("Cancel this demo?","This will cancel the existing calendar event and release its time.")+
+        summary(receipt.start)+manageButtons("Cancel demo")+'<button class="button secondary block" type="button" id="keep">Keep booking</button>';
+      $("#bookingAction").onclick=()=>change({action:"cancel",revision:receipt.revision});
+      $("#keep").onclick=()=>{manage();moveFocus("#cancelAsk");};
+    }else{
+      host.innerHTML=heading(receipt.revision>1?"Demo rescheduled":"Manage your demo",deliveryText(receipt))+
+        summary(receipt.start)+action("/demo?reschedule=1","Reschedule demo")+
+        '<button class="button secondary block" type="button" id="cancelAsk">Cancel demo</button>';
+      if(receipt.delivery==="failed"){
+        host.innerHTML+=manageButtons("Retry booking email");
+        $("#bookingAction").onclick=()=>change({action:"resume"});
+      }
+      $("#cancelAsk").onclick=()=>{manage(true);moveFocus(".stepTitle");};
+    }
+    enter();
+  }
+
+  const art=document.querySelector(".meetingArt");
+  const context={
+    "demo-details":["Your walkthrough.",moving?"Review your replacement time before updating the calendar.":"Review your time and add the contact details for your invitation."],
+    "demo-confirmed":["Your walkthrough.","Your demo takes you from an in-store tap to an action your team can take."],
+    "manage-demo":["Your booking.","Review your scheduled walkthrough or choose another time."],
+    "demo-cancelled":["Demo booking.","Choose another time for a walkthrough when it fits your schedule."]
+  };
+  if(moving&&page==="book-demo")context[page]=["Reschedule a demo.","Choose a replacement time for your existing walkthrough."];
+  if(context[page]){
+    document.querySelector("#bookingHeading").textContent=context[page][0];
+    document.querySelector(".bookLead").textContent=context[page][1];
+  }
+  if(art)pixelFields.select(art,({"book-demo":"plan","demo-details":"evidence","demo-confirmed":"outcome","manage-demo":"feedback","demo-cancelled":"overview"})[page]);
+  async function start() {
+    host.innerHTML='<p class="panelLead" role="status">Loading '+(page==="book-demo"||page==="demo-details"?"availability":"your booking")+'...</p>';
+    try {
+      if(page==="manage-demo"||page==="demo-cancelled"||moving){
+        const token=new URLSearchParams(location.hash.slice(1)).get("booking");
+        if(token) {
+          history.replaceState(history.state,"",location.pathname+location.search);
+          const opened=await fetch("/api/demo/manage",{
+            method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"open",token}),
+          });
+          if(!opened.ok&&opened.status!==401)throw new Error("The booking link could not be opened.");
+          if(!opened.ok){manage();return;}
+        }
+        const response=await fetch("/api/demo/manage",{cache:"no-store"});
+        if(!response.ok&&response.status!==401)throw new Error("Booking details could not be loaded. Please try again.");
+        receipt=response.ok?(await response.json()).booking:null;
+        if(!moving||!receipt||receipt.pending||receipt.status!=="confirmed"){manage();return;}
+      }
+      if(page==="book-demo"||page==="demo-details"){
+        const response=await fetch("/api/demo/book",{cache:"no-store"});
+        if(!response.ok)throw new Error("Availability could not be loaded. Please try again.");
+        slots.length=0;
+        available.clear();
+        for(const slot of (await response.json()).slots){
+          slots.push(slot.start);
+          available.set(slot.start,slot);
+        }
+        slots.sort((first,second)=>first-second);
+        findSelection();
+        if(page==="book-demo")calendar();
+        else details();
+        return;
+      }
+      const response=await fetch("/api/demo/receipt",{cache:"no-store"});
+      if(!response.ok)throw new Error("Booking details could not be loaded. Please try again.");
+      receipt=(await response.json()).booking;
+      if(receipt?.status==="cancelled"){
+        host.innerHTML=heading("Demo cancelled",deliveryText(receipt))+summary(receipt.start)+action("/demo/manage","Manage this demo");
+      }else if(receipt&&!receipt.pending && receipt.status!=="pending"){
+        host.innerHTML=steps(2)+heading(receipt.revision>1?"Demo rescheduled":"Demo confirmed","Your walkthrough is reserved. "+deliveryText(receipt))+
+          summary(receipt.start)+action("/demo/manage","Manage this demo")+action("/tour","Explore the dashboard",true);enter();
+      }else{
+        host.innerHTML=heading("Check your calendar invitation","The invitation contains your confirmed booking details.")+action("/demo/manage","Get help with your booking");
+      }
+    } catch (error) {
+      host.innerHTML=heading("Please try again",h(error.message))+ '<button class="button light block" type="button">Retry</button>';
+      $("button").onclick=start;
+    }
+  }
+  if(page==="manage-demo")window.addEventListener("hashchange",()=>{
+    if(new URLSearchParams(location.hash.slice(1)).has("booking"))void start();
+  });
+  void start();
+})();

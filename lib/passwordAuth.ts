@@ -5,6 +5,9 @@ import { normalizeOnboardingEmail, isExistingAuthIdentityError } from '@/lib/acc
 import { resolveBrowserAuthOrigin } from '@/lib/authRedirect'
 import { safeRedirectPath } from '@/lib/safeRedirect'
 import { validNewPassword } from './passwordPolicy'
+import { recoveryCookie, recoveryCookieOptions, recoverySessionProof } from './passwordRecovery'
+import { getAccountForAuthUser } from './accountAccess'
+import { getSupabaseAdmin } from './supabase'
 
 export type PasswordAction = 'signup' | 'login' | 'resend' | 'recover' | 'update'
 
@@ -29,6 +32,7 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
     return reply({ field: 'password', error: 'Passwords don’t match.' }, 400)
 
   const jar = await cookies()
+  const stateCookieOptions = { httpOnly: true, secure: origin.startsWith('https:'), sameSite: 'lax' as const, maxAge: 600 }
   const auth = createClient(jar).auth
   const redirectTo = origin + (action === 'signup' || action === 'resend' ? '/auth/confirm' : '/auth/callback')
   if (action === 'login') {
@@ -44,7 +48,14 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
         )
       return reply({ error: 'Email or password is incorrect.' }, 401)
     }
-    return reply({ next: safeRedirectPath(typeof body.next === 'string' ? body.next : null) })
+    const next = safeRedirectPath(typeof body.next === 'string' ? body.next : null)
+    if (['/accept-invite', '/activate-account', '/access-review', '/business-access-admin'].includes(next.split(/[?#]/, 1)[0]))
+      return reply({ next })
+    try {
+      return reply({ next: await getAccountForAuthUser(getSupabaseAdmin(), data.user) ? next : '/access-review' })
+    } catch {
+      return reply({ error: 'Account access could not be checked. Please try again.' }, 503)
+    }
   }
   if (action === 'update') {
     const {
@@ -52,14 +63,25 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
     } = await auth.getUser()
     if (!user?.email_confirmed_at)
       return reply({ error: 'Open a new recovery email to continue.' }, 401)
+    const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : ''
+    if (!currentPassword) {
+      const { data: { session } } = await auth.getSession()
+      const proof = recoverySessionProof(session)
+      if (!proof || jar.get(recoveryCookie)?.value !== proof)
+        return reply({ error: 'Open a new recovery email to continue.' }, 401)
+    }
     const { error } = await auth.updateUser({
       password,
-      ...(typeof body.currentPassword === 'string'
-        ? { current_password: body.currentPassword }
+      ...(currentPassword
+        ? { current_password: currentPassword }
         : {}),
       ...(typeof body.nonce === 'string' ? { nonce: body.nonce } : {}),
     })
-    if (!error) return reply({ next: '/dashboard' })
+    if (!error) {
+      jar.set('replova-password-saved', '1', { ...stateCookieOptions, path: '/signin/password-saved' })
+      jar.set(recoveryCookie, '', { ...recoveryCookieOptions(origin), maxAge: 0 })
+      return reply({ next: '/dashboard' })
+    }
     if (error.code === 'same_password')
       return reply(
         { field: 'password', error: 'Choose a password different from your current password.' },
@@ -134,5 +156,6 @@ export async function passwordRequest(request: Request, action: PasswordAction) 
       maxAge: 3600,
     },
   )
+  jar.set('replova-mail-state', action === 'recover' ? 'reset-email' : 'verify-email', { ...stateCookieOptions, path: '/signin' })
   return reply({ sent: true })
 }

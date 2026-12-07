@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { isSameOriginRequest } from '@/lib/accountOnboarding'
+import { recentEmailProof, recoveryCookie, recoveryCookieOptions, recoverySessionProof } from '@/lib/passwordRecovery'
 
 function isConfigured() {
   return Boolean(
@@ -37,6 +38,15 @@ export async function GET() {
   return json({ authenticated: Boolean(user?.email_confirmed_at), configured: true })
 }
 
+export async function DELETE(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return json({ error: 'Invalid request origin' }, 403)
+  const { error } = await createClient(await cookies()).auth.signOut({ scope: 'local' })
+  if (error && error.name !== 'AuthSessionMissingError') return json({ error: 'Unable to sign out. Try again.' }, 503)
+  const response = json({ signedOut: true })
+  response.cookies.set(recoveryCookie, '', { ...recoveryCookieOptions(request.nextUrl.origin), maxAge: 0 })
+  return response
+}
+
 export async function POST(request: NextRequest) {
   if (!isConfigured()) return json({ error: 'Authentication is not configured' }, 503)
 
@@ -44,7 +54,7 @@ export async function POST(request: NextRequest) {
     return json({ error: 'Invalid request origin' }, 403)
   }
 
-  let body: { accessToken?: unknown; refreshToken?: unknown }
+  let body: { accessToken?: unknown; refreshToken?: unknown; recovery?: unknown }
   try {
     body = await request.json()
   } catch {
@@ -75,5 +85,12 @@ export async function POST(request: NextRequest) {
     return json({ error: 'Unable to verify the signed-in account' }, 401)
   }
 
-  return json({ authenticated: true })
+  const response = json({ authenticated: true })
+  // Old implicit recovery links carry a pair of tokens in the fragment.
+  // Require a recent, provider-verified email challenge before allowing a reset.
+  if (body.recovery === true && data.session && recentEmailProof(data.session)) {
+    const proof = recoverySessionProof(data.session)
+    if (proof) response.cookies.set(recoveryCookie, proof, recoveryCookieOptions(request.nextUrl.origin))
+  }
+  return response
 }

@@ -1,7 +1,7 @@
 import { observeDeviceTap } from '@/lib/deviceSetup'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { isUuid } from '@/lib/playbook'
-import { renderTapForm, tapDocument } from '@/lib/tapForm'
+import { renderTapForm, renderTapReceipt, tapDocument } from '@/lib/tapForm'
 
 type Context = { params: Promise<{ placard: string }> }
 const unavailable = () =>
@@ -11,7 +11,7 @@ const retry = () =>
     '<h1 class="heading-text">Please <span class="heading-accent">try again</span></h1><p>We could not reach the feedback service. Please refresh this page.</p>',
     503,
   )
-const receipt = () => tapDocument('<h1 class="heading-text">Thank <span class="heading-accent">you</span></h1><p>Your feedback was received. You can close this page.</p>')
+const receipt = renderTapReceipt
 const expired = (placard: string, test: boolean) => tapDocument(
   `<h1 class="heading-text">This form <span class="heading-accent">has expired</span></h1><p>Feedback forms stay open for ten minutes.</p><a href="/t/${placard}${test ? '?test=1' : ''}">Start a fresh form</a>`, 410,
 )

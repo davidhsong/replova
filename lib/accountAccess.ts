@@ -36,7 +36,7 @@ export async function getAccountForAuthUser(
   if (provisionError) throw provisionError
   const { data, error } = await admin.from('accounts')
     .select('id, owner_email, auth_user_id, plan, stripe_customer_id, terms_accepted_at, created_at')
-    .eq('auth_user_id', user.id).single<ReplovaAccount>()
+    .eq('auth_user_id', user.id).maybeSingle<ReplovaAccount>()
   if (error) throw error
   return data
 }

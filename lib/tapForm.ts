@@ -1,8 +1,4 @@
-const escapeHtml = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
-  )
+import { escapePublicHtml, publicV5Response, publicV5Template } from './publicV5'
 
 export function tapDocument(content: string, status = 200) {
   return new Response(
@@ -21,15 +17,30 @@ export function tapDocument(content: string, status = 200) {
   )
 }
 
-export function renderTapForm(
+export async function renderTapForm(
   name: string,
   encounter: string,
   test: boolean,
   error = '',
   comment = '',
 ) {
-  return tapDocument(
-    `<p>${escapeHtml(name)}${test ? ' · Test submission' : ''}</p><h1 class="heading-text">How was <span class="heading-accent">your visit?</span></h1><p>No sign-in required.</p>${error ? '<p role="alert">' + escapeHtml(error) + '</p>' : ''}<form method="post" action="?visit=${encodeURIComponent(encounter)}${test ? '&amp;test=1' : ''}"><input type="hidden" name="encounter" value="${escapeHtml(encounter)}"><fieldset><legend>Rate your experience</legend><div class="ratings">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" required name="rating" value="${n}"><span>${n}</span></label>`).join('')}</div><small>1 = poor · 5 = excellent</small></fieldset><label for="comment">Comment (optional)</label><small id="hint">Please leave out names, contact details and other personal information.</small><textarea id="comment" aria-describedby="hint" name="comment" maxlength="2000" rows="4">${escapeHtml(comment)}</textarea><button>Send feedback</button></form>`,
-    error ? 422 : 200,
-  )
+  const template = await publicV5Template('feedback')
+  const markup = template
+    .replace(/<div class="previewNote">[\s\S]*?<\/div>|<noscript>[\s\S]*?<\/noscript>/g, '')
+    .replace('<p class="kicker">Guest feedback</p>', () => '<p class="kicker">' + escapePublicHtml(name) + (test ? ' · Test submission' : '') + '</p>')
+    .replace('<form data-flow="feedback" autocomplete="off" novalidate><fieldset disabled>',
+      '<form method="post" action="?visit=' + encodeURIComponent(encounter) + (test ? '&amp;test=1' : '') +
+      '"><fieldset><input type="hidden" name="encounter" value="' + escapePublicHtml(encounter) + '">')
+    .replace('id="visit-note" maxlength="1200"', 'id="visit-note" name="comment" maxlength="2000" aria-describedby="privacy-hint"')
+    .replace('</textarea>', () => escapePublicHtml(comment) + '</textarea><p class="fieldHint" id="privacy-hint">Please leave out names, contact details and other personal information.</p>')
+    .replace('<p class="formError" role="alert" hidden></p>', () => error ? '<p class="formError" role="alert">' + escapePublicHtml(error) + '</p>' : '')
+    .replace('Submit sample feedback', 'Submit feedback')
+  return publicV5Response('feedback', markup, error ? 422 : 200, true)
+}
+export async function renderTapReceipt() {
+  const template = await publicV5Template('feedback-received')
+  const markup = template.replace(/<div class="previewNote">[\s\S]*?<\/div>|<noscript>[\s\S]*?<\/noscript>/g, '')
+    .replace(/<p class="portalLead">[\s\S]*?<\/p>/, '<p class="portalLead">Your feedback was received. You can close this page.</p>')
+    .replace(/<a class="button light block"[^>]*>[\s\S]*?<\/a>/, '')
+  return publicV5Response('feedback-received', markup, 200, true)
 }

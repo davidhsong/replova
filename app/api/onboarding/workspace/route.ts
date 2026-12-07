@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
 
   const result = Array.isArray(data) ? data[0] : data
   if (!result?.account_id || !result?.workspace_id) {
-    return NextResponse.json({ error: 'Workspace provisioning returned no result.' }, { status: 500 })
+    return NextResponse.json({ error: 'Business access approval is required.' }, { status: 403 })
   }
 
   return NextResponse.json({

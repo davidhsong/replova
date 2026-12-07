@@ -25,7 +25,7 @@ export const dashboardOwnership = cache(async () => {
   const { user, jar } = await dashboardIdentity()
   const admin = getSupabaseAdmin()
   const account = await getAccountForAuthUser(admin,user)
-  if (!account || account.auth_user_id !== user.id) redirect('/onboard/workspace')
+  if (!account || account.auth_user_id !== user.id) redirect('/access-review')
   const [owned, sites] = await Promise.all([
     admin.from('business_workspaces').select('id,name,status').eq('account_id',account.id).order('created_at'),
     admin.from('restaurants').select('id,name,active,created_at,pilot_timezone,workspace_id').eq('owner_email',account.owner_email).order('created_at'),
