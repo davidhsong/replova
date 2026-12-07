@@ -27,6 +27,7 @@ test('connector consent, scoped retrieval, revisions, removal and pending action
   const db = await createDatabase(75)
   try {
     const seed = (await readFile('tests/sql/feedbackFlowDemo.sql', 'utf8'))
+      .replace('provision_replova_account_workspace(', 'provision_replova_account_workspace_internal(')
     await db.exec(seed)
     await db.exec(seed.replaceAll('7170de00', '8270de00').replaceAll('flow-review@', 'other-flow@'))
     const location = '7170de00-69ce-4280-854c-ba19c7325401'

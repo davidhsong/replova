@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[redirects]]
+  from = "https://replova.app/*"
+  to = "https://www.replova.app/:splat"
+  status = 301
+  force = true

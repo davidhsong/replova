@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { publicV5Routes } from './lib/publicV5Routes';
+import { approvedMarketingPages, publicV5Routes, type PublicV5Page } from './lib/publicV5Routes';
 
 // The interactive workspace owns only the views it implements. Keep existing
 // feature pages and role-specific entry points on their original handlers.
@@ -44,7 +44,7 @@ const nextConfig: NextConfig = {
         { source:'/business-access-admin', destination:'/handoff-v5/business-access-admin' },
         ...Object.entries(publicV5Routes).map(([page, source]) => ({
           source,
-          destination: '/handoff-v5/' + page,
+          destination: (approvedMarketingPages.includes(page as PublicV5Page) ? '/approved-site/' : '/handoff-v5/') + page,
           ...(page === 'create-account'
             ? { missing: [{ type: 'query' as const, key: 'add', value: 'true' }] }
             : {}),
@@ -62,7 +62,7 @@ const nextConfig: NextConfig = {
       { source: '/contact', destination: '/help' },
       { source: '/platform/how-it-works', destination: '/tour' },
       { source: '/platform/replova-tap', destination: '/products/replova-tap' },
-      { source: '/platform/how-tap-works', destination: '/products/replova-tap' },
+      { source: '/platform/how-tap-works', destination: '/products/replova-tap#how-it-works' },
       ...Object.entries(publicV5Routes).filter(([page]) => page !== 'dashboard' && page !== '404')
         .map(([page, destination]) => ({ source: '/' + page + '.html', destination })),
       ...Object.entries(publicV5Routes).map(([page, destination]) => ({ source: '/handoff-v5/' + page, destination })),
