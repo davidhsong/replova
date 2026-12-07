@@ -47,7 +47,7 @@ async function makeOwner() {
   assert.ok(navigations.every(url => new URL(url).origin === origin))
   const apiSession = await client.auth.signInWithPassword({ email, password })
   assert.ok(apiSession.data.session, apiSession.error?.message)
-  return { browserContext, page, workspace: workspace.data.id, client }
+  return { browserContext, page, workspace: workspace.data.id, client, id: actor.id }
 }
 
 try {
@@ -98,6 +98,41 @@ try {
       .eq('workspace_id', owner.workspace).maybeSingle().throwOnError()
     assert.equal(drive.data, null)
     console.log('PASS configured Drive authorization entry point, callback cancellation, workspace binding and replay rejection.')
+  }
+  if (process.argv.includes('--slack-configured')) {
+    const location = await admin.rpc('dashboard_add_location', {
+      p_workspace: owner.workspace, p_user: owner.id, p_name: 'Synthetic Slack smoke',
+      p_zone: 'America/Los_Angeles', p_limit: 5, p_active: true,
+    }).throwOnError()
+    assert.ok(location.data)
+    await owner.page.getByRole('button', { name: /Slack/ }).first().click()
+    await owner.page.getByRole('button', { name: 'Review permissions', exact: true }).waitFor()
+    const started = await owner.browserContext.request.post(origin + '/api/dashboard/workspace', {
+      headers: { origin }, data: { workspace: owner.workspace, action: 'connect', location: location.data, fields: { app: 'Slack' } },
+    })
+    assert.equal(started.status(), 200, 'Slack OAuth must be configured on staging')
+    const auth = new URL((await started.json()).url)
+    assert.equal(auth.origin, 'https://slack.com')
+    assert.equal(auth.pathname, '/oauth/v2/authorize')
+    assert.equal(auth.searchParams.get('redirect_uri'), origin + '/api/dashboard/connections/slack')
+    assert.match(auth.searchParams.get('team') || '', /^T[A-Z0-9]+$/)
+    assert.deepEqual(auth.searchParams.get('scope')?.split(',').sort(),
+      ['channels:history', 'chat:write', 'groups:history', 'incoming-webhook'])
+    const state = auth.searchParams.get('state') || ''
+    assert.match(state, /^[A-Za-z0-9_-]{43}$/)
+    const entry = await fetch(auth, { redirect: 'manual', signal: AbortSignal.timeout(15000) })
+    assert.ok(entry.status < 400)
+    await entry.body?.cancel()
+    const canceled = origin + '/api/dashboard/connections/slack?' + new URLSearchParams({ state, error: 'access_denied' })
+    for (const [context, outcome] of [[other.browserContext, 'error'], [owner.browserContext, 'canceled'], [owner.browserContext, 'error']]) {
+      const response = await context.request.get(canceled, { maxRedirects: 0 })
+      assert.equal(response.status(), 303)
+      assert.equal(response.headers().location, origin + '/dashboard/connections?connection=' + outcome)
+    }
+    const grant = await admin.from('dashboard_slack_sources').select('version')
+      .eq('workspace_id', owner.workspace).maybeSingle().throwOnError()
+    assert.equal(grant.data, null)
+    console.log('PASS configured Slack entry point, stable redirect, exact scopes, cross-workspace rejection and cancellation replay.')
   }
   const recovery = await fetch(origin + '/auth/callback?type=recovery', { redirect: 'manual' })
   assert.ok([302, 303, 307, 308].includes(recovery.status))
