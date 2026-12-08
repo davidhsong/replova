@@ -103,36 +103,77 @@ if (map) {
   syncMotion();
 }
 
-const navigation = document.querySelector("[data-landing-nav]");
-if (navigation) {
-  const highlight = navigation.querySelector("[data-nav-highlight]");
-  const pointTo = link => {
+function glideHighlight(scope, itemSelector) {
+  const highlight = scope.querySelector(":scope > [data-nav-highlight]");
+  const clear = () => scope.classList.remove("has-highlight");
+  const pointTo = item => {
     if (!highlight.offsetWidth) return;
-    const offset = link.getBoundingClientRect().left - navigation.getBoundingClientRect().left - navigation.clientLeft;
-    highlight.style.setProperty("--nav-hover-x", offset + "px");
-    highlight.style.setProperty("--nav-hover-scale", link.offsetWidth / highlight.offsetWidth);
-    navigation.classList.add("has-highlight");
+    const scopeBox = scope.getBoundingClientRect();
+    const itemBox = item.getBoundingClientRect();
+    highlight.style.setProperty("--hover-x", itemBox.left - scopeBox.left - scope.clientLeft + "px");
+    highlight.style.setProperty("--hover-y", itemBox.top - scopeBox.top - scope.clientTop
+      + (itemBox.height - highlight.offsetHeight) / 2 + "px");
+    highlight.style.setProperty("--hover-scale", itemBox.width / highlight.offsetWidth);
+    if (scope.matches(".solutions-links")) {
+      highlight.style.setProperty("--hover-row-scale", (itemBox.height - 2) / highlight.offsetHeight);
+    }
+    if (!scope.classList.contains("has-highlight")) {
+      // Place the outline before enabling transitions so first contact is immediate.
+      highlight.getBoundingClientRect();
+      scope.classList.add("has-highlight");
+    }
   };
 
-  navigation.dataset.motionReady = "";
-  for (const link of navigation.querySelectorAll("[data-nav-item]")) {
-    link.addEventListener("pointerenter", event => {
-      if (event.pointerType !== "touch") pointTo(link);
+  scope.dataset.motionReady = "";
+  for (const item of scope.querySelectorAll(itemSelector)) {
+    item.addEventListener("pointerenter", event => {
+      if (event.pointerType !== "touch") pointTo(item);
     });
-    link.addEventListener("focus", () => pointTo(link));
+    item.addEventListener("focus", () => pointTo(item));
   }
-  navigation.addEventListener("pointerleave", () => {
-    const focused = navigation.querySelector("[data-nav-item]:focus-visible");
+  scope.addEventListener("pointerleave", () => {
+    const focused = scope.querySelector(itemSelector + ":focus-visible");
     if (focused) pointTo(focused);
-    else navigation.classList.remove("has-highlight");
+    else clear();
   });
-  navigation.addEventListener("focusout", event => {
-    if (!event.relatedTarget?.closest("[data-nav-item]")) navigation.classList.remove("has-highlight");
+  scope.addEventListener("focusout", event => {
+    if (!event.relatedTarget?.closest(itemSelector)) clear();
   });
+  return clear;
+}
+
+const navigation = document.querySelector("[data-landing-nav]");
+const desktopSolutions = navigation?.querySelector(".solutions-menu");
+if (navigation && desktopSolutions) {
+  const clearNavHighlight = glideHighlight(navigation, "[data-nav-item]");
   const brand = navigation.querySelector(".nav-wordmark");
-  const clearHighlight = () => navigation.classList.remove("has-highlight");
-  brand.addEventListener("pointerenter", clearHighlight);
-  brand.addEventListener("focus", clearHighlight);
+  const summary = desktopSolutions.querySelector("summary");
+  brand.addEventListener("pointerenter", clearNavHighlight);
+  brand.addEventListener("focus", clearNavHighlight);
+
+  desktopSolutions.addEventListener("pointerenter", event => {
+    if (event.pointerType === "mouse") desktopSolutions.open = true;
+  });
+  desktopSolutions.addEventListener("pointerleave", event => {
+    if (event.pointerType === "mouse" && !desktopSolutions.querySelector(":focus-visible")) {
+      desktopSolutions.open = false;
+    }
+  });
+  summary.addEventListener("click", event => {
+    if (event.detail > 0 && desktopSolutions.matches(":hover") && matchMedia("(hover: hover)").matches) {
+      event.preventDefault();
+      desktopSolutions.open = true;
+    }
+  });
+  desktopSolutions.addEventListener("focusout", event => {
+    if (!desktopSolutions.contains(event.relatedTarget) && !desktopSolutions.matches(":hover")) {
+      desktopSolutions.open = false;
+    }
+  });
+}
+
+for (const list of document.querySelectorAll(".solutions-links")) {
+  glideHighlight(list, "[data-solution-item]");
 }
 
 const disclosures = Array.from(document.querySelectorAll("[data-nav-disclosure]"));
@@ -147,6 +188,8 @@ document.addEventListener("keydown", event => {
   if (disclosure) {
     disclosure.open = false;
     disclosure.querySelector("summary").focus();
+  } else if (desktopSolutions?.open && desktopSolutions.matches(":hover")) {
+    desktopSolutions.open = false;
   }
 });
 

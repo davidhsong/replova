@@ -1,4 +1,4 @@
-const paths = {
+export const navItemPaths = {
   guide: 'M5 3h14v18H5z M8 8l1 1 2-3 M13 8h3 M8 14l1 1 2-3 M13 14h3',
   reply: 'M4 5.5h16v10H9l-5 4v-14Z M8 9h8M8 12h5',
   research: 'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z M15 15l5 5 M7 10h6M10 7v6',
@@ -40,7 +40,7 @@ const productShapes = {
   </>,
 }
 
-export type NavIconName = keyof typeof paths | keyof typeof productShapes
+export type NavIconName = keyof typeof navItemPaths | keyof typeof productShapes
 
 export function NavItemIcon({ name, className = 'nav-item-icon' }: { name: NavIconName; className?: string }) {
   if (name === 'dot' || name === 'tap' || name === 'core') {
@@ -51,5 +51,5 @@ export function NavItemIcon({ name, className = 'nav-item-icon' }: { name: NavIc
   }
 
   return <svg className={className} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
+    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={navItemPaths[name]} /></svg>
 }
