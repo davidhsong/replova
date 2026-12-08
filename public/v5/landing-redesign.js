@@ -65,3 +65,24 @@ if (mobileMenu) {
     if (mobileMenu.open && !mobileMenu.contains(event.target)) mobileMenu.open = false;
   });
 }
+
+const viewer = document.querySelector(".screenshot-viewer");
+if (viewer && typeof viewer.showModal === "function") {
+  const image = viewer.querySelector("img");
+  const showScreenshot = (src, alt) => {
+    image.src = src;
+    image.alt = alt;
+    viewer.showModal();
+  };
+  const workflowButton = document.querySelector("[data-open-screenshot]");
+  workflowButton.hidden = false;
+  workflowButton.addEventListener("click", () => {
+    const current = document.querySelector(".scene:not([hidden]) .scene-shot");
+    showScreenshot(current.src, current.alt);
+  });
+  const connectionsButton = document.querySelector("[data-open-connections]");
+  connectionsButton.hidden = false;
+  connectionsButton.addEventListener("click", () => {
+    showScreenshot("/v5/media/landing-current/connections.webp", "Current Replova Connections catalog grouped by category.");
+  });
+}

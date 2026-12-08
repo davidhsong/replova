@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Replova | In-person customer feedback and follow-up</title>
   <meta name="description" content="Collect anonymous customer feedback on-site, trace recurring issues to the source, and review a practical next step for your team.">
-  <meta name="theme-color" content="#14181b">
+  <meta name="theme-color" content="#191715">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Replova | In-person customer feedback and follow-up">
   <meta property="og:description" content="Connect what your guests report to what your team does next.">
-  <meta property="og:image" content="https://www.replova.app/v5/media/counter.webp">
+  <meta property="og:image" content="https://www.replova.app/v5/media/landing-current/feedback.webp">
   <link rel="icon" type="image/webp" href="/v5/media/replova.webp">
   <link rel="stylesheet" href="/v5/landing-redesign.css">
   <script src="/v5/landing-redesign.js" defer></script>
@@ -51,23 +51,14 @@
         <p class="lead">Collect private feedback at each location, see which issues keep coming up, and review the next step with your team.</p>
         <div class="actions">
           <a class="button" href="/demo">Book a demo <span aria-hidden="true">↗</span></a>
-          <a class="text-link" href="/tour">Explore the dashboard <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="#workflow">Explore the dashboard <span aria-hidden="true">→</span></a>
         </div>
       </div>
       <figure class="hero-visual">
         <div class="hero-photo">
-          <img src="/v5/media/counter.webp" alt="A guest holding a phone beside a Replova Tap placard, with a Replova Dot on the counter." width="1600" height="1066" fetchpriority="high">
+          <img src="/v5/media/landing-current/feedback.webp" alt="Replova feedback inbox with sample reports by rating, location, and time." width="1320" height="820" fetchpriority="high">
         </div>
-        <div class="hero-example">
-          <div class="example-heading"><span class="status-dot" aria-hidden="true"></span><span>Issue inbox</span><small>Sample workspace</small></div>
-          <div class="example-body">
-            <span class="micro">Market Street · Pickup</span>
-            <strong>Long waits at pickup</strong>
-            <p>“Nobody called out that my order was ready.”</p>
-          </div>
-          <div class="example-footer"><span>3 linked reports</span><span class="example-status">Ready for review</span></div>
-        </div>
-        <figcaption><span>Replova Tap and Dot</span><span>Anonymous feedback, linked to the location.</span></figcaption>
+        <figcaption><span>Feedback inbox</span><span>Sample workspace</span></figcaption>
       </figure>
     </section>
 
@@ -90,10 +81,11 @@
               <span class="step-index">04</span><span><strong>Check what changed</strong><small>Return to the issue after the fix to compare follow-up feedback and record the outcome.</small></span><span class="step-arrow" aria-hidden="true">↗</span>
             </button>
           </div>
-          <a class="text-link" href="/tour">Open the dashboard tour <span aria-hidden="true">→</span></a>
+          <button type="button" class="text-link screenshot-open" data-open-screenshot hidden>View dashboard screenshot <span aria-hidden="true">↗</span></button>
         </div>
         <div class="workflow-stage">
           <article class="scene scene-capture" id="scene-capture" aria-labelledby="step-capture">
+            <img class="scene-shot" src="/v5/media/landing-current/feedback.webp" alt="Current Replova feedback inbox with anonymous sample reports." width="1320" height="820" loading="lazy">
             <div class="scene-surface">
               <p class="panel-label"><span class="status-dot" aria-hidden="true"></span> Incoming feedback</p>
               <div class="scene-card">
@@ -105,6 +97,7 @@
             </div>
           </article>
           <article class="scene scene-context" id="scene-context" aria-labelledby="step-context" hidden>
+            <img class="scene-shot" src="/v5/media/landing-current/evidence.webp" alt="Current Replova issue evidence screen with selected sources and customer reports." width="1320" height="820" loading="lazy">
             <div class="scene-surface">
               <p class="panel-label"><span class="status-dot" aria-hidden="true"></span> Activity &amp; evidence</p>
               <div class="scene-card">
@@ -117,6 +110,7 @@
             </div>
           </article>
           <article class="scene scene-review" id="scene-review" aria-labelledby="step-review" hidden>
+            <img class="scene-shot" src="/v5/media/landing-current/plan.webp" alt="Current Replova issue plan with an internal task for owner review." width="1320" height="820" loading="lazy">
             <div class="scene-surface">
               <p class="panel-label"><span class="status-dot" aria-hidden="true"></span> Review proposed action</p>
               <div class="scene-card">
@@ -128,6 +122,7 @@
             </div>
           </article>
           <article class="scene scene-followup" id="scene-followup" aria-labelledby="step-followup" hidden>
+            <img class="scene-shot" src="/v5/media/landing-current/outcome.webp" alt="Current Replova outcome screen comparing original and follow-up reports." width="1320" height="820" loading="lazy">
             <div class="scene-surface">
               <p class="panel-label"><span class="status-dot" aria-hidden="true"></span> Follow-up</p>
               <div class="scene-card">
@@ -146,9 +141,12 @@
     <section class="section wrap" id="connections" aria-labelledby="connections-title">
       <div class="connections-panel">
         <div class="connections-heading">
-          <div><p class="section-label">Connections</p><h2 id="connections-title">The context<br><em>behind the feedback.</em></h2></div>
+          <div><p class="section-label">Connections</p><h2 id="connections-title">Bring the right records<br><em>into the issue.</em></h2></div>
           <p>Bring approved documents, selected messages, and calendar events into an issue, alongside the original guest reports.</p>
+          <a class="text-link" href="/dashboard/connections">View Connections <span aria-hidden="true">→</span></a>
+          <p class="pilot-note">Shown integrations are in pilot. Availability varies by workspace.</p>
         </div>
+        <div class="connections-exhibit">
         <div class="connection-map" data-signal-map aria-label="Replova pilot connections">
           <div class="map-node map-northwest">
             <button type="button" class="provider" data-provider aria-pressed="true" data-description="Find the procedure that applies to the issue in the Google Docs you selected.">
@@ -182,9 +180,9 @@
         </div>
         <div class="connection-note">
           <p data-connection-description aria-live="polite">Find the procedure that applies to the issue in the Google Docs you selected.</p>
-          <a class="text-link" href="/dashboard/connections">View Connections <span aria-hidden="true">→</span></a>
+          <button type="button" class="text-link screenshot-open" data-open-connections hidden>Preview Connections <span aria-hidden="true">↗</span></button>
         </div>
-        <p class="pilot-note">Shown integrations are in pilot. Availability varies by workspace.</p>
+        </div>
       </div>
     </section>
 
@@ -196,7 +194,6 @@
       <table class="comparison">
         <thead>
           <tr>
-            <th scope="col">Step</th>
             <th scope="col"><div class="comparison-tools">
               <img src="/v5/media/gmail.svg" width="22" height="22" alt="Gmail">
               <img src="/v5/media/slack.svg" width="22" height="22" alt="Slack">
@@ -206,10 +203,10 @@
           </tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Capture</th><td>Email, chat, and notes collect pieces of the story.</td><td>A guest leaves private feedback by tapping at the location.</td></tr>
-          <tr><th scope="row">Investigate</th><td>Someone matches times, locations, and past reports by hand.</td><td>Review related complaints with original reports and selected sources.</td></tr>
-          <tr><th scope="row">Follow up</th><td>The instruction and the reason for it can live in different threads.</td><td>Review the evidence and approve a location-specific action in one place.</td></tr>
-          <tr><th scope="row">Verify</th><td>Rechecking the same issue often means rebuilding the trail.</td><td>Record what changed and review later feedback on the same issue.</td></tr>
+          <tr><td><strong>Capture</strong>Email, chat, and notes collect pieces of the story.</td><td><strong>Private feedback at the location</strong>Guests tap to send a report with its location and time.</td></tr>
+          <tr><td><strong>Investigate</strong>Someone matches times, locations, and past reports by hand.</td><td><strong>Reports and evidence together</strong>Review related complaints with original reports and selected sources.</td></tr>
+          <tr><td><strong>Follow up</strong>The instruction and the reason for it can live in different threads.</td><td><strong>Review before assigning</strong>Approve a location-specific action with the evidence in view.</td></tr>
+          <tr><td><strong>Verify</strong>Rechecking the same issue often means rebuilding the trail.</td><td><strong>Follow-up on the same issue</strong>Record what changed and review later feedback in one place.</td></tr>
         </tbody>
       </table>
     </section>
@@ -250,9 +247,13 @@
   <footer class="wrap site-footer">
     <a class="wordmark" href="/" aria-label="Replova home"><img src="/v5/media/replova.webp" alt="" width="26" height="26">Replova</a>
     <nav aria-label="Footer navigation">
-      <a href="/tour">Dashboard tour</a><a href="/resources">Resources</a><a href="/careers">Careers</a><a href="/help">Help</a>
+      <a href="#workflow">Dashboard preview</a><a href="/resources">Resources</a><a href="/careers">Careers</a><a href="/help">Help</a>
       <a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/signin">Sign in</a>
     </nav>
   </footer>
+  <dialog class="screenshot-viewer" aria-labelledby="screenshot-title">
+    <header><h2 id="screenshot-title">Dashboard screenshot</h2><form method="dialog"><button type="submit">Close</button></form></header>
+    <img width="1320" height="820" alt="">
+  </dialog>
 </body>
 </html>
