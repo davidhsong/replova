@@ -1,6 +1,10 @@
 const endpoint="/api/dashboard/workspace";
 function locationId(name){return HOSTED.locations.find(l=>l.name===name)?.id||null}
 async function requestWorkspace(action,fields={},row=null){
+  if(HOSTED.preview){
+    if(action==="select-location")return {};
+    throw Error("This action is available in a live workspace.");
+  }
   const body=JSON.stringify({action,workspace:HOSTED.workspace,fields,id:row?.id,version:row?.version,
     location:row&&"locationId" in row?row.locationId:locationId(fields.loc||db.location)});
   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",
@@ -107,7 +111,7 @@ function chooseTheme(next){
   if(!["light","dark"].includes(next))return;
   const fromHeader=document.activeElement?.classList.contains("modeSwitch");
   db.theme=next;render();
-  appearanceRequest=appearanceRequest.then(()=>requestWorkspace("theme",{value:next})).then(()=>toast("Appearance updated"))
+  if(!HOSTED.preview)appearanceRequest=appearanceRequest.then(()=>requestWorkspace("theme",{value:next})).then(()=>toast("Appearance updated"))
     .catch(()=>toast("Unable to save appearance. Try again."));
   if(fromHeader)$(".modeSwitch")?.focus({preventScroll:true});
   else document.querySelector('[data-act="set-theme"][aria-pressed="true"]')?.focus({preventScroll:true});

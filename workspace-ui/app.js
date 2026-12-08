@@ -20,6 +20,10 @@ function finishModal(msg){
   sync(msg)
 }
 function handleAction(id,ref){
+  if(HOSTED.preview&&(id==="open-setting"||id==="account-settings"||id==="brief-team"||
+    id==="nav"&&ref==="Settings"||id==="modal"&&["business","account"].includes(ref))){
+    return toast("Explore workspace settings in a live demo.");
+  }
   const b=B(),x=getIssue(ref),d=byId(b.devices,ref);
   if(membershipEnded()&&!["skip-main","choose-plan","preview-plan","apply-plan","member-review","member-confirm","done-purchase","view-order","close","theme","set-theme","mobile","collapse","logout-verified","modal","nav","account-settings","open-setting","business"].includes(id))return toast("Membership has ended. Billing records are available.");
   if(membershipEnded()&&id==="modal"&&!["account","business"].includes(ref))return toast("Open Billing to manage your membership.");
@@ -287,4 +291,4 @@ if(!location.hash&&HOSTED.route)history.replaceState(null,"","#"+HOSTED.route);
 ui.chat=HOSTED.openChat;
 readRoute();
 render();
-loadVerified();
+if(!HOSTED.preview)loadVerified();

@@ -137,7 +137,9 @@ function readRoute(){
 }
 function side(){
   const list=(title,pages)=>'<div class="navgroup"><div class="navlabel">'+title+'</div>'+pages.map(p=>'<button class="navitem '+(ui.page===p?"chosen":"")+'" title="'+(p==="Integrations"?"Connections":p)+'" '+a("nav",p)+'>'+icon(navIcons[p],18)+'<span>'+(p==='Issues'?'Issue inbox':p==='Integrations'?'Connections':p)+'</span>'+(p==="Issues"&&ui.page!=="Issues"?'<small>'+scoped(B().issues).filter(x=>stageGroup(x.stage)==="attention").length+'</small>':"")+'</button>').join("")+'</div>';
-  return '<aside class="sidebar" '+(typeof matchMedia==="function"&&matchMedia("(max-width:820px)").matches&&!ui.mobile?"inert":"")+' ><div class="brand"><img src="'+LOGO+
+  const navHidden=(HOSTED.preview&&["waiting","console"].includes(document.documentElement.dataset.sampleStage))||
+    (typeof matchMedia==="function"&&matchMedia("(max-width:820px)").matches&&!ui.mobile);
+  return '<aside class="sidebar" '+(navHidden?"inert":"")+' ><div class="brand"><img src="'+LOGO+
   '" alt="Replova"><strong>Replova</strong>'+ib("Collapse sidebar","collapse","","panel-left-close","collapsebtn")+'</div><button class="searchLink" aria-label="Search workspace" title="Search workspace"'+a("modal","search")+'>'+icon("search",17)+
   '<span>Search</span><kbd>'+searchShortcut+'</kbd></button>'+list("Workspace",["Overview","Issues","Feedback","Savings"])+list("Management",["Devices","Integrations","Settings"])+
   '<div class="sidebottom"><button class="navitem"'+a("modal","help")+' title="Help & shortcuts">'+icon("circle-help",18)+

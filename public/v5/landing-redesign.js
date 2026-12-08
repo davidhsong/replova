@@ -1,28 +1,21 @@
-const steps = Array.from(document.querySelectorAll("[data-step]"));
-
-function showStep(current) {
-  for (const step of steps) {
-    const active = step === current;
-    step.setAttribute("aria-expanded", String(active));
-    document.getElementById(step.getAttribute("aria-controls")).hidden = !active;
+const dashboardPreview = document.querySelector("[data-dashboard-preview]");
+if (dashboardPreview) {
+  let visible = false;
+  function notifyPreview() {
+    dashboardPreview.contentWindow?.postMessage({ type: "replova:preview-visibility", visible }, location.origin);
   }
-}
-
-for (const [index, step] of steps.entries()) {
-  step.addEventListener("click", () => showStep(step));
-  step.addEventListener("keydown", event => {
-    const nextIndex = {
-      ArrowDown: (index + 1) % steps.length,
-      ArrowUp: (index - 1 + steps.length) % steps.length,
-      Home: 0,
-      End: steps.length - 1,
-    }[event.key];
-    if (nextIndex === undefined) return;
-    event.preventDefault();
-    const next = steps[nextIndex];
-    showStep(next);
-    next.focus();
-  });
+  dashboardPreview.addEventListener("load", notifyPreview);
+  if ("ResizeObserver" in window) {
+    const size = new ResizeObserver(([entry]) => {
+      dashboardPreview.style.setProperty("--sample-scale", String(entry.contentRect.width / 1280));
+    });
+    size.observe(dashboardPreview.parentElement);
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting && entry.intersectionRatio >= .25;
+    notifyPreview();
+  }, { threshold: .25 });
+  observer.observe(dashboardPreview);
 }
 
 const map = document.querySelector("[data-signal-map]");
@@ -346,19 +339,3 @@ document.addEventListener("keydown", event => {
     desktopSolutions.open = false;
   }
 });
-
-const viewer = document.querySelector(".screenshot-viewer");
-if (viewer && typeof viewer.showModal === "function") {
-  const image = viewer.querySelector("img");
-  const showScreenshot = (src, alt) => {
-    image.src = src;
-    image.alt = alt;
-    viewer.showModal();
-  };
-  const workflowButton = document.querySelector("[data-open-screenshot]");
-  workflowButton.hidden = false;
-  workflowButton.addEventListener("click", () => {
-    const current = document.querySelector(".scene:not([hidden]) .scene-shot");
-    showScreenshot(current.src, current.alt);
-  });
-}

@@ -15,6 +15,7 @@ function selectChat(thread,issue=""){
   const b=B();
   b.chatViews=(b.chatViews||[]).filter(view=>view.location!==db.location);
   b.chatViews.push({location:db.location,thread,issue});
+  if(HOSTED.preview)return;
   const location={locationId:locationId(db.location)};
   saveChatView=saveChatView.then(()=>requestWorkspace("chat-view",{thread,issue},location))
     .catch(()=>toast("Unable to save the selected conversation."));
@@ -98,7 +99,8 @@ function answerActions(m){
 }
 function turnMarkup(m){
   return '<div class="question" tabindex="-1" data-chat-id="'+esc(m.id)+'">'+esc(m.q)+'</div><article class="reply" data-response="'+esc(m.id)+'"><strong class="answerBy">'+appLogo(16)+'Replova</strong><div class="answerContent">'+
-    formatAnswer(m.reply)+contextCitations(m.reply,true)+answerActions(m)+renderReceipt(m)+'</div></article>';
+    formatAnswer(m.reply)+(HOSTED.preview?'<a class="btn primary sample-demo-link" href="/demo" target="_top">Request a demo</a>':
+      contextCitations(m.reply,true)+answerActions(m)+renderReceipt(m))+'</div></article>';
 }
 function contextCitations(reply,skipInline=false){
   const used=new Set();
@@ -123,6 +125,14 @@ function assistant(){
 const pendingQuestions=new Set();
 async function ask(question,issue=""){
   const q=question.trim();if(!q)return;
+  if(HOSTED.preview){
+    const msg={id:chatId("m"),thread:activeChat().thread,location:db.location,q,sentAt:Date.now(),
+      reply:{heading:"See Ask Replova in a live workspace",
+        body:"In a live demo, we’ll show how Replova connects private feedback with your policies and team records, cites the evidence, and prepares a next step for you to review."}};
+    B().chat.push(msg);
+    showLatestTurn(msg);
+    return;
+  }
   const view=activeChat(),contextIssue=scopedIssue(issue)?.id||chatIssue()?.id||"",reply=chatReply(q,contextIssue,!!scopedIssue(issue));
   const msg={id:chatId("m"),thread:view.thread,location:db.location,contextIssue,q,reply,sentAt:Date.now()};
   const general=["About this issue","Choose an issue","No issues recorded"].includes(reply.heading);
@@ -143,12 +153,15 @@ async function ask(question,issue=""){
   }
   B().chat.push(msg);
   persistTurn(msg);
+  showLatestTurn(msg,reply.heading);
+}
+function showLatestTurn(msg,heading=msg.reply.heading){
   if(msg.thread!==activeChat().thread||msg.location!==db.location||!ui.chat)return;
   sync();
   const list=$(".chatbody"),row=document.querySelector('[data-chat-id="'+msg.id+'"]');
   if(list&&row?.getBoundingClientRect)list.scrollTop+=row.getBoundingClientRect().top-list.getBoundingClientRect().top-12;
   $("#chatText")?.focus({preventScroll:true});
-  if($("#announcer"))$("#announcer").textContent="Replova answered. "+(reply.heading||"Workspace answer");
+  if($("#announcer"))$("#announcer").textContent="Replova answered. "+(heading||"Workspace answer");
 }
 function reviseAnswer(id){
   const m=threadMessages().find(msg=>msg.id===id),x=scopedIssue(m?.reply?.id);
