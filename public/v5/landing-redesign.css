@@ -729,9 +729,13 @@ p { text-wrap: pretty; }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::after { content: "+"; position: absolute; right: 1.15rem; color: #bdbdbd; }
 .faq details[open] summary::after { content: "−"; }
-.faq details p { padding: 0 1.15rem 1rem; color: #bbb; font-size: .89rem; }
+.faq details > ul { margin: 0; padding: 0 1.15rem 1.15rem 2.3rem; color: #bbb; font-size: .89rem; }
+.faq details ul ul { padding-inline-start: 1.2rem; margin-block-start: .22rem; }
+.faq details > ul > li + li { margin-block-start: .55rem; }
+.faq details strong { color: #e6e6e6; font-weight: 600; }
 .faq details a { color: #e6e6e6; text-decoration: underline; text-underline-offset: .16em; }
 .closing { text-align: center; }
+.closing .closing-panel { grid-template-columns: 1fr; min-block-size: var(--closing-panel-size, 23rem); }
 .closing .comparison-heading { display: block; margin-bottom: 1.6rem; white-space: nowrap; }
 .site-footer { display: flex; justify-content: space-between; gap: 1.5rem; align-items: center; margin-top: 3rem; padding: 1.3rem 0 2rem; border-top: 1px solid var(--line); }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; font-size: .77rem; color: var(--muted); }
@@ -772,7 +776,7 @@ p { text-wrap: pretty; }
   .site-footer { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 440px) {
-  .closing .comparison-heading { font-size: min(2.25rem, 9vw); }
+  .closing .comparison-heading { font-size: min(2.25rem, 8vw); }
   .demo-button { inline-size: 7.05rem; padding-inline: .44rem; gap: .22rem; font-size: .68rem; }
 }
 @media (max-width: 375px) {

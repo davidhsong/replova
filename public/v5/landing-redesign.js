@@ -218,6 +218,14 @@ if (comparisonLight && circuit && "ResizeObserver" in window) {
 }
 
 const issueSequence = document.querySelector("[data-issue-sequence]");
+const closingPanel = document.querySelector(".closing-panel");
+if (issueSequence && closingPanel && "ResizeObserver" in window) {
+  const issuePanel = issueSequence.closest(".connections-panel");
+  new ResizeObserver(([entry]) => {
+    const height = entry.borderBoxSize?.[0]?.blockSize ?? issuePanel.getBoundingClientRect().height;
+    closingPanel.style.setProperty("--closing-panel-size", `${height}px`);
+  }).observe(issuePanel, { box: "border-box" });
+}
 if (issueSequence) {
   const diagram = issueSequence.querySelector(".issue-diagram");
   const result = issueSequence.querySelector(".issue-result");
