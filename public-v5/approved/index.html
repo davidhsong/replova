@@ -206,14 +206,14 @@
     <section class="section wrap workflow-comparison" id="comparison" aria-labelledby="comparison-title">
       <svg width="0" height="0" class="comparison-icon-filter" aria-hidden="true" focusable="false">
         <filter id="comparison-isolate-mark" color-interpolation-filters="sRGB">
-          <feColorMatrix type="matrix" values="0 0 0 0 .13  0 0 0 0 .13  0 0 0 0 .13  0 4 0 0 -2.6"/>
+          <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 4 0 0 -2.6"/>
           <feComposite in2="SourceAlpha" operator="in"/>
         </filter>
         <filter id="comparison-wordmark" color-interpolation-filters="sRGB">
-          <feColorMatrix type="matrix" values="0 0 0 0 .13  0 0 0 0 .13  0 0 0 0 .13  0 5 0 0 -.22"/>
+          <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 5 0 0 -.22"/>
         </filter>
         <filter id="comparison-toast-mark">
-          <feFlood flood-color="#212121" result="ink"/>
+          <feFlood flood-color="#fff" result="ink"/>
           <feComposite in="ink" in2="SourceAlpha" operator="out"/>
         </filter>
       </svg>
