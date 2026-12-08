@@ -43,13 +43,6 @@ if (map) {
       description.textContent = provider.dataset.description;
     });
   }
-
-  const motion = map.querySelector("[data-connection-motion]");
-  motion.hidden = false;
-  motion.addEventListener("click", () => {
-    const paused = map.classList.toggle("is-paused");
-    motion.textContent = paused ? "Play animation" : "Pause animation";
-  });
 }
 
 const mobileMenu = document.querySelector(".mobile-nav");
@@ -81,10 +74,5 @@ if (viewer && typeof viewer.showModal === "function") {
   workflowButton.addEventListener("click", () => {
     const current = document.querySelector(".scene:not([hidden]) .scene-shot");
     showScreenshot(current.src, current.alt);
-  });
-  const connectionsButton = document.querySelector("[data-open-connections]");
-  connectionsButton.hidden = false;
-  connectionsButton.addEventListener("click", () => {
-    showScreenshot("/v5/media/landing-current/connections.webp", "Current Replova Connections catalog grouped by category.");
   });
 }

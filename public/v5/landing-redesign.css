@@ -224,15 +224,15 @@ p { text-wrap: pretty; }
   align-items: center;
   gap: clamp(1.45rem, 4vw, 3.4rem);
   padding: clamp(1rem, 3.7vw, 2.8rem);
-  border: 1px solid #443a32;
+  border: 1px solid #323232;
   border-radius: 1.15rem;
-  background: #201b18;
+  background: #1c1c1c;
 }
-.connections-heading h2 { margin-top: .62rem; font: 300 clamp(2.15rem, 3.85vw, 4rem)/1.06 Inter, Arial, sans-serif; letter-spacing: -.075em; }
-.connections-heading h2 em { color: var(--accent); font-style: normal; }
-.connections-heading > p:not(.section-label) { margin-top: 1rem; max-width: 31ch; font-weight: 350; }
-.connections-heading > .text-link { margin-top: 1rem; }
-.connections-heading > .pilot-note { font-size: .75rem; }
+.connections-heading h2 { color: #f5f2ee; font: 450 clamp(2.25rem, 3.5vw, 3.55rem)/1.04 Newsreader, Georgia, serif; letter-spacing: -.045em; }
+.connections-heading h2 em { color: #eadfd6; font-style: normal; }
+.connections-heading > p { margin-top: 1rem; max-width: 37ch; color: #a39b93; font: 400 .94rem/1.55 Inter, Arial, sans-serif; }
+.connections-heading > .text-link { margin-top: 1.45rem; color: #64baff; font-weight: 500; }
+.connections-heading > .text-link:hover { color: #9dd5ff; }
 .connections-exhibit { min-width: 0; }
 .connection-map {
   --connection-cycle: 3.9s;
@@ -240,9 +240,9 @@ p { text-wrap: pretty; }
   display: grid;
   justify-items: center;
   padding: clamp(.35rem, 1.45vw, .9rem) clamp(.1rem, 1.25vw, .8rem) 1.6rem;
-  border: 1px solid #483d34;
+  border: 1px solid #3d3d3d;
   border-radius: .84rem;
-  background: radial-gradient(ellipse at 50% 82%, #322821, #1b1815 68%);
+  background: radial-gradient(ellipse at 50% 82%, #272727, #151515 68%);
 }
 .connection-providers { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); align-items: start; width: 100%; }
 .provider {
@@ -263,34 +263,30 @@ p { text-wrap: pretty; }
   place-items: center;
   width: clamp(2rem, 4vw, 2.85rem);
   aspect-ratio: 1;
-  border: 1px solid #e8ded2;
+  border: 1px solid #dedede;
   border-radius: clamp(.43rem, .8vw, .65rem);
-  background: #f9f5ed;
+  background: #f4f4f4;
   transition: transform .2s var(--ease), box-shadow .2s;
 }
 .provider-icon img { width: 66%; height: 66%; object-fit: contain; }
 .provider:hover .provider-icon { transform: translateY(-2px); }
-.provider[aria-pressed="true"] .provider-icon { box-shadow: 0 0 0 2px #211b17, 0 0 0 3px #bb9d7c; }
+.provider[aria-pressed="true"] .provider-icon { box-shadow: 0 0 0 2px #1c1c1c, 0 0 0 3px #9a9a9a; }
 .provider:focus-visible { outline-offset: 1px; }
-.provider-name { align-self: center; color: #e3d9cb; font-size: clamp(.61rem, 1.15vw, .78rem); line-height: 1.1; }
+.provider-name { align-self: center; color: #e0e0e0; font-size: clamp(.61rem, 1.15vw, .78rem); line-height: 1.1; }
 .connection-circuit { display: block; width: 100%; height: auto; overflow: visible; }
 .connection-circuit use { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.connection-tracks { stroke: #796352; stroke-width: 1.15; }
-.connection-core { stroke: #fff0d9; stroke-width: 2.1; }
-.connection-halo { stroke: #d7a878; stroke-width: 6; opacity: .31; filter: blur(2px); }
-.connection-light { animation: connection-travel var(--connection-cycle) linear infinite paused; }
-.connection-map.is-visible:not(.is-paused) .connection-light { animation-play-state: running; }
+.connection-tracks { stroke: #656565; stroke-width: 1.15; }
+.connection-core { stroke: #fff; stroke-width: 2.1; }
+.connection-halo { stroke: #dfdfdf; stroke-width: 6; opacity: .31; filter: blur(2px); }
+.connection-map.is-visible .connection-light { animation: connection-travel var(--connection-cycle) linear; }
 @keyframes connection-travel { to { transform: translateY(253px); } }
-.map-hub { position: relative; display: grid; justify-items: center; gap: .38rem; color: #f1e4d6; font-size: .78rem; line-height: 1.25; }
-.map-hub::after { content: ""; position: absolute; inset: 0 0 auto; aspect-ratio: 1; border: 1px solid #f9d7ad; border-radius: .74rem; opacity: 0; pointer-events: none; animation: connection-arrival var(--connection-cycle) linear infinite paused; }
-.connection-map.is-visible:not(.is-paused) .map-hub::after { animation-play-state: running; }
+.map-hub { position: relative; display: grid; justify-items: center; gap: .38rem; color: #f1f1f1; font-size: .78rem; line-height: 1.25; }
+.map-hub::after { content: ""; position: absolute; inset: 0 0 auto; aspect-ratio: 1; border: 1px solid #e2e2e2; border-radius: .74rem; opacity: 0; pointer-events: none; }
+.connection-map.is-visible .map-hub::after { animation: connection-arrival var(--connection-cycle) linear; }
 @keyframes connection-arrival { 0%, 75%, 93%, 100% { opacity: 0; } 80% { opacity: 1; } }
-.map-hub img { width: clamp(2.9rem, 5vw, 3.7rem); height: auto; border: 1px solid #8c6f54; border-radius: .74rem; background: #29211b; }
-.connection-motion { position: absolute; right: .62rem; bottom: .35rem; border: 0; background: transparent; color: var(--muted); padding: .18rem .24rem; font-size: .66rem; }
-.connection-motion:hover { color: var(--text); }
-.connection-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem .9rem; align-items: baseline; margin-top: .75rem; }
-.connection-note p { color: #d4c8b8; font-size: .86rem; }
-.connection-note button { flex: 0 0 auto; }
+.map-hub img { width: clamp(2.9rem, 5vw, 3.7rem); height: auto; border: 1px solid #696969; border-radius: .74rem; background: #202020; }
+.connection-note { margin-top: .75rem; }
+.connection-note p { color: #a8a8a8; font-size: .86rem; }
 
 .comparison { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; text-align: left; font-size: .93rem; }
 .comparison th, .comparison td { padding: .78rem clamp(.48rem, 2.8vw, 1.7rem); border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -390,7 +386,6 @@ p { text-wrap: pretty; }
   .scene-card { padding: .74rem .78rem; }
   .connection-map { padding-bottom: 1.35rem; }
   .provider { gap: .3rem; }
-  .connection-note { display: grid; gap: .4rem; }
   .connection-note p { font-size: .82rem; }
   .comparison { font-size: .76rem; line-height: 1.55; }
   .comparison thead th, .comparison tbody th { font-size: .69rem; }
@@ -410,6 +405,6 @@ p { text-wrap: pretty; }
   .section-label { font-size: .68rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .connection-current, .connection-motion { display: none; }
+  .connection-current { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
