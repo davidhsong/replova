@@ -3,7 +3,9 @@ import { join } from 'node:path'
 import { escapePublicHtml, publicV5Response } from '@/lib/publicV5'
 import { navItemPaths } from '@/components/marketing/NavItemIcon'
 import { industryLinks } from '@/lib/marketingNavigation'
-import { approvedMarketingPages, demoBookingPages, informationPages } from '@/lib/publicV5Routes'
+import { approvedMarketingPages, demoBookingPages, informationPages, publicV5Routes } from '@/lib/publicV5Routes'
+
+import { SITE_DESCRIPTION, SITE_LOGO_PATH, SITE_NAME, SITE_SHARE_IMAGE, SITE_TITLE, SITE_URL, siteStructuredData } from '@/lib/seo'
 
 const industrySummaries: Record<(typeof industryLinks)[number][3], string> = {
   cup: 'Build guest loyalty by spotting what makes visits inconsistent.',
@@ -45,6 +47,31 @@ const informationDescriptions = {
   refunds: 'Review Replova trial, cancellation, downgrade, and refund terms for paid subscriptions.',
 }
 
+function renderMarketingMetadata(title: string, description: string, url: string) {
+  const data = url === SITE_URL + '/'
+    ? '<script type="application/ld+json">' + JSON.stringify(siteStructuredData).replace(/</g, '\\u003c') + '</script>'
+    : ''
+  return `<title>${escapePublicHtml(title)}</title>
+  <meta name="description" content="${escapePublicHtml(description)}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="${SITE_NAME}">
+  <meta property="og:url" content="${escapePublicHtml(url)}">
+  <meta property="og:title" content="${escapePublicHtml(title)}">
+  <meta property="og:description" content="${escapePublicHtml(description)}">
+  <meta property="og:image" content="${escapePublicHtml(SITE_SHARE_IMAGE.url)}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="${SITE_SHARE_IMAGE.width}">
+  <meta property="og:image:height" content="${SITE_SHARE_IMAGE.height}">
+  <meta property="og:image:alt" content="Replova logo">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="${escapePublicHtml(title)}">
+  <meta name="twitter:description" content="${escapePublicHtml(description)}">
+  <meta name="twitter:image" content="${escapePublicHtml(SITE_SHARE_IMAGE.url)}">
+  <meta name="twitter:image:alt" content="Replova logo">
+  <link rel="icon" type="image/png" sizes="${SITE_SHARE_IMAGE.width}x${SITE_SHARE_IMAGE.height}" href="${SITE_LOGO_PATH}">
+  ${data}`
+}
+
 export const dynamic = 'force-static'
 export const dynamicParams = false
 
@@ -82,18 +109,17 @@ export async function GET(_request: Request, context: { params: Promise<{ page: 
       .replaceAll('<!-- hide-booking -->', informationPage ? ' hidden' : '')
       .replace('<!-- information-pages -->', () => panelMarkup)
       .replace('<!-- demo-heading -->', !demoPage || demoPage === 'book-demo' ? 'Request a <em>demo.</em>' : demoTitles[demoPage] + '.')
-    html = html.replace('<!-- marketing-navigation -->', navigation)
+    const title = demoPage ? demoTitles[demoPage] : informationPage && informationTitles[informationPage]
+    const description = informationPage ? informationDescriptions[informationPage] : demoPage
+      ? 'Schedule a Replova walkthrough and see how private customer feedback fits into your existing workflow.'
+      : SITE_DESCRIPTION
+    html = html.replace('<!-- page-metadata -->', () => renderMarketingMetadata(
+      title ? title + ' | ' + SITE_NAME : SITE_TITLE, description, SITE_URL + publicV5Routes[approved],
+    ))
+      .replace('<!-- home-title -->', escapePublicHtml(SITE_TITLE))
+      .replace('<!-- marketing-navigation -->', navigation)
       .replaceAll('<!-- industry-links -->', renderIndustryLinks)
       .replace('<!-- booking-dialog -->', activePanel ? dialog.replace('<dialog ', '<dialog open ') : dialog)
-  }
-  const title = demoPage ? demoTitles[demoPage] : informationPage && informationTitles[informationPage]
-  if (title) {
-    html = html.replace(/<title>[^<]*<\/title>/, '<title>' + title + ' | Replova</title>')
-  }
-  if (informationPage) {
-    html = html
-      .replace(/(<meta property="og:title" content=")[^"]*/, '$1' + title + ' | Replova')
-      .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, '$1' + informationDescriptions[informationPage])
   }
   return publicV5Response(approved, html)
 }

@@ -12,7 +12,7 @@ import { NavItemIcon } from '@/components/marketing/NavItemIcon'
 import tea from './industries/[slug]/Replova-Dot-Boba-Shop.png'
 import lobby from './industries/[slug]/Replova-Tap-Multifamily.png'
 import tap from './products/replova-tap/replova-tap-display.png'
-import { createPageMetadata, SITE_TITLE, SITE_URL, BRAND_ORIGIN, SITE_DESCRIPTION } from '@/lib/seo'
+import { createPageMetadata, SITE_TITLE, SITE_DESCRIPTION, siteStructuredData } from '@/lib/seo'
 
 export const metadata: Metadata = createPageMetadata({
   title: SITE_TITLE,
@@ -20,35 +20,6 @@ export const metadata: Metadata = createPageMetadata({
   path: '/',
   absoluteTitle: true,
 })
-
-const structuredData = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'Organization',
-      '@id': `${SITE_URL}/#organization`,
-      sameAs: ['https://www.linkedin.com/company/replova/', 'https://x.com/Replova'],
-      name: 'Replova',
-      url: `${SITE_URL}/`,
-      logo: {
-        '@type': 'ImageObject',
-        url: `${BRAND_ORIGIN}/brand/social/logo-social.png?v=arrow2`,
-        width: 1024,
-        height: 1024,
-      },
-      description: SITE_DESCRIPTION,
-    },
-    {
-      '@type': 'WebSite',
-      '@id': `${SITE_URL}/#website`,
-      url: `${SITE_URL}/`,
-      name: 'Replova',
-      description: SITE_DESCRIPTION,
-      publisher: { '@id': `${SITE_URL}/#organization` },
-      inLanguage: 'en-US',
-    },
-  ],
-}
 
 const demonstrations = [
   ['The customer visit', 'Follow a customer visit', '/products/replova-dot', '/tap-showcase/tap.png'],
@@ -58,7 +29,7 @@ const demonstrations = [
 
 export default function Home() {
   return <div className="editorial-home">
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteStructuredData).replace(/</g, '\\u003c') }} />
     <MarketingHeader tapHome />
     <main id="main-content">
       <section className="home-opening">

@@ -373,7 +373,7 @@
     const nav=header.querySelector(".nav-shell");
     const background=[...document.querySelectorAll("body > main, body > footer, body > .skip")].filter(element=>!element.inert);
     const backdrop=document.querySelector(".booking-backdrop");
-    const landingTitle="Replova | In-person customer feedback and follow-up";
+    const landingTitle=document.body.dataset.homeTitle;
     const informationPanels=[...overlay.querySelectorAll("[data-information-page]")];
     const bookingIntro=overlay.querySelector(".booking-intro");
     const pagesByPath={"/demo":"book-demo","/demo/details":"demo-details","/demo/confirmed":"demo-confirmed"};

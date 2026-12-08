@@ -3,6 +3,7 @@ import { SiteAnalytics } from "@/components/SiteAnalytics";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
+  SITE_LOGO_PATH,
   SITE_SHARE_IMAGE,
   SITE_TITLE,
   SITE_URL,
@@ -29,12 +30,12 @@ export const metadata: Metadata = {
   publisher: SITE_NAME,
   keywords: [
     "Replova",
-    "customer feedback", "NFC feedback", "QR feedback", "business playbooks",
+    "customer feedback", "private feedback", "business operations",
   ],
   metadataBase: new URL(SITE_URL),
   icons: { icon: [
     { url: "/favicon.ico", type: "image/x-icon", sizes: "16x16 32x32 48x48 64x64" },
-    { url: "/brand/icon-192.png", type: "image/png", sizes: "192x192" },
+    { url: SITE_LOGO_PATH, type: "image/png", sizes: "1181x1181" },
   ], apple: { url: "/apple-icon.png", type: "image/png", sizes: "180x180" } },
   manifest: "/manifest.webmanifest",
   openGraph: {
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     images: [SITE_SHARE_IMAGE],
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
