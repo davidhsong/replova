@@ -253,7 +253,7 @@ p { text-wrap: pretty; }
   --accent: #bdbdbd;
   --muted: #bdbdbd;
   --text: #f2f2f2;
-  padding-top: clamp(3.3rem, 7.6vw, 6.35rem);
+  padding-top: clamp(3rem, 7vw, 5.85rem);
 }
 .hero-copy { position: relative; max-width: 68rem; margin: 0 auto 2.75rem; text-align: center; }
 .hero-copy .lead { max-width: 43rem; margin: 1.15rem auto 1.6rem; color: var(--muted); font-size: clamp(1rem, 1.5vw, 1.16rem); }
@@ -759,7 +759,7 @@ p { text-wrap: pretty; }
 }
 @media (max-width: 650px) {
   .site-header { --header-top: .65rem; --gutter: .65rem; }
-  .hero { padding-top: 3.3rem; }
+  .hero { padding-top: 3rem; }
   .hero-copy { margin-bottom: 1.75rem; }
   .hero-copy .lead { margin-block: 1rem 1.3rem; }
   .section { margin-block: 4.6rem; }
