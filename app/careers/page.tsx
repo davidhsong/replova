@@ -4,7 +4,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowIcon } from '@/components/MarketingChrome'
 import { MarketingPage, PageHero } from '@/components/marketing/MarketingPage'
-import { RollingLabel } from '@/components/marketing/RollingLabel'
 import { careerRoleHeading, careerRoles } from '@/lib/careerRoles'
 import { createPageMetadata } from '@/lib/seo'
 
@@ -16,10 +15,10 @@ export const metadata: Metadata = createPageMetadata({
 
 export default function CareersPage() {
   return (
-    <MarketingPage panel>
+    <MarketingPage panel mainClassName="careers-panel">
       <PageHero title="Learn by building" accent="something real."
         lead={`We offer ${careerRoles.length} unpaid, learning-first internships for students who want a practical view of how a software startup gets built. No prior experience is required.`}>
-        <Link href="#open-roles" className="btn btn-primary"><RollingLabel>See open roles</RollingLabel></Link>
+        <Link href="#open-roles" className="demo-button capsule-action">See open roles</Link>
       </PageHero>
 
       <section id="open-roles" className="editorial-wrap editorial-body" aria-labelledby="roles-heading">

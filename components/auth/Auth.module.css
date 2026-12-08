@@ -188,6 +188,7 @@
 :global(.public-page-panel) .brand { display: none; }
 :global(.public-page-panel) :global(#main-content).shell h1 {
   font: 400 clamp(2rem, 5vw, 3.05rem)/1 Newsreader, Georgia, serif;
+  color: #f5f2ee;
   text-align: center;
   text-wrap: balance;
 }
@@ -203,12 +204,26 @@
   text-decoration: none;
 }
 :global(.public-page-panel) .shell[data-auth-mode="login"] :is(a[href^="/signin/forgot-password"],a[href^="/signin/email-link"]):hover { color: #eee; }
-:global(.public-page-panel) .shell[data-auth-mode="signup"],
-:global(.public-page-panel) .shell[data-auth-mode="signup"] :is(.card,form) {
+:global(.public-page-panel) .panelActionShell,
+:global(.public-page-panel) .panelActionShell :is(.card,form) {
   display: flex;
   flex-direction: column;
 }
-:global(.public-page-panel) .shell[data-auth-mode="signup"] { min-height: 100%; align-items: center; }
-:global(.public-page-panel) .shell[data-auth-mode="signup"] :is(.card,form) { flex: 1; }
-:global(.public-page-panel) .shell[data-auth-mode="signup"] form > :last-child { margin-top: auto; padding-top: 1.85rem; text-align: center; }
-:global(.public-page-panel) .shell[data-auth-mode="signup"] .footer { text-align: center; }
+:global(.public-page-panel) .panelActionShell { min-height: 100%; align-items: center; }
+:global(.public-page-panel) .panelActionShell :is(.card,form) { flex: 1; }
+:global(.public-page-panel) .panelActionShell form > :last-child { margin-top: auto; padding-top: 1.85rem; text-align: center; }
+:global(.public-page-panel) .panelActionShell .footer { text-align: center; }
+
+:global(.public-page-panel) .shell[data-auth-mode="link"] {
+  align-items: center;
+}
+:global(.public-page-panel) .shell[data-auth-mode="link"] .content {
+  color: #c9c9c9;
+  text-align: center;
+}
+:global(.public-page-panel) .shell[data-auth-mode="link"] .footer a {
+  color: #bdbdbd;
+  font-size: .84rem;
+  text-decoration: none;
+}
+:global(.public-page-panel) .shell[data-auth-mode="link"] .footer a:is(:hover, :focus-visible) { color: #fff; }

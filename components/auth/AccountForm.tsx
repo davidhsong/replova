@@ -136,6 +136,7 @@ export function AccountForm({
   const choosing = mode === 'signup' || mode === 'reset' || mode === 'change'
   const emailEntry = !!type || mode === 'login'
   const form = !!labels[mode]
+  const usePanelAction = !embedded && ['signup', 'login', 'forgot', 'link'].includes(mode)
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   const cooling =
     mode !== 'signup' &&
@@ -343,7 +344,7 @@ export function AccountForm({
     </section></main>
   const Root = embedded ? 'div' : 'main'
   return (
-    <Root className={embedded ? styles.embedded : styles.shell} id={embedded ? undefined : "main-content"} data-auth-mode={mode}>
+    <Root className={embedded ? styles.embedded : usePanelAction ? styles.shell + ' ' + styles.panelActionShell : styles.shell} id={embedded ? undefined : "main-content"} data-auth-mode={mode}>
       <section className={embedded ? undefined : styles.card} aria-labelledby={embedded ? undefined : "account-title"}>
         {!embedded && <>
         <Link href="/" className={styles.brand} aria-label="Replova home">
@@ -427,7 +428,7 @@ export function AccountForm({
             {notice && <p role="status">{notice}</p>}
             <div>
               <button
-                className={mode === 'signup' ? styles.primary + ' demo-button capsule-action' : styles.primary}
+                className={usePanelAction ? 'demo-button capsule-action' : styles.primary}
                 disabled={busy || (choosing ? !!reason : !!cooling)}
               >
                 {busy ? 'Please wait…' : labels[mode]}

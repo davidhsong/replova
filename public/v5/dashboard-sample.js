@@ -17,18 +17,24 @@
   let visible;
   let navigationTimer;
   let assistantTimer;
+  const sidebar = document.querySelector(".sidebar");
+  const navigationDelay = 500;
+  const navigationDuration = Number.parseFloat(getComputedStyle(root).getPropertyValue("--sample-nav-duration"));
 
   function cancelReveal() {
     clearTimeout(navigationTimer);
     clearTimeout(assistantTimer);
   }
 
-  function showStage(stage, navigationOpen = false, assistantOpen = false) {
+  function showStage(stage, assistantOpen = false) {
     root.dataset.sampleStage = stage;
-    ui.mobile = navigationOpen && compact.matches;
-    ui.chat = assistantOpen;
-    ui.expanded = false;
-    render();
+    if (ui.mobile || ui.chat !== assistantOpen || ui.expanded) {
+      ui.mobile = false;
+      ui.chat = assistantOpen;
+      ui.expanded = false;
+      render();
+    }
+    sidebar?.toggleAttribute("inert", compact.matches || stage === "waiting" || stage === "console");
   }
 
   function setVisible(next) {
@@ -38,11 +44,11 @@
     if (!visible) {
       showStage("waiting");
     } else if (reducedMotion.matches) {
-      showStage("ready");
+      showStage("ready", true);
     } else {
       showStage("console");
-      navigationTimer = setTimeout(() => showStage("navigation", true), 520);
-      assistantTimer = setTimeout(() => showStage("ready", false, true), 1500);
+      navigationTimer = setTimeout(() => showStage("navigation"), navigationDelay);
+      assistantTimer = setTimeout(() => showStage("ready", true), navigationDelay + navigationDuration + 40);
     }
   }
 
@@ -50,7 +56,7 @@
     if (!visible || !["console", "navigation"].includes(root.dataset.sampleStage)) return;
     cancelReveal();
     root.dataset.sampleStage = "ready";
-    document.querySelector(".sidebar")?.toggleAttribute("inert", compact.matches && !ui.mobile);
+    sidebar?.toggleAttribute("inert", compact.matches && !ui.mobile);
   }
 
   function keepOverviewStatic(event) {

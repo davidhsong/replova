@@ -7,10 +7,12 @@ const field = (id: string, label: string, type: string, autocomplete: string) =>
 
 const email = field('work-email', 'Email address', 'email', 'username')
 const submit = (label: string) => '<p class="formError" role="alert" hidden></p><button class="button light block" type="submit">' + label + '</button>'
+const panelSubmit = (label: string) =>
+  '</fieldset><div class="account-action"><p class="formError" role="alert" hidden></p><button class="demo-button capsule-action" type="submit" disabled>' + label + '</button></div>'
 const form = (flow: string, fields: string, label: string) =>
   '<form data-flow="' + flow + '" novalidate><fieldset disabled>' + fields +
   (flow === 'signup'
-    ? '</fieldset><div class="signup-action"><p class="formError" role="alert" hidden></p><button class="demo-button capsule-action" type="submit" disabled>' + label + '</button></div>'
+    ? panelSubmit(label)
     : submit(label) + '</fieldset>') + '</form>'
 const lead = (text: string) => '<p class="portalLead">' + text + '</p>'
 const link = (href: string, text: string) => '<a class="button light block" href="' + href + '">' + text + '</a>'
@@ -40,7 +42,8 @@ export function liveJourneys(
         .replace(' value="alex@cedarvale.example" autocomplete="off"', ' autocomplete="username"')
         .replace(' value="Cedarvale-sample-42" autocomplete="off" spellcheck="false" required readonly', ' autocomplete="current-password" required')
         .replaceAll('Sample password', 'Password').replaceAll('Show sample password', 'Show password')
-        .replace('Sign in to sample workspace', 'Sign in')
+        .replace('<p class="formError" role="alert" hidden></p><button class="button light block" type="submit">Sign in to sample workspace</button></fieldset>',
+          panelSubmit('Sign in'))
         .replace('Forgot password?</a>', 'Forgot password?</a> · <a class="textLink" href="/signin/email-link">Sign in by email</a>')
     case 'create-account': {
       const fields = email + field('new-password', 'Password', 'password', 'new-password') +
@@ -57,7 +60,8 @@ export function liveJourneys(
         form('resend', email, 'Resend verification email'))
     case 'forgot-password':
       return html.replace(' value="alex@cedarvale.example" autocomplete="off"', ' autocomplete="username"')
-        .replace('Preview reset email', 'Send reset link')
+        .replace('<p class="formError" role="alert" hidden></p><button class="button light block" type="submit">Preview reset email</button></fieldset>',
+          panelSubmit('Send reset link'))
     case 'reset-email':
       return body(html, 'Check your inbox',
         lead(options.sent

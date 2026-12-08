@@ -137,7 +137,7 @@ export default function ApplicationForm({ roleKey, roleTitle, roleQuestion }: Ap
         <label className="form-consent"><input type="checkbox" name="privacyAccepted" required /><span>I agree that Replova may use my application information to evaluate and contact me about this role, as described in the <a href="/privacy" className="text-link">Privacy Policy</a>. *</span></label>
         {state.kind === 'success' && <div className="form-status form-status-success" role="status">{state.message}</div>}
         {state.kind === 'error' && <div className="form-status form-status-error" role="alert">{state.message}</div>}
-        <button type="submit" className="btn btn-primary btn-lg" disabled={state.kind === 'submitting'}>{state.kind === 'submitting' ? 'Sending…' : 'Send application'}</button>
+        <button type="submit" className="demo-button capsule-action career-submit" disabled={state.kind === 'submitting'}>{state.kind === 'submitting' ? 'Sending…' : 'Send application'}</button>
       </div>
     </form>
   )

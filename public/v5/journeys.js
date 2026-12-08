@@ -78,10 +78,10 @@
   for (const form of document.querySelectorAll("form[data-flow]")) {
     const flow = form.dataset.flow;
     const fieldset = $("fieldset", form);
-    const signupAction = $(".signup-action button", form);
+    const accountAction = $(".account-action button", form);
     function setDisabled(disabled) {
       fieldset.disabled = disabled;
-      if(signupAction) signupAction.disabled = disabled;
+      if(accountAction) accountAction.disabled = disabled;
     }
     setDisabled(false);
     form.addEventListener("input", () => clearError(form));
