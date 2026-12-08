@@ -27,9 +27,8 @@
   },
   "chat": {
     "slack": {
-      "file": "slack.svg",
-      "assetSource": "https://plainicons.com/icons/logos/slack-icon",
-      "upstream": "https://github.com/gilbarbara/logos/blob/main/logos/slack-icon.svg",
+      "file": "slack-official.png",
+      "assetSource": "https://a.slack-edge.com/9cc0056/img/icons/favicon-32.png",
       "brandReference": "https://slack.com/media-kit"
     },
     "discord": {
@@ -47,6 +46,15 @@
   "google": {
     "google-drive.svg": "https://www.gstatic.com/images/branding/productlogos/drive_2026/v2/web/192px.svg",
     "gmail.svg": "https://www.gstatic.com/images/branding/productlogos/gmail_2026/v2/web/192px.svg",
-    "google-calendar.svg": "https://www.gstatic.com/images/branding/productlogos/calendar_2026/v2/web/192px.svg"
+    "google-calendar.svg": "https://www.gstatic.com/images/branding/productlogos/calendar_2026/v2/web/192px.svg",
+    "google-business-profile.svg": "https://www.gstatic.com/images/branding/productlogos/google_my_business/v7/192px.svg",
+    "youtube.png": "https://www.gstatic.com/marketing-cms/assets/images/58/3f/ac28ee8b450e9e21be9d1626708a/youtube.png"
+  },
+  "pos": {
+    "toast": {
+      "file": "toast.png",
+      "assetName": "toast-slice-icon_color.png",
+      "brandReference": "https://brandfolder.com/toast/media-kit"
+    }
   }
 }

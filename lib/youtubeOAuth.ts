@@ -104,6 +104,17 @@ export function getYouTubeRedirectUri(baseUrl = BASE_URL): string {
   return new URL('/api/auth/youtube/callback', base.origin).toString()
 }
 
+export function isYouTubeOAuthConfigured(): boolean {
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) return false
+  try {
+    oauthStateKey()
+    getYouTubeRedirectUri()
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function canReconnectYouTubeChannel(
   existingChannelId: string | null | undefined,
   authorizedChannelId: string

@@ -15,6 +15,7 @@ const model = {
     devices:[], notices:[], chat:[], chatViews:[], commerce:{status:'active'},
     cons:{
       'Google Calendar':connection, 'Google Drive':{status:'Connected'}, Gmail:{status:'Connected'},
+      YouTube:{status:'Manage',href:'/dashboard/youtube'}, 'Google Business Profile':{status:'Unavailable'},
       Slack:{status:'Connected'}, Homebase:{status:'Unavailable'}, Outlook:{status:'Unavailable'},
       Discord:{status:'Unavailable'}, 'Microsoft Teams':{status:'Unavailable'}, iMessage:{status:'Unavailable'},
     },
@@ -48,14 +49,25 @@ try {
     })
     await page.goto(origin+'/dashboard/connections')
     assert.deepEqual(await page.locator('.appGroup h2').allTextContents(),
-      ['Google','Point of sale','Messaging','Scheduling & workforce','Email'])
-    const google=page.getByRole('region',{name:'Google',exact:true})
-    for(const name of ['Google Drive','Gmail','Google Calendar','Google Business Profile'])
+      ['Google','Messaging','Future integrations'])
+    const available=page.getByRole('region',{name:'Available integrations'})
+    const google=available.getByRole('region',{name:'Google',exact:true})
+    for(const name of ['Google Drive','Gmail','Google Calendar'])
       await google.getByRole('button',{name:new RegExp(name)}).waitFor()
-    await google.getByRole('link',{name:/YouTube/}).waitFor()
-    await page.getByRole('region',{name:'Point of sale'}).getByRole('button',{name:/Toast/}).click()
-    await page.getByRole('dialog').getByText(/Toast partner access/).waitFor()
-    await page.keyboard.press('Escape')
+    assert.equal(await google.getByRole('link',{name:/YouTube/}).getAttribute('href'),'/dashboard/youtube')
+    await available.getByRole('button',{name:/Slack/}).waitFor()
+    const future=page.getByRole('region',{name:'Future integrations'})
+    assert.deepEqual(await future.locator('h3').allTextContents(),['Toast','Homebase','Google Business Profile'])
+    assert.equal(await future.locator('a, button').count(),0)
+    assert.equal(await page.locator('.appCard').filter({hasText:/Outlook|Discord|Microsoft Teams|iMessage/}).count(),0)
+    const cards=page.locator('.appCard')
+    const logos=await page.evaluate(async ()=>{
+      const images=Array.from(document.querySelectorAll<HTMLImageElement>('.appCard img'))
+      await Promise.all(images.map(image=>image.decode()))
+      return images.map(image=>image.naturalWidth)
+    })
+    assert.equal(logos.length,await cards.count())
+    assert.ok(logos.every(width=>width>0))
     await page.getByRole('button',{name:'Connected',exact:true}).click()
     assert.deepEqual(await page.locator('.appGroup h2').allTextContents(),['Google','Messaging'])
     await page.getByRole('button',{name:'Available',exact:true}).click()
@@ -63,7 +75,8 @@ try {
     await page.getByRole('button',{name:'All apps',exact:true}).click()
     const search=page.getByRole('searchbox',{name:'Search apps'})
     await search.fill('point of sale')
-    assert.deepEqual(await page.locator('.appGroup h2').allTextContents(),['Point of sale'])
+    assert.deepEqual(await page.locator('.appGroup h2').allTextContents(),['Future integrations'])
+    assert.deepEqual(await future.locator('h3').allTextContents(),['Toast'])
     await search.fill('google docs')
     await google.getByRole('button',{name:/Google Drive/}).waitFor()
     await search.fill('')
@@ -78,7 +91,7 @@ try {
     assert.deepEqual(errors,[])
     await page.close()
   }
-  console.log('PASS desktop and mobile connector categories, search, filters, and one-step Calendar selection.')
+  console.log('PASS desktop and mobile connector availability, roadmap, logos, search, filters, and Calendar selection.')
 } finally {
   await browser.close()
 }

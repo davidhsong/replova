@@ -13,29 +13,33 @@ const appDescriptions = {
   iMessage: "Private Messages conversations have no supported connection."
 };
 const appFilters = ["All apps","Connected","Available"];
-const standaloneApps = {
-  Toast: {category:"Order volume",status:"Unavailable"},
-  "Google Business Profile": {category:"Reviews",status:"Unavailable"},
-  YouTube: {category:"Video & comments",status:"Manage",href:"/dashboard/youtube"}
+const appCategories = {
+  Toast:"Point of sale",
+  "Google Business Profile":"Reviews",
+  YouTube:"Video & comments"
 };
+const developingApps = ["Toast","Homebase","Google Business Profile"];
+const usableAppStatuses = ["Connected","Disconnected","Syncing","Error","Manage"];
 function appMark(name) {
   const src=APP_LOGOS[name];
   return src?'<span class="appMark realMark"><img src="'+src+'" alt=""></span>':icon("blocks",20);
 }
 function connectionDirectory() {
   const filter=ui.appFilter||"All apps", query=(ui.appQuery||"").trim().toLowerCase();
+  const catalog=B().cons;
+  const categoryOf=(name,label)=>connectorDefs.find(([app])=>app===name)?.[1]||appCategories[name]||label;
+  const matchesQuery=(name,label,category)=>[name,label,category,appDescriptions[name]].join(" ").toLowerCase().includes(query);
   const sections=connectorGroups.map(([id,label,names])=>{
     const cards=names.map(name=>{
-      const standalone=standaloneApps[name];
-      const connector=B().cons[name]||standalone;
-      if(!connector)return "";
-      const category=connectorDefs.find(([app])=>app===name)?.[1]||standalone?.category||label;
+      const connector=catalog[name];
+      if(!usableAppStatuses.includes(connector?.status))return "";
+      const category=categoryOf(name,label);
       const {status}=connector, connected=status==="Connected";
       const matches=filter==="All apps" || (filter==="Connected"
         ? connected||(status==="Syncing"&&connector.refreshing)
-        : ["Disconnected","Error"].includes(status));
-      if(!matches||![name,label,category,appDescriptions[name]].join(" ").toLowerCase().includes(query))return "";
-      const href=connector.href||standalone?.href;
+        : ["Disconnected","Error","Manage"].includes(status));
+      if(!matches||!matchesQuery(name,label,category))return "";
+      const href=connector.href;
       const tag=href?"a":"button";
       return '<'+tag+' class="appCard"'+(href?' href="'+esc(href)+'"':a("integration",name))+'><div class="appCardTop">'+appMark(name)+
         '<span class="appStatus'+(status==="Syncing"?" is-syncing":"")+'">'+(connected?icon("check",13):"")+esc(status==="Syncing"?syncProgress(connector):status==="Disconnected"?"Available":status)+'</span></div><h3>'+
@@ -43,7 +47,18 @@ function connectionDirectory() {
     }).join("");
     return cards?'<section class="appGroup" aria-labelledby="connectors-'+id+'"><h2 id="connectors-'+id+'">'+esc(label)+'</h2><div class="appGrid">'+cards+'</div></section>':"";
   }).join("");
-  return sections||empty("No matching apps","Try another name or choose All apps.","search");
+  const roadmap=filter==="All apps"?developingApps.filter(name=>!usableAppStatuses.includes(catalog[name]?.status))
+    .map(name=>{
+      const label=connectorGroups.find(([, ,apps])=>apps.includes(name))?.[1]||"";
+      const category=categoryOf(name,label);
+      if(!matchesQuery(name,label,category))return "";
+      return '<article class="appCard futureApp">'+appMark(name)+'<h3>'+esc(name)+'</h3><p>'+esc(appDescriptions[name])+
+        '</p><div class="appCardFoot"><small>'+esc(category)+'</small></div></article>';
+    }).join(""):"";
+  const available=sections?'<section class="appDirectory" aria-label="Available integrations">'+sections+'</section>':"";
+  const future=roadmap?'<section class="appGroup futureApps" aria-labelledby="connectors-future"><h2 id="connectors-future">Future integrations</h2>'+
+    '<p class="futureAppsNote">These integrations are in development.</p><div class="appGrid">'+roadmap+'</div></section>':"";
+  return available+future||empty("No matching apps","Try another name or choose All apps.","search");
 }
 function integrationsPage(){
   return '<section class="connectionsPage">'+pageHead("Connections","Choose the apps Replova can use to investigate issues and carry out approved work.")+

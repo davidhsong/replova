@@ -2,7 +2,7 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { BASE_URL } from '@/lib/baseUrl'
 import { getSupabaseAdmin } from '@/lib/supabase'
-import { createYouTubeOAuthState, getYouTubeRedirectUri } from '@/lib/youtubeOAuth'
+import { createYouTubeOAuthState, getYouTubeRedirectUri, isYouTubeOAuthConfigured } from '@/lib/youtubeOAuth'
 import { getYouTubeWorkspaceForUser } from '@/lib/youtubeWorkspace'
 import { createClient } from '@/utils/supabase/server'
 
@@ -17,7 +17,7 @@ export async function GET() {
   if (!user.email || !user.email_confirmed_at) {
     return NextResponse.redirect(new URL('/dashboard/settings?youtube_error=email_unverified', BASE_URL))
   }
-  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET || !process.env.YOUTUBE_TOKEN_ENCRYPTION_KEY) {
+  if (!isYouTubeOAuthConfigured()) {
     return NextResponse.redirect(new URL('/dashboard/settings?youtube_error=not_configured', BASE_URL))
   }
 
@@ -39,7 +39,7 @@ export async function GET() {
     return NextResponse.redirect(new URL('/dashboard/settings?youtube_error=not_configured', BASE_URL))
   }
   const params = new URLSearchParams({
-    client_id: process.env.GOOGLE_CLIENT_ID,
+    client_id: process.env.GOOGLE_CLIENT_ID!,
     redirect_uri: redirectUri,
     response_type: 'code',
     scope: 'https://www.googleapis.com/auth/youtube.force-ssl',
