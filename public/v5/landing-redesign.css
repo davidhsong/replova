@@ -14,6 +14,8 @@
 :root {
   color-scheme: dark;
   --canvas: #191715;
+  --connection-pulse-duration: 2.7s;
+  --connection-sweep-distance: 253px;
   --panel: #211e1b;
   --line: #3e3730;
   --text: #f2ede5;
@@ -354,7 +356,6 @@ p { text-wrap: pretty; }
 }
 .connections-exhibit { min-width: 0; }
 .connection-map {
-  --connection-pulse-duration: 2.7s;
   --connection-icon-size: clamp(2rem, 4vw, 2.85rem);
   --connection-tile-size: clamp(2.9rem, 5vw, 3.7rem);
   position: relative;
@@ -403,7 +404,7 @@ p { text-wrap: pretty; }
 }
 @keyframes connection-travel {
   0%, 12% { transform: translateY(0); }
-  79%, 100% { transform: translateY(253px); }
+  79%, 100% { transform: translateY(var(--connection-sweep-distance)); }
 }
 @keyframes connection-arrival {
   0%, 61%, 82%, 100% { opacity: 0; }
@@ -471,7 +472,18 @@ p { text-wrap: pretty; }
   min-width: 0;
 }
 .comparison-current { padding-inline: 0; }
-.comparison-replova { border-color: #343434; border-radius: 1rem; background: #212121; }
+.comparison-replova { position: relative; border-color: #343434; border-radius: 1rem; background: #212121; }
+.comparison-light { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.comparison-light use {
+  fill: none;
+  stroke: #e5e5e5;
+  stroke-linecap: round;
+  animation: comparison-light-lap var(--comparison-light-duration,12s) linear infinite;
+}
+.comparison-light-glow { stroke-width: 3px; stroke-dasharray: 7 93; opacity: .22; filter: blur(2px); }
+.comparison-light-trail { stroke-width: 1px; stroke-dasharray: 4 96; opacity: .4; }
+.comparison-light-tip { stroke-width: 1.4px; stroke-dasharray: 1.2 98.8; opacity: .85; }
+@keyframes comparison-light-lap { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 100; } }
 .comparison h3 {
   display: grid;
   grid-template-columns: 1.45rem minmax(0, 1fr);
@@ -613,6 +625,6 @@ p { text-wrap: pretty; }
   .section-label { font-size: .68rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .connection-current { display: none; }
+  .connection-current, .comparison-light { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

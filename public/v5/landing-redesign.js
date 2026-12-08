@@ -93,6 +93,27 @@ if (map) {
   syncMotion();
 }
 
+const comparisonLight = document.querySelector(".comparison-light");
+const circuit = map?.querySelector(".connection-circuit");
+if (comparisonLight && circuit && "ResizeObserver" in window) {
+  const path = comparisonLight.querySelector("rect");
+  const syncLightSpeed = () => {
+    const circuitHeight = circuit.getBoundingClientRect().height;
+    const perimeter = path.getTotalLength();
+    if (!circuitHeight || !perimeter) return;
+    const styles = getComputedStyle(circuit);
+    const sweepDistance = parseFloat(styles.getPropertyValue("--connection-sweep-distance"));
+    const pulseDuration = parseFloat(styles.getPropertyValue("--connection-pulse-duration"));
+    const pixels = sweepDistance * circuitHeight / circuit.viewBox.baseVal.height;
+    // The connector's light moves between 12% and 79% of its pulse.
+    const travelTime = pulseDuration * .67;
+    comparisonLight.style.setProperty("--comparison-light-duration", perimeter * travelTime / pixels + "s");
+  };
+  const observeBorder = new ResizeObserver(syncLightSpeed);
+  observeBorder.observe(comparisonLight);
+  observeBorder.observe(circuit);
+}
+
 function glideHighlight(scope, itemSelector) {
   const highlight = scope.querySelector(":scope > [data-nav-highlight]");
   const clear = () => scope.classList.remove("has-highlight");
