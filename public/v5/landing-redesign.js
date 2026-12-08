@@ -28,17 +28,6 @@ for (const [index, step] of steps.entries()) {
 const map = document.querySelector("[data-signal-map]");
 if (map) {
   const providers = Array.from(map.querySelectorAll("[data-provider]"));
-  const description = document.querySelector("[data-connection-description]");
-  const fullDescription = description.querySelector("[data-description-full]");
-  const compactDescription = description.querySelector("[data-description-compact]");
-  for (const provider of providers) {
-    provider.addEventListener("click", () => {
-      for (const button of providers) button.setAttribute("aria-pressed", String(button === provider));
-      fullDescription.textContent = provider.dataset.description;
-      compactDescription.textContent = provider.dataset.compactDescription;
-    });
-  }
-
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const light = map.querySelector(".connection-light");
   const activeTrack = map.querySelector("[data-active-track]");
