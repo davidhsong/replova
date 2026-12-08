@@ -206,10 +206,15 @@ if (issueSequence) {
 
   function drawTrace() {
     const progress = parseFloat(getComputedStyle(diagram).getPropertyValue("--issue-progress"));
-    const position = (progress - .77) / .195;
-    const tracing = position >= 0 && position <= 1;
+    const traceStart = .77;
+    const traceArrival = .965;
+    const traceEnd = .991;
+    const tracing = progress >= traceStart && progress < traceEnd;
     trace.classList.toggle("is-tracing", tracing);
     if (tracing) {
+      const position = Math.min(1, (progress - traceStart) / (traceArrival - traceStart));
+      const fade = Math.max(0, (progress - traceArrival) / (traceEnd - traceArrival));
+      trace.style.opacity = String(1 - fade * fade * (3 - 2 * fade));
       for (const [index, path] of paths.entries()) {
         const point = path.getPointAtLength(position * lengths[index]);
         spots[index].setAttribute("cx", point.x);
