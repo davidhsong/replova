@@ -56,6 +56,13 @@ const connectorDefs = [
   ["Discord","Employee communication","discord","Selected channels","Post instructions","Shift channel"],
   ["iMessage","Employee communication","imessage","Unavailable","Unavailable","Private messages"]
 ];
+const connectorGroups = [
+  ["google","Google",["Google Drive","Gmail","Google Calendar","Google Business Profile","YouTube"]],
+  ["pos","Point of sale",["Toast"]],
+  ["messaging","Messaging",["Slack","Microsoft Teams","Discord","iMessage"]],
+  ["scheduling","Scheduling & workforce",["Homebase"]],
+  ["email","Email",["Outlook"]]
+];
 function stageGroup(s){
   if(s==="verified")return "resolved";
   return ["plan","discover","draft","quotes","failed","blocked","rejected"].includes(s)?"attention":"progress"

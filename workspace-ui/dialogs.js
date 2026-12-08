@@ -128,6 +128,8 @@ function dialogContent(type,ref){
   case "sent-feedback":
   return out("Feedback received",'<div class="successBanner">'+icon("circle-check",32)+'<h3>Thank you for sharing.</h3><p>Your anonymous feedback has been recorded.</p></div>'+btn("View submission","feedback",ref,"message-square-text","btn primary"));
   case "integration":
+  if(ref==="Toast"&&!B().cons.Toast?.configured)return out(ref,info("Setup pending","Toast partner access and a pilot location are required."),"Connection details");
+  if(ref==="Google Business Profile")return out(ref,info("Setup pending",B().cons[ref]?.message||"Google Business Profile setup is unavailable."),"Connection details");
   return out(ref,["Google Drive","Gmail"].includes(ref)?contextDetail(ref):ref==="Google Calendar"?calendarDetail():ref==="Homebase"?homebaseDetail():connectDetail(ref),"Connection details");
   case "homebase-choices":
   return out("Select Homebase location",homebaseLocationForm());

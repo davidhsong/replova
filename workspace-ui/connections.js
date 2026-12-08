@@ -3,31 +3,47 @@ const appDescriptions = {
   "Microsoft Teams": "Bring operations channels into an issue and send team updates.",
   Discord: "Read shift discussions and post approved follow-ups.",
   Homebase: "Check the manager-approved roster for the people on shift.",
+  Toast: "Check order counts around customer feedback.",
   "Google Drive": "Share selected Google Docs with your workspace.",
   Gmail: "Share individual messages from the Replova add-on in Gmail.",
   "Google Calendar": "Check service windows and confirm approved appointments.",
+  "Google Business Profile": "Connect a business profile to manage customer reviews.",
+  YouTube: "Manage your connected channel and comment replies.",
   Outlook: "Review operations email and prepare replies for your team.",
   iMessage: "Private Messages conversations have no supported connection."
 };
 const appFilters = ["All apps","Connected","Available"];
+const standaloneApps = {
+  Toast: {category:"Order volume",status:"Unavailable"},
+  "Google Business Profile": {category:"Reviews",status:"Unavailable"},
+  YouTube: {category:"Video & comments",status:"Manage",href:"/dashboard/youtube"}
+};
 function appMark(name) {
   const src=APP_LOGOS[name];
   return src?'<span class="appMark realMark"><img src="'+src+'" alt=""></span>':icon("blocks",20);
 }
 function connectionDirectory() {
   const filter=ui.appFilter||"All apps", query=(ui.appQuery||"").trim().toLowerCase();
-  const rows=connectorDefs.filter(([name,cat])=>{
-    const status=B().cons[name].status;
-    return (filter==="All apps" || (filter==="Connected"?(status==="Connected"||(status==="Syncing"&&B().cons[name].refreshing)):["Disconnected","Error"].includes(status))) &&
-      (name+" "+cat+" "+appDescriptions[name]).toLowerCase().includes(query);
-  }).sort((a,b)=>a[0].localeCompare(b[0]));
-  if(!rows.length)return empty("No matching apps","Try another name or choose All apps.","search");
-  return '<div class="appGrid">'+rows.map(([name,category])=>{
-    const c=B().cons[name], connected=c.status==="Connected";
-    return '<button class="appCard"'+a("integration",name)+'><div class="appCardTop">'+appMark(name)+
-      '<span class="appStatus'+(c.status==="Syncing"?" is-syncing":"")+'">'+(connected?icon("check",13):"")+esc(c.status==="Syncing"?syncProgress(c):c.status==="Disconnected"?"Available":c.status)+'</span></div><h3>'+
-      esc(name)+'</h3><p>'+esc(appDescriptions[name])+'</p><div class="appCardFoot"><small>'+esc(category)+'</small>'+icon("arrow-up-right",15)+'</div></button>';
-  }).join("")+'</div>';
+  const sections=connectorGroups.map(([id,label,names])=>{
+    const cards=names.map(name=>{
+      const standalone=standaloneApps[name];
+      const connector=B().cons[name]||standalone;
+      if(!connector)return "";
+      const category=connectorDefs.find(([app])=>app===name)?.[1]||standalone?.category||label;
+      const {status}=connector, connected=status==="Connected";
+      const matches=filter==="All apps" || (filter==="Connected"
+        ? connected||(status==="Syncing"&&connector.refreshing)
+        : ["Disconnected","Error"].includes(status));
+      if(!matches||![name,label,category,appDescriptions[name]].join(" ").toLowerCase().includes(query))return "";
+      const href=connector.href||standalone?.href;
+      const tag=href?"a":"button";
+      return '<'+tag+' class="appCard"'+(href?' href="'+esc(href)+'"':a("integration",name))+'><div class="appCardTop">'+appMark(name)+
+        '<span class="appStatus'+(status==="Syncing"?" is-syncing":"")+'">'+(connected?icon("check",13):"")+esc(status==="Syncing"?syncProgress(connector):status==="Disconnected"?"Available":status)+'</span></div><h3>'+
+        esc(name)+'</h3><p>'+esc(appDescriptions[name])+'</p><div class="appCardFoot"><small>'+esc(category)+'</small>'+icon("arrow-up-right",15)+'</div></'+tag+'>';
+    }).join("");
+    return cards?'<section class="appGroup" aria-labelledby="connectors-'+id+'"><h2 id="connectors-'+id+'">'+esc(label)+'</h2><div class="appGrid">'+cards+'</div></section>':"";
+  }).join("");
+  return sections||empty("No matching apps","Try another name or choose All apps.","search");
 }
 function integrationsPage(){
   return '<section class="connectionsPage">'+pageHead("Connections","Choose the apps Replova can use to investigate issues and carry out approved work.")+
@@ -163,8 +179,8 @@ function calendarDetail() {
   if (!c.configured) return info("Setup pending","Google Calendar is unavailable in this environment.");
   const scope = info("Authorized scope","Only the chosen calendar is used. Ask Replova can cite event titles and times. Event creation requires owner approval.");
   const choices = calendarChoices === null ? "" : calendarChoices.length ?
-    form("calendar-select",field("Test calendar",'<select name="id" required>'+calendarChoices.map(item=>
-      '<option value="'+esc(item.id)+'">'+esc(item.title+" ("+item.timezone+")")+'</option>').join("")+'</select>'),"Authorize calendar") :
+    form("calendar-select",field("Calendar",'<select name="id" required>'+calendarChoices.map(item=>
+      '<option value="'+esc(item.id)+'">'+esc(item.title+" ("+item.timezone+")")+'</option>').join("")+'</select>'),"Authorize and sync") :
     info("No eligible calendar","The connected Google account must own the dedicated test calendar.");
   return line("Workspace",B().name)+(c.email ? line("Google account",c.email) : "")+scope+
     (selected ? line("Selected calendar",selected.title)+line("Calendar time zone",selected.timezone)+line("Last successful sync",c.sync?stamp(c.sync):"None") : "")+
@@ -185,7 +201,7 @@ async function calendarAction(action, fields={}) {
     calendarChoices=result.calendars||null;
     await refreshWorkspace();
     render();modal("integration","Google Calendar",false);
-    if(action==="calendar-select")toast("Calendar authorized. Sync now to import test events.");
+    if(action==="calendar-select")toast(result.synced?"Calendar authorized and synced.":"Calendar authorized. Use Sync now to try the first sync again.");
   }catch(error){toast(error.message)}finally{calendarBusy=false}
 }
 

@@ -9,6 +9,7 @@ import { dashboardCommerce } from '@/lib/dashboardCommerce'
 import { slackConfigured } from '@/lib/dashboardSlack'
 import { calendarSettings } from '@/lib/contextCalendar'
 import { contextDependencies, contextLink, contextSettings, unavailableContext } from '@/lib/workspaceContext'
+import { getGoogleBusinessAvailability } from './googleBusinessFeature'
 import { homebaseEnabled } from './contextHomebase'
 
 export async function approvedScope() {
@@ -31,7 +32,7 @@ async function pages<T>(query: (start:number,end:number)=>PromiseLike<{data:T[]|
   }
 }
 
-const connectors=['Slack','Homebase','Google Drive','Gmail','Google Calendar','Microsoft Teams','Outlook','Discord','iMessage']
+const connectors=['Slack','Homebase','Google Drive','Gmail','Google Calendar','Google Business Profile','Microsoft Teams','Outlook','Discord','iMessage']
 const defaultRules={message:true,task:true,reminder:true,quote:true,booking:true,schedule:true,policy:true}
 const planDescriptions={
   starter:'Customer feedback and issue tracking.',
@@ -115,6 +116,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
   const issueLocations=new Map(issues.map(i=>[i.id,i.locationId]))
   const locationId=pref.location
   const removed = { heading: 'Source unavailable', body: 'A selected source changed or was removed. Ask again using current sources.', ids: [] }
+  const googleBusiness = getGoogleBusinessAvailability()
   const state={name:workspace.name,locs:locations.map(l=>labels[l.id]),clock:Date.now(),issues,
     profile:{name,email:account.owner_email,logos:pref.logo?[pref.logo]:[]},
     team:[[name,'Owner'],...roster.filter(p=>!p.is_workspace_owner).map(p=>[p.display_name,p.job_title||'Team member'])],
@@ -128,6 +130,8 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
       issues:[...new Set([...(links.get(f.id)??[]),...(pref['associations:'+f.id]??[]).filter((id:string)=>issueLocations.get(id)===f.location_id)])],
       tags:[...new Set<string>(([...f.themes??[],...f.praise_themes??[]] as Mention[]).flatMap(t=>t.name?[t.name]:[]))],flag:pref['flag:'+f.id]===true})),
     cons:Object.fromEntries(connectors.map(n=>[n,n==='Google Drive' ? context.drive : n==='Gmail' ? context.gmail : n==='Google Calendar' ? calendar :
+      n==='Google Business Profile' ? {status:googleBusiness.enabled?'Disconnected':'Unavailable',
+        href:googleBusiness.enabled?'/api/auth/google':undefined,message:googleBusiness.message} :
       n==='Homebase'&&homebaseEnabled(workspace.id)?{
         status:ids.includes(pref['homebase-schedule']?.site)?'Connected':'Disconnected', configured:true,
         location:ids.includes(pref['homebase-schedule']?.site)?pref['homebase-schedule'].location.name:'',

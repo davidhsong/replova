@@ -12,6 +12,9 @@
 .appSearch input{border:none;background:transparent;width:175px;min-width:0;padding:0;color:var(--ink);outline:0}
 .appSearch:focus-within{outline:2px solid var(--focus);outline-offset:2px}
 .appGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.appGroup+.appGroup{margin-top:28px}
+.appGroup>h2{font-size:18px;line-height:1.4;margin:0 0 12px}
+a.appCard{text-decoration:none;color:inherit}
 .appCard{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:19px 20px 14px}
 .appCard:hover,.ledgerRow:hover,.matchRow:hover{background:var(--ghost);border-color:var(--faint)}
 .appCardTop,.appCardFoot{display:flex;justify-content:space-between;align-items:center;gap:8px}

@@ -24,9 +24,12 @@ export async function POST(request: Request) {
     switch (body.action) {
       case 'connect': return json({url:await startCalendar(scope)})
       case 'choices': return json(await calendarChoices(scope))
-      case 'select':
-        if (typeof body.id!=='string') break
-        return json(await chooseCalendar(scope,body.id))
+      case 'select': {
+        if (typeof body.id!=='string' || !body.id.trim()) break
+        const selection = await chooseCalendar(scope,body.id)
+        const synced = await syncCalendar(scope).catch(()=>false)
+        return json({...selection,synced})
+      }
       case 'remove': return json(await chooseCalendar(scope,null))
       case 'sync':
         return await syncCalendar(scope)?json({saved:true}):json({error:'Calendar access could not be verified.'},409)
