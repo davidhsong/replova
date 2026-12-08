@@ -349,6 +349,7 @@ p { text-wrap: pretty; }
 .connection-map {
   --connection-pulse-duration: 2.7s;
   --connection-icon-size: clamp(2rem, 4vw, 2.85rem);
+  --connection-tile-size: clamp(2.9rem, 5vw, 3.7rem);
   position: relative;
   display: grid;
   justify-items: center;
@@ -374,14 +375,14 @@ p { text-wrap: pretty; }
   position: relative;
   display: grid;
   place-items: center;
-  width: var(--connection-icon-size);
+  width: var(--connection-tile-size);
   aspect-ratio: 1;
   border: 1px solid #dedede;
   border-radius: clamp(.43rem, .8vw, .65rem);
   background: #f4f4f4;
   transition: transform .2s var(--ease);
 }
-.provider-icon img { width: 66%; height: 66%; object-fit: contain; }
+.provider-icon img { width: calc(var(--connection-icon-size) * .66); height: auto; object-fit: contain; }
 .provider:hover .provider-icon { transform: translateY(-2px); }
 .provider[aria-pressed="true"] .provider-name { color: #fff; font-weight: 650; }
 .provider:focus-visible { outline-offset: 1px; }
@@ -402,7 +403,7 @@ p { text-wrap: pretty; }
   pointer-events: none;
 }
 .provider-icon::after { inset: -3px; }
-.map-hub::after { inset: -2px -2px auto; aspect-ratio: 1; border-radius: .82rem; }
+.map-hub::after { inset: -2px -2px auto; aspect-ratio: 1; border-radius: .82rem; box-shadow: 0 0 5px #fff5; }
 .provider.is-pulsing .provider-icon::after { animation: connection-departure var(--connection-pulse-duration) linear; }
 .connection-map.is-pulsing .connection-light { animation: connection-travel var(--connection-pulse-duration) linear; }
 .connection-map.is-pulsing .map-hub::after { animation: connection-arrival var(--connection-pulse-duration) linear; }
@@ -417,12 +418,12 @@ p { text-wrap: pretty; }
 }
 @keyframes connection-arrival {
   0%, 61%, 82%, 100% { opacity: 0; }
-  65%, 72% { opacity: 1; }
+  65%, 72% { opacity: .72; }
 }
 .map-hub-tile {
   display: grid;
   place-items: center;
-  width: clamp(2.9rem, 5vw, 3.7rem);
+  width: var(--connection-tile-size);
   aspect-ratio: 1;
   border: 1px solid #696969;
   border-radius: .74rem;

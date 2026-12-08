@@ -75,20 +75,21 @@ if (map) {
     map.classList.remove("is-pulsing");
   }
 
-  function syncMotion(minimumDelay = 450) {
+  function syncMotion(delay = 450) {
     if (!visible || motion.matches || document.hidden) {
       window.clearTimeout(timer);
       timer = undefined;
+      queue.length = 0;
       stopPulse();
     } else if (timer === undefined && !activeProvider) {
-      timer = window.setTimeout(startPulse, minimumDelay + Math.random() * 1200);
+      timer = window.setTimeout(startPulse, delay);
     }
   }
 
   light.addEventListener("animationend", event => {
     if (event.animationName !== "connection-travel") return;
     stopPulse();
-    syncMotion(900);
+    syncMotion(queue.length ? 160 : 1450);
   });
 
   if ("IntersectionObserver" in window) {
