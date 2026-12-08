@@ -75,20 +75,20 @@ if (map) {
     map.classList.remove("is-pulsing");
   }
 
-  function syncMotion(minimumDelay = 800) {
+  function syncMotion(minimumDelay = 450) {
     if (!visible || motion.matches || document.hidden) {
       window.clearTimeout(timer);
       timer = undefined;
       stopPulse();
     } else if (timer === undefined && !activeProvider) {
-      timer = window.setTimeout(startPulse, minimumDelay + Math.random() * 2000);
+      timer = window.setTimeout(startPulse, minimumDelay + Math.random() * 1200);
     }
   }
 
   light.addEventListener("animationend", event => {
     if (event.animationName !== "connection-travel") return;
     stopPulse();
-    syncMotion(2200);
+    syncMotion(900);
   });
 
   if ("IntersectionObserver" in window) {
@@ -101,6 +101,37 @@ if (map) {
   motion.addEventListener("change", () => syncMotion());
   document.addEventListener("visibilitychange", () => syncMotion());
   syncMotion();
+}
+
+const navigation = document.querySelector("[data-landing-nav]");
+if (navigation) {
+  const highlight = navigation.querySelector("[data-nav-highlight]");
+  const pointTo = link => {
+    if (!highlight.offsetWidth) return;
+    const offset = link.getBoundingClientRect().left - navigation.getBoundingClientRect().left - navigation.clientLeft;
+    highlight.style.setProperty("--nav-hover-x", offset + "px");
+    highlight.style.setProperty("--nav-hover-scale", link.offsetWidth / highlight.offsetWidth);
+    navigation.classList.add("has-highlight");
+  };
+
+  navigation.dataset.motionReady = "";
+  for (const link of navigation.querySelectorAll("[data-nav-item]")) {
+    link.addEventListener("pointerenter", event => {
+      if (event.pointerType !== "touch") pointTo(link);
+    });
+    link.addEventListener("focus", () => pointTo(link));
+  }
+  navigation.addEventListener("pointerleave", () => {
+    const focused = navigation.querySelector("[data-nav-item]:focus-visible");
+    if (focused) pointTo(focused);
+    else navigation.classList.remove("has-highlight");
+  });
+  navigation.addEventListener("focusout", event => {
+    if (!event.relatedTarget?.closest("[data-nav-item]")) navigation.classList.remove("has-highlight");
+  });
+  navigation.querySelector(".nav-demo").addEventListener("pointerenter", () => {
+    navigation.classList.remove("has-highlight");
+  });
 }
 
 const mobileMenu = document.querySelector(".mobile-nav");
