@@ -200,7 +200,7 @@ function glideHighlight(scope, itemSelector) {
 }
 
 const navigation = document.querySelector("[data-landing-nav]");
-const desktopSolutions = navigation?.querySelector(".solutions-menu");
+const desktopSolutions = navigation?.querySelector(".nav-left .solutions-menu");
 if (navigation && desktopSolutions) {
   const clearNavHighlight = glideHighlight(navigation, "[data-nav-item]");
   const brand = navigation.querySelector(".nav-wordmark");
