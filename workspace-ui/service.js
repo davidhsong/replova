@@ -107,27 +107,58 @@ function persistTurn(msg){
   save.catch(failure).finally(()=>savingTurns.delete(save));
 }
 let appearanceRequest=Promise.resolve();
+let previewThemeRevision=0;
 function chooseTheme(next){
   if(!["light","dark"].includes(next))return;
   const fromHeader=document.activeElement?.classList.contains("modeSwitch");
-  function applyTheme(){
-    db.theme=next;render();
+  function applyTheme(syncPreview){
+    db.theme=next;
+    if(syncPreview){
+      document.documentElement.dataset.theme=next;
+      syncPreview();
+    }
+    render();
     if(fromHeader)$(".modeSwitch")?.focus({preventScroll:true});
     else document.querySelector('[data-act="set-theme"][aria-pressed="true"]')?.focus({preventScroll:true});
   }
-  if(HOSTED.preview&&hasMotion()){
-    if(document.startViewTransition&&!matchMedia("(pointer: coarse)").matches)document.startViewTransition(applyTheme);
-    else {
+  if(HOSTED.preview){
+    const revision=++previewThemeRevision;
+    function syncBackdrop(duration,start=document.timeline.currentTime){
+      if(revision===previewThemeRevision){
+        window.frameElement?.dispatchEvent(new CustomEvent("replova:preview-theme",{
+          detail:{theme:db.theme,duration,startTime:performance.timeOrigin+start},
+        }));
+      }
+    }
+    if(!hasMotion()){
+      applyTheme(()=>syncBackdrop(0));
+    }else if(document.documentElement.style.getPropertyValue("--sample-theme-colors")){
+      const duration=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sample-theme-duration"));
+      applyTheme(()=>{
+        const root=document.documentElement;
+        const start=document.timeline.currentTime;
+        // Both documents interpolate from the same point on the browser clock.
+        for(const animation of root.getAnimations()){
+          if(animation.transitionProperty?.startsWith("--"))animation.startTime=start;
+        }
+        syncBackdrop(duration,start);
+      });
+    }else{
       const app=$("#app");
       const fade=app.animate([{opacity:1},{opacity:.35}],{duration:140,fill:"forwards"});
       fade.onfinish=()=>{
-        applyTheme();
         fade.cancel();
-        app.animate([{opacity:.35},{opacity:1}],{duration:240,easing:motionEase});
+        if(revision!==previewThemeRevision)return;
+        const duration=240;
+        const start=document.timeline.currentTime;
+        applyTheme(()=>syncBackdrop(duration,start));
+        app.animate([{opacity:.35},{opacity:1}],{duration,easing:"ease-in-out"}).startTime=start;
       };
     }
-  }else applyTheme();
-  if(!HOSTED.preview)appearanceRequest=appearanceRequest.then(()=>requestWorkspace("theme",{value:next})).then(()=>toast("Appearance updated"))
+    return;
+  }
+  applyTheme();
+  appearanceRequest=appearanceRequest.then(()=>requestWorkspace("theme",{value:next})).then(()=>toast("Appearance updated"))
     .catch(()=>toast("Unable to save appearance. Try again."));
 }
 function loadVerified(){

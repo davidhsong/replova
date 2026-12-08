@@ -1,3 +1,4 @@
+html { --sample-theme-duration: 500ms; }
 html, body { height: 100%; overflow: hidden; }
 #announcer { inset: 0 auto auto 0; }
 .frame { display: flex; flex-direction: column; height: 100dvh; }
@@ -39,14 +40,11 @@ html, body { height: 100%; overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  html { transition-property: var(--sample-theme-colors, none); transition-duration: var(--sample-theme-duration); transition-timing-function: ease-in-out; }
   .sidebar, .frame { transition-duration: .82s; }
   .work { transition: grid-template-columns .88s var(--ease-settle); }
   .chat-open .assistant { animation: sample-assistant-in .88s var(--ease-settle) both; }
   html[data-sample-stage="console"] .frame { animation: sample-console-in .50s var(--ease-settle) both; }
-  ::view-transition-old(root), ::view-transition-new(root) {
-    animation-duration: .5s;
-    animation-timing-function: ease-in-out;
-  }
   @keyframes sample-console-in {
     from { opacity: .15; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }

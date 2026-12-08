@@ -254,9 +254,25 @@ p { text-wrap: pretty; }
 .hero-copy .actions { justify-content: center; }
 .hero-copy { animation: entrance .65s var(--ease) both; }
 .hero-visual {
+  position: relative;
+  isolation: isolate;
   padding: clamp(2rem, 6.667vw, 6rem);
   border-radius: 1.25rem;
   background: #222 url("/v5/media/dashboard-backdrop.webp") center / cover no-repeat;
+}
+.hero-backdrop-light { display: none; }
+@media (min-width: 821px) {
+  .hero-backdrop-light {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: #eae9e8 url("/v5/media/dashboard-backdrop-light.webp") center / cover no-repeat;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .hero-visual[data-sample-theme="light"] .hero-backdrop-light { opacity: 1; }
 }
 .hero-preview {
   position: relative;

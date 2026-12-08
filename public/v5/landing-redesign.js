@@ -1,10 +1,30 @@
 const dashboardPreview = document.querySelector("[data-dashboard-preview]");
 if (dashboardPreview) {
+  const backdrop = dashboardPreview.closest(".hero-visual");
+  const lightBackdrop = backdrop.querySelector(".hero-backdrop-light");
   let visible = false;
+  let themeFade;
   function notifyPreview() {
     dashboardPreview.contentWindow?.postMessage({ type: "replova:preview-visibility", visible }, location.origin);
   }
-  dashboardPreview.addEventListener("load", notifyPreview);
+  dashboardPreview.addEventListener("load", () => {
+    themeFade?.cancel();
+    backdrop.dataset.sampleTheme = "dark";
+    notifyPreview();
+  });
+  dashboardPreview.addEventListener("replova:preview-theme", ({ detail }) => {
+    const style = getComputedStyle(lightBackdrop);
+    const from = Number(style.opacity);
+    themeFade?.cancel();
+    backdrop.dataset.sampleTheme = detail.theme;
+    const to = detail.theme === "light" ? 1 : 0;
+    if (detail.duration && from !== to && style.display !== "none") {
+      themeFade = lightBackdrop.animate([{ opacity: from }, { opacity: to }], {
+        duration: detail.duration, easing: "ease-in-out",
+      });
+      themeFade.startTime = detail.startTime - performance.timeOrigin;
+    }
+  });
   if ("ResizeObserver" in window) {
     const size = new ResizeObserver(([entry]) => {
       dashboardPreview.style.setProperty("--sample-scale", String(entry.contentRect.width / 1280));

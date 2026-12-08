@@ -3,6 +3,17 @@
   const root = document.documentElement;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const compact = matchMedia("(max-width:820px)");
+  if (typeof CSS.registerProperty === "function") {
+    const colors = [
+      "--canvas", "--sidebar", "--panel", "--subtle", "--line", "--ink", "--muted", "--faint",
+      "--main", "--button-ink", "--focus", "--selected", "--ghost", "--green", "--green-bg", "--amber", "--amber-bg",
+    ];
+    const styles = getComputedStyle(root);
+    for (const name of colors) {
+      CSS.registerProperty({ name, syntax: "<color>", inherits: true, initialValue: styles.getPropertyValue(name).trim() });
+    }
+    root.style.setProperty("--sample-theme-colors", colors.join(", "));
+  }
   let visible;
   let navigationTimer;
   let assistantTimer;
