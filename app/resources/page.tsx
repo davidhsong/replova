@@ -1,66 +1,65 @@
-import { ClosingDemo } from '@/components/marketing/ClosingDemo'
-import { EditorialTitle } from '@/components/brand/EditorialTitle'
-import { HeadingText } from '@/components/HeadingText'
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { ArrowIcon } from '@/components/MarketingChrome'
-import { MarketingPage, PageHero } from '@/components/marketing/MarketingPage'
+import { PublicPagePanel } from '@/components/marketing/PublicPagePanel'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = createPageMetadata({
   title: 'Resources',
-  description: 'Practical guides for replying to Google reviews, learning from customer feedback, and building a healthier local reputation.',
+  description: 'Practical guides to private feedback, public review replies, review requests, and customer retention research.',
   path: '/resources',
 })
 
 export default function ResourcesPage() {
   return (
-    <MarketingPage panel>
-      <PageHero title="Make customer feedback" accent="useful."
-        lead="Short, practical playbooks for answering reviews well, spotting patterns without overreacting, and asking customers for honest feedback at the right moment.">
-        <nav className="resource-guide-links" aria-label="Field guides"><a href="#insights">Private feedback</a><a href="#replying">Public review replies</a><a href="#requests">Review requests</a><a href="#research">Published research</a></nav>
-      </PageHero>
+    <PublicPagePanel>
+      <main id="main-content" className="resources-panel">
+        <header className="resources-intro">
+          <h1 className="comparison-heading">Make customer feedback <em>useful.</em></h1>
+          <p>Find recurring issues, respond to public reviews, and follow up with the context of how your business runs.</p>
+          <nav className="resources-nav" aria-label="Resource topics">
+            <a href="#insights">Private Feedback</a>
+            <a href="#replying">Public Review Replies</a>
+            <a href="#requests">Review Requests</a>
+            <a href="#research">Published Research</a>
+          </nav>
+        </header>
 
-      <div className="editorial-wrap editorial-body">
-        <EditorialTitle lead="Field" accent="guides." />
-        <div className="resource-list">
-          <article id="research" className="resource-article">
-            <EditorialTitle lead="What published research says" accent="about customer reviews." />
-            <div>
-              <p>Read a concise evidence brief covering ratings and revenue, management responses, purchase behavior, and the limits of applying category-specific research to every local business.</p>
-              <Link href="/resources/customer-review-research" className="btn btn-secondary">Read the evidence brief <ArrowIcon /></Link>
-            </div>
+        <div className="resources-guides">
+          <article id="insights">
+            <h2>Act on <em>private feedback.</em></h2>
+            <p>Start in Feedback, filter to a location, and open the original reports behind a recurring issue.</p>
+            <ul>
+              <li>Separate urgent follow-up from patterns worth investigating.</li>
+              <li>Check when and where the issue recurs. Review any relevant policies, team handoffs, or schedules you have connected.</li>
+              <li>Review the next step in Replova, then compare later feedback on the same issue.</li>
+            </ul>
           </article>
-          <article id="replying" className="resource-article">
-            <EditorialTitle lead="How to reply to" accent="every kind of Google review." />
-            <div>
-              <p>A useful reply acknowledges the specific experience, sounds like the business, and gives the customer a clear next step when something went wrong.</p>
-              <h3><HeadingText accent="positive reviews">For</HeadingText></h3><ul><li>Name the detail the customer appreciated.</li><li>Keep the response proportional: warm, not overly promotional.</li><li>Thank the team member mentioned without exposing private information.</li></ul>
-              <h3><HeadingText accent="critical reviews">For</HeadingText></h3><ul><li>Do not argue facts in public or reveal account details.</li><li>Acknowledge the impact before explaining process.</li><li>Move resolution to a private, specific contact channel.</li><li>Never promise an outcome you have not approved internally.</li></ul>
-              <h3><HeadingText accent="without text">For reviews</HeadingText></h3><p>Keep it brief. Thank the reviewer and invite them back; do not invent context that was not provided.</p>
-            </div>
+          <article id="replying">
+            <h2>Reply to <em>public reviews.</em></h2>
+            <p>A useful reply acknowledges the experience and offers a next step when something went wrong.</p>
+            <ul>
+              <li><strong>Positive reviews</strong> Thank the customer for a specific detail they shared.</li>
+              <li><strong>Critical reviews</strong> Acknowledge the impact and move account details or resolution to a private channel.</li>
+              <li><strong>Ratings without comments</strong> Keep the reply brief and stick to what the reviewer shared.</li>
+            </ul>
           </article>
-
-          <article id="insights" className="resource-article">
-            <EditorialTitle lead="Choose a fix" accent="from private feedback." />
-            <div>
-              <p>Open a location’s Tap inbox. Read the comments behind a recurring issue and check how many of that location’s submissions mention it.</p>
-              <h3><HeadingText>A simple weekly review</HeadingText></h3><ol><li>Separate urgent recovery work from long-term themes.</li><li>Compare positive and negative mentions of the same topic.</li><li>Check whether the theme is isolated to a day, location, or team handoff.</li><li>Track one change in a Playbook and check the feedback from later visits.</li></ol>
-              <h3><HeadingText accent="to do">What not</HeadingText></h3><p>Read the original comments before choosing a fix. A rating on its own tells you how a visit felt, but it cannot tell you what happened.</p>
-            </div>
+          <article id="requests">
+            <h2>Ask for <em>honest reviews.</em></h2>
+            <p>Make the option easy to find after a real visit or purchase, regardless of the customer’s experience.</p>
+            <ul>
+              <li>Use neutral language and follow the review platform’s rules.</li>
+              <li>For Google, use the business’s direct review link when available. The customer writes and posts their own review.</li>
+              <li>Honor opt-outs. Avoid rewards, pressure, or requests based on a customer’s rating.</li>
+            </ul>
           </article>
-
-          <article id="requests" className="resource-article">
-            <EditorialTitle lead="Ask for reviews" accent="without creating pressure." />
-            <div>
-              <p>The best request is timely, neutral, and easy to act on. Ask for an honest review after a real interaction. Never offer rewards for positive sentiment.</p>
-              <h3><HeadingText>Recommended sequence</HeadingText></h3><ol><li>Send after the service or purchase is complete.</li><li>Use the customer&apos;s name and your recognizable business name.</li><li>Link directly to the Google review flow.</li><li>Send at most one considerate reminder.</li><li>Honor opt-outs and keep contact lists limited to real customers.</li></ol>
-              <h3><HeadingText accent="not only volume">Measure quality,</HeadingText></h3><p>Monitor delivery, opens, clicks, rating distribution, and the specificity of new feedback. More reviews only help when the request process earns trust.</p>
-            </div>
+          <article id="research">
+            <h2>Read the <em>published research.</em></h2>
+            <p>Explore research on public ratings, management replies, service recovery, and repeat purchases. Each study explains what was measured and where the finding applies.</p>
+            <a className="resources-link" href="/customer-retention-research">Read the research <span aria-hidden="true">&rarr;</span></a>
+            <a className="resources-link" href="/resources/customer-review-research">Explore more review studies <span aria-hidden="true">&rarr;</span></a>
           </article>
         </div>
-      </div>
-      <ClosingDemo />
-    </MarketingPage>
+        <div className="resources-demo"><a className="demo-button" href="/demo">Request a demo <span aria-hidden="true">&rarr;</span></a></div>
+      </main>
+    </PublicPagePanel>
   )
 }
