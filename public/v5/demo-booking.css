@@ -68,6 +68,23 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
 .information-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; margin-top: 1.8rem; }
 .information-links a { padding: .3rem .68rem; border-radius: 999px; color: var(--booking-muted); font-size: .8rem; }
 .information-links a:is(:hover, :focus-visible, [aria-current]) { color: var(--booking-ink); background: #fff1; }
+
+.discovery-panel .information-content { gap: 1.75rem; }
+.discovery-group { display: grid; gap: .9rem; }
+.discovery-group > h2 { margin: 0; font: 400 1.65rem/1.1 Newsreader, Georgia, serif; }
+.discovery-group > h3 { margin-top: .35rem; color: var(--booking-ink); font-size: .92rem; font-weight: 600; }
+.discovery-entry {
+  min-width: 0;
+  padding: 1rem clamp(.85rem, 3vw, 1.3rem);
+  border-radius: .68rem;
+  background: rgb(255 255 255 / .045);
+}
+.discovery-entry h4 { display: flex; align-items: center; gap: .65rem; margin: 0 0 .65rem; color: var(--booking-ink); font-size: .94rem; font-weight: 600; }
+.discovery-entry h4 img { flex: none; object-fit: contain; }
+.discovery-entry ul ul { margin-block: .2rem .3rem; color: var(--booking-muted); font-size: .85rem; }
+.discovery-entry > ul > li { color: var(--booking-ink); }
+.discovery-entry .study-source { color: var(--booking-muted); font-size: .78rem; }
+.discovery-entry > a { display: inline-block; margin-top: .55rem; color: #9dd5ff; }
 .booking-close {
   position: absolute;
   top: .7rem;
@@ -207,6 +224,7 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
 .booking-panel .slotList button:not([aria-pressed="true"]):hover { background: #383838; }
 .booking-panel :is(.monthNav button, .days button):enabled:not([aria-pressed="true"]):hover { background: #383838; border-color: #616161; }
 .booking-panel .block { display: flex; width: 100%; min-height: 2.5rem; justify-content: center; align-items: center; margin-top: .6rem; white-space: normal; }
+.booking-panel button.light.block:enabled:hover { background: #d4d4d4; color: #191919; }
 .booking-panel .block:disabled { background: #323232; color: #aaa; }
 .booking-panel .block.secondary { background: transparent; border-color: var(--booking-line); color: var(--booking-ink); }
 .booking-panel .block.secondary:hover { background: #292929; }

@@ -14,7 +14,7 @@ const approvedWorkspaceViews = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
-    // Includes the shared navigation, booking, and information panel templates.
+    // Includes the shared navigation, booking, and public directory templates.
     '/approved-site/**': ['./public-v5/approved/*.html'],
     '/workspace-ui/**': ['./workspace-ui/**/*'],
     '/handoff-v5/**': ['./public-v5/*.html', './public-v5/approved/navigation.html'],

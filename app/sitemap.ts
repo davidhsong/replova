@@ -13,6 +13,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/products/replova-tap`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/products/replova-dot`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/resources`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${base}/integrations`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${base}/customer-retention-research`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/resources/customer-review-research`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/careers`, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${base}/help`, changeFrequency: 'yearly', priority: 0.4 },

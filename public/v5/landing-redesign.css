@@ -182,9 +182,11 @@ p { text-wrap: pretty; }
   margin-left: .38rem;
   background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
               linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat;
-  transition: transform .20s var(--nav-ease);
+  transform: rotate(0deg);
+  transform-origin: center;
+  transition: transform .22s var(--nav-ease);
 }
-.solutions-menu[open] summary::after { transform: rotate(405deg); }
+.solutions-menu[open] summary::after { transform: rotate(45deg); }
 .solutions-links {
   position: relative;
   isolation: isolate;
@@ -326,7 +328,7 @@ p { text-wrap: pretty; }
 .connections-heading > p { margin-top: 1rem; max-width: 37ch; color: #a39b93; font: 400 .94rem/1.55 Inter, Arial, sans-serif; }
 .connections-heading > .text-link { margin-top: 1.45rem; color: #64baff; font-weight: 500; }
 .connections-heading > .text-link:hover { color: #9dd5ff; text-decoration: none; }
-.connections-heading > .text-link:hover .integration-link-label {
+.connections-heading > .text-link:hover .section-link-label {
   transform: none;
   text-decoration: underline;
   text-underline-offset: .24em;
@@ -707,9 +709,13 @@ p { text-wrap: pretty; }
   }
 }
 @keyframes issue-stack-flip {
-  0%, 37.866% { opacity: 1; transform: perspective(550px) rotateY(0deg) scale(1); }
+  0%, 37.866% {
+    opacity: 1;
+    transform: perspective(550px) rotateY(0deg) scale(1);
+    animation-timing-function: cubic-bezier(.42, 0, .74, .64);
+  }
   47.672% { opacity: 1; transform: perspective(550px) rotateY(3220deg) scale(.94); }
-  50.886%, 100% { opacity: 0; transform: perspective(550px) rotateY(4320deg) scale(.46); }
+  50.886%, 100% { opacity: 0; transform: perspective(550px) rotateY(4680deg) scale(.46); }
 }
 @keyframes issue-result-rise {
   0%, 52.587% { transform: translate(-50%, calc(var(--issue-logo-size) / -2)); }
@@ -718,7 +724,7 @@ p { text-wrap: pretty; }
 }
 @keyframes issue-logo {
   0%, 47.672% { opacity: 0; transform: perspective(550px) rotateY(-20deg) scale(.74); }
-  50.886%, 100% { opacity: 1; transform: perspective(550px) rotateY(1080deg) scale(1); }
+  50.886%, 100% { opacity: 1; transform: perspective(550px) rotateY(1440deg) scale(1); }
 }
 @keyframes issue-wire {
   0%, 58.259% { opacity: 0; transform: scaleY(0); }

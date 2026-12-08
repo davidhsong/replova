@@ -19,6 +19,8 @@ const informationTitles = {
   privacy: 'Privacy Policy',
   terms: 'Terms of Service',
   refunds: 'Refund Policy',
+  integrations: 'Integrations',
+  'customer-retention-research': 'Customer feedback and retention research',
 }
 
 const informationDescriptions = {
@@ -26,6 +28,8 @@ const informationDescriptions = {
   privacy: 'Learn how Replova collects, uses, protects, and retains account, review, and application data.',
   terms: 'Read the terms governing use of the Replova customer feedback and review management platform.',
   refunds: 'Review Replova trial, cancellation, downgrade, and refund terms for paid subscriptions.',
+  integrations: 'Explore Replova connectors for documents, email, messaging, scheduling, reviews, and point of sale.',
+  'customer-retention-research': 'Read published research on customer reviews, service recovery, and repeat purchases.',
 }
 
 function renderMarketingMetadata(title: string, description: string, url: string) {
