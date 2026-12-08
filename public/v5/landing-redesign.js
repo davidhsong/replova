@@ -165,9 +165,38 @@ if (comparisonLight && circuit && "ResizeObserver" in window) {
     const light = comparisonLight.cloneNode(false);
     // Each copy needs its own SVG path, mask, and gradient references.
     light.innerHTML = comparisonLight.innerHTML.replace(/(id="|#)comparison-light-/g, `$1faq-light-${index + 1}-`);
-    disclosure.append(light);
+    disclosure.parentElement.append(light);
     animateOutline(light, circuit, disclosure);
   }
+}
+
+for (const disclosure of document.querySelectorAll(".faq-list details")) {
+  const summary = disclosure.querySelector("summary");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let animation;
+  let intendedOpen;
+
+  summary.addEventListener("click", event => {
+    if (reducedMotion.matches || !disclosure.animate) return;
+    event.preventDefault();
+    const start = disclosure.getBoundingClientRect().height;
+    intendedOpen = animation ? !intendedOpen : !disclosure.open;
+    animation?.cancel();
+    if (intendedOpen) disclosure.open = true;
+    const end = intendedOpen ? disclosure.getBoundingClientRect().height : summary.getBoundingClientRect().height;
+    disclosure.dataset.animating = "";
+    animation = disclosure.animate([{ height: `${start}px` }, { height: `${end}px` }], {
+      duration: 300,
+      easing: "cubic-bezier(.25,.7,.25,1)",
+      fill: "both",
+    });
+    animation.onfinish = () => {
+      disclosure.open = intendedOpen;
+      delete disclosure.dataset.animating;
+      animation.cancel();
+      animation = undefined;
+    };
+  });
 }
 
 const issueSequence = document.querySelector("[data-issue-sequence]");

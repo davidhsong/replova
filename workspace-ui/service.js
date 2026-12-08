@@ -115,8 +115,18 @@ function chooseTheme(next){
     if(fromHeader)$(".modeSwitch")?.focus({preventScroll:true});
     else document.querySelector('[data-act="set-theme"][aria-pressed="true"]')?.focus({preventScroll:true});
   }
-  if(HOSTED.preview&&hasMotion()&&document.startViewTransition)document.startViewTransition(applyTheme);
-  else applyTheme();
+  if(HOSTED.preview&&hasMotion()){
+    if(document.startViewTransition&&!matchMedia("(pointer: coarse)").matches)document.startViewTransition(applyTheme);
+    else {
+      const app=$("#app");
+      const fade=app.animate([{opacity:1},{opacity:.35}],{duration:140,fill:"forwards"});
+      fade.onfinish=()=>{
+        applyTheme();
+        fade.cancel();
+        app.animate([{opacity:.35},{opacity:1}],{duration:240,easing:motionEase});
+      };
+    }
+  }else applyTheme();
   if(!HOSTED.preview)appearanceRequest=appearanceRequest.then(()=>requestWorkspace("theme",{value:next})).then(()=>toast("Appearance updated"))
     .catch(()=>toast("Unable to save appearance. Try again."));
 }
