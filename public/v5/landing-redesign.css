@@ -699,17 +699,8 @@ p { text-wrap: pretty; }
 .faq details[open] summary::after { content: "−"; }
 .faq details p { padding: 0 1.15rem 1rem; color: #bbb; font-size: .89rem; }
 .faq details a { color: #e6e6e6; text-decoration: underline; text-underline-offset: .16em; }
-.closing {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: clamp(1.35rem, 4.1vw, 3.1rem);
-  border: 1px solid #4a3c32;
-  border-radius: .88rem;
-  background: #2a231d;
-}
-.closing h2 { font-size: clamp(2.4rem, 4.5vw, 4.25rem); }
+.closing { text-align: center; }
+.closing .comparison-heading { margin-bottom: 1.6rem; }
 .site-footer { display: flex; justify-content: space-between; gap: 1.5rem; align-items: center; margin-top: 3rem; padding: 1.3rem 0 2rem; border-top: 1px solid var(--line); }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; font-size: .77rem; color: var(--muted); }
 .site-footer nav a:hover { color: var(--text); }
@@ -746,7 +737,6 @@ p { text-wrap: pretty; }
   .comparison-column, .comparison ul { display: block; }
   .comparison h3 { min-height: 0; padding-bottom: .64rem; }
   .comparison-heading { justify-items: center; }
-  .closing { align-items: flex-start; flex-direction: column; }
   .site-footer { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 440px) {

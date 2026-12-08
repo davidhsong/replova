@@ -157,11 +157,12 @@ function animateOutline(light, circuit, disclosure) {
   syncBorderMotion();
 }
 
+const faqAnswers = Array.from(document.querySelectorAll(".faq-list details"));
 const comparisonLight = document.querySelector(".comparison-light");
 const circuit = map?.querySelector(".connection-circuit");
 if (comparisonLight && circuit && "ResizeObserver" in window) {
   animateOutline(comparisonLight, circuit);
-  for (const [index, disclosure] of Array.from(document.querySelectorAll(".faq-list details")).entries()) {
+  for (const [index, disclosure] of faqAnswers.entries()) {
     const light = comparisonLight.cloneNode(false);
     // Each copy needs its own SVG path, mask, and gradient references.
     light.innerHTML = comparisonLight.innerHTML.replace(/(id="|#)comparison-light-/g, `$1faq-light-${index + 1}-`);
@@ -170,33 +171,50 @@ if (comparisonLight && circuit && "ResizeObserver" in window) {
   }
 }
 
-for (const disclosure of document.querySelectorAll(".faq-list details")) {
-  const summary = disclosure.querySelector("summary");
+if (faqAnswers.length) {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  let animation;
-  let intendedOpen;
+  let requestedAnswer;
+  let transition;
 
-  summary.addEventListener("click", event => {
-    if (reducedMotion.matches || !disclosure.animate) return;
-    event.preventDefault();
+  function animateAnswer(disclosure, open) {
     const start = disclosure.getBoundingClientRect().height;
-    intendedOpen = animation ? !intendedOpen : !disclosure.open;
-    animation?.cancel();
-    if (intendedOpen) disclosure.open = true;
-    const end = intendedOpen ? disclosure.getBoundingClientRect().height : summary.getBoundingClientRect().height;
+    transition?.animation.cancel();
+    if (open) disclosure.open = true;
+    const end = open ? disclosure.getBoundingClientRect().height : disclosure.querySelector("summary").getBoundingClientRect().height;
     disclosure.dataset.animating = "";
-    animation = disclosure.animate([{ height: `${start}px` }, { height: `${end}px` }], {
-      duration: 300,
+    const animation = disclosure.animate([{ height: `${start}px` }, { height: `${end}px` }], {
+      duration: open ? 300 : 200,
       easing: "cubic-bezier(.25,.7,.25,1)",
       fill: "both",
     });
+    transition = { animation, open };
     animation.onfinish = () => {
-      disclosure.open = intendedOpen;
+      disclosure.open = open;
       delete disclosure.dataset.animating;
       animation.cancel();
-      animation = undefined;
+      transition = undefined;
+      syncAnswers();
     };
-  });
+  }
+
+  function syncAnswers() {
+    const openAnswer = faqAnswers.find(answer => answer.open);
+    if (openAnswer && openAnswer !== requestedAnswer) {
+      if (transition?.open !== false) animateAnswer(openAnswer, false);
+    } else if (requestedAnswer && (!openAnswer || transition?.open === false)) {
+      animateAnswer(requestedAnswer, true);
+    }
+  }
+
+  for (const answer of faqAnswers) {
+    answer.querySelector("summary").addEventListener("click", event => {
+      if (reducedMotion.matches || !answer.animate) return;
+      event.preventDefault();
+      const current = transition ? requestedAnswer : faqAnswers.find(item => item.open);
+      requestedAnswer = current === answer ? undefined : answer;
+      syncAnswers();
+    });
+  }
 }
 
 const issueSequence = document.querySelector("[data-issue-sequence]");
