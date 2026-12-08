@@ -97,21 +97,67 @@ const comparisonLight = document.querySelector(".comparison-light");
 const circuit = map?.querySelector(".connection-circuit");
 if (comparisonLight && circuit && "ResizeObserver" in window) {
   const path = comparisonLight.querySelector("rect");
+  const head = comparisonLight.querySelector("[data-light-head]");
+  const tail = comparisonLight.querySelector("[data-light-tail]");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let visible = !("IntersectionObserver" in window);
+  let perimeter = 0;
+  let pixelsPerMillisecond = 0;
+  let progress = .21;
+  let frame;
+  let lastTime;
+
   const syncLightSpeed = () => {
     const circuitHeight = circuit.getBoundingClientRect().height;
-    const perimeter = path.getTotalLength();
-    if (!circuitHeight || !perimeter) return;
+    perimeter = path.getTotalLength();
     const styles = getComputedStyle(circuit);
     const sweepDistance = parseFloat(styles.getPropertyValue("--connection-sweep-distance"));
     const pulseDuration = parseFloat(styles.getPropertyValue("--connection-pulse-duration"));
     const pixels = sweepDistance * circuitHeight / circuit.viewBox.baseVal.height;
-    // The connector's light moves between 12% and 79% of its pulse.
-    const travelTime = pulseDuration * .67;
-    comparisonLight.style.setProperty("--comparison-light-duration", perimeter * travelTime / pixels + "s");
+    // The connector light travels during the middle 67% of its pulse.
+    pixelsPerMillisecond = pixels / (pulseDuration * 670);
   };
+
+  const placeLight = (spot, distance) => {
+    const { x, y } = path.getPointAtLength(distance % perimeter);
+    spot.setAttribute("cx", x);
+    spot.setAttribute("cy", y);
+  };
+
+  const animateBorder = now => {
+    if (perimeter) {
+      const elapsed = Math.min(now - (lastTime ?? now), 50);
+      progress = (progress - elapsed * pixelsPerMillisecond / perimeter + 1) % 1;
+      const distance = progress * perimeter;
+      placeLight(head, distance);
+      placeLight(tail, distance + 24);
+    }
+    lastTime = now;
+    frame = requestAnimationFrame(animateBorder);
+  };
+
+  const syncBorderMotion = () => {
+    if (visible && !reducedMotion.matches && frame === undefined) {
+      frame = requestAnimationFrame(animateBorder);
+    } else if (!visible || reducedMotion.matches) {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+      lastTime = undefined;
+    }
+  };
+
   const observeBorder = new ResizeObserver(syncLightSpeed);
   observeBorder.observe(comparisonLight);
   observeBorder.observe(circuit);
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncBorderMotion();
+    });
+    observer.observe(comparisonLight);
+  }
+  reducedMotion.addEventListener("change", syncBorderMotion);
+  syncBorderMotion();
 }
 
 function glideHighlight(scope, itemSelector) {
