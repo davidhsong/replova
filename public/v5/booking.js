@@ -1,8 +1,15 @@
 "use strict";
 (() => {
   const host=document.querySelector("#booking");
-  let page=document.body.dataset.page;
-  const compactLayout=document.body.classList.contains("booking-page");
+  if(!host)return;
+  const overlay=host.closest(".booking-dialog");
+  const panel=host.closest(".booking-panel");
+  let page=overlay?.dataset.demoPage||document.body.dataset.page;
+  const compactLayout=Boolean(overlay)||document.body.classList.contains("booking-page");
+  const motion=matchMedia("(prefers-reduced-motion: reduce)");
+  const ease="cubic-bezier(.22,.75,.25,1)";
+  let panelResize;
+  let readVersion=0;
   const $=(selector,root=host)=>root.querySelector(selector);
   const h=string=>String(string).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const storeKey="replova.demo-calendar.v5";
@@ -42,7 +49,30 @@
     month=day?.slice(0,7)||"";
   }
   function moveFocus(selector){$(selector)?.focus({preventScroll:true});}
-  function enter(){if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&host.animate)host.animate([{opacity:.74,transform:"translateY(3px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"});}
+  function enter(){if(!motion.matches)host.animate([{opacity:.72,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],{duration:225,easing:ease});}
+  function resizePanel(render){
+    if(!panel||motion.matches){render();return}
+    const from=panel.getBoundingClientRect().height;
+    panelResize?.cancel();
+    render();
+    const to=panel.getBoundingClientRect().height;
+    if(Math.abs(from-to)>1){
+      panelResize=panel.animate([{height:from+"px",overflow:"clip"},{height:to+"px",overflow:"clip"}],{duration:340,easing:ease});
+    }
+  }
+  function swipeMonth(outgoing, direction){
+    if(!outgoing||motion.matches)return;
+    const incoming=$(".month-grid");
+    outgoing.classList.add("month-grid-outgoing");
+    outgoing.setAttribute("aria-hidden","true");
+    outgoing.inert=true;
+    incoming.after(outgoing);
+    const travel=direction*100;
+    const options={duration:310,easing:ease};
+    incoming.animate([{transform:"translateX("+travel+"%)"},{transform:"translateX(0)"}],options);
+    outgoing.animate([{transform:"translateX(0)"},{transform:"translateX("+(-travel)+"%)"}],options)
+      .finished.then(()=>outgoing.remove(),()=>outgoing.remove());
+  }
   function heading(label,desc=""){return '<h2 tabindex="-1" class="stepTitle">'+label+'</h2>'+(desc?'<p class="panelLead">'+desc+'</p>':'');}
   function steps(active){
     if(compactLayout)return "";
@@ -66,15 +96,24 @@
       days+='<button type="button" data-day="'+key+'" aria-label="'+h(label)+'" aria-pressed="'+(day===key)+'"'+(available?'':' disabled')+'>'+i+'</button>';
     }
     const times=groups.get(day)||[];
+    const timezone=overlay
+      ? '<details class="timezone-menu"><summary id="timezone"><span class="timezone-label">Time zone</span><span>'+h(zone.replaceAll("_"," "))+'</span></summary><div class="solutions-links" role="group" aria-label="Time zones">'+
+        zones.map(z=>'<button type="button" class="solution-link" data-zone="'+h(z)+'" aria-pressed="'+(z===zone)+'">'+h(z.replaceAll("_"," "))+'</button>').join("")+'</div></details>'
+      : '<label for="timezone">Time zone</label><select id="timezone">'+zones.map(z=>'<option'+(z===zone?' selected':'')+' value="'+h(z)+'">'+h(z.replaceAll("_"," "))+'</option>').join("")+'</select>';
     host.innerHTML=steps(0)+heading(moving?"Choose a new time":"Choose a time",moving?"Your existing time stays reserved until the change is confirmed.":"Select a date and time for your walkthrough.")+
-      '<div class="timeOptions"><label for="timezone">Time zone</label><select id="timezone">'+zones.map(z=>'<option'+(z===zone?' selected':'')+' value="'+h(z)+'">'+h(z.replaceAll("_"," "))+'</option>').join("")+'</select></div>'+
-      '<div class="calendarCols"><div class="monthView"><div class="monthNav"><h3>'+fmt(first,{year:"numeric",month:"long"},"UTC")+'</h3><div><button class="monthPrev" aria-label="Previous month"'+(months.indexOf(month)===0?' disabled':'')+'></button><button class="monthNext" aria-label="Next month"'+(months.indexOf(month)===months.length-1?' disabled':'')+'></button></div></div><div class="weekday" aria-hidden="true">'+["S","M","T","W","T","F","S"].map(v=>'<span>'+v+'</span>').join("")+'</div><div class="days" role="group" aria-label="Available dates">'+days+'</div></div>'+
+      '<div class="timeOptions">'+timezone+'</div>'+
+      '<div class="calendarCols"><div class="monthView"><div class="monthNav"><h3 aria-live="polite">'+fmt(first,{year:"numeric",month:"long"},"UTC")+'</h3><div><button class="monthPrev" aria-label="Previous month"'+(months.indexOf(month)===0?' disabled':'')+'></button><button class="monthNext" aria-label="Next month"'+(months.indexOf(month)===months.length-1?' disabled':'')+'></button></div></div><div class="month-viewport"><div class="month-grid"><div class="weekday" aria-hidden="true">'+["S","M","T","W","T","F","S"].map(v=>'<span>'+v+'</span>').join("")+'</div><div class="days" role="group" aria-label="Available dates">'+days+'</div></div></div></div>'+
       '<div class="slots"><div class="slotHead"><h3>'+fmt(times[0]||first,{weekday:"short",month:"short",day:"numeric"})+'</h3><button class="clockMode" aria-label="Switch time format">'+(saved.hour24?"24h":"12h")+'</button></div><div class="slotList" role="group" aria-label="Available times">'+times.map(t=>'<button data-time="'+t+'" aria-pressed="'+(selected===t)+'">'+h(time(t))+'</button>').join("")+'</div></div></div>'+
       '<button type="button" id="continueSlot" class="button light block"'+(selected?'':' disabled')+'>Continue</button>';
-    $("#timezone").onchange=e=>{zone=e.target.value;findSelection();remember();calendar("#timezone");};
+    function chooseZone(next){zone=next;findSelection();remember();resizePanel(()=>calendar("#timezone"));}
+    if(overlay)host.querySelectorAll("[data-zone]").forEach(button=>button.onclick=()=>chooseZone(button.dataset.zone));
+    else $("#timezone").onchange=e=>chooseZone(e.target.value);
     $(".clockMode").onclick=()=>{saved.hour24=!saved.hour24;persist();calendar(".clockMode");};
     for(const [selector,increment] of [[".monthPrev",-1],[".monthNext",1]])$(selector).onclick=()=>{
-      month=months[months.indexOf(month)+increment];day=dates.find(k=>k.startsWith(month));selected=null;remember();calendar('[data-day="'+day+'"]');
+      const outgoing=overlay?$(".month-grid").cloneNode(true):null;
+      month=months[months.indexOf(month)+increment];day=dates.find(k=>k.startsWith(month));selected=null;remember();
+      resizePanel(()=>calendar('[data-day="'+day+'"]'));
+      swipeMonth(outgoing,increment);
     };
     host.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{const k=b.dataset.day;if(k!==day)selected=null;day=k;remember();calendar('[data-day="'+day+'"]');});
     host.querySelectorAll("[data-time]").forEach(b=>b.onclick=()=>{selected=Number(b.dataset.time);remember();calendar('[data-time="'+selected+'"]');});
@@ -83,22 +122,23 @@
       if(moving)saved.move={start:selected,revision:receipt.revision};
       remember();
       if(compactLayout&&!moving){
-        history.pushState({demoDetails:true},"","/demo/details");
+        history.pushState({...history.state,demoDetails:true,bookingDepth:history.state?.bookingDepth?2:undefined},"","/demo/details");
         showBookingStep("demo-details");
       }else location.assign("/demo/details"+(moving?"?reschedule=1":""));
     };
     if(focus){
       $(".slotList").scrollTop=slotScroll;
       moveFocus(focus);
-      if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&host.animate)$(".slotList").animate([{opacity:.7},{opacity:1}],{duration:150});
+      if(!motion.matches)$(".slotList").animate([{opacity:.7},{opacity:1}],{duration:150});
     }else enter();
   }
   function showBookingStep(next){
+    readVersion++;
     page=next;
-    document.body.dataset.page=next;
+    if(overlay)overlay.dataset.demoPage=next;
+    else document.body.dataset.page=next;
     document.title=(next==="book-demo"?"Request a demo":"Your demo details")+" | Replova";
-    if(next==="book-demo")calendar();
-    else details();
+    resizePanel(next==="book-demo"?()=>calendar():details);
     const heading=$(".stepTitle");
     if(heading){
       heading.focus({preventScroll:true});
@@ -161,8 +201,15 @@
         delete saved.draft;
         delete saved.day;
         persist();
+        if(overlay&&(!overlay.open||!form.isConnected||location.pathname!=="/demo/details"))return;
         navigating=true;
-        location.assign("/demo/confirmed");
+        if(overlay){
+          history.replaceState(history.state,"","/demo/confirmed");
+          page="demo-confirmed";
+          overlay.dataset.demoPage=page;
+          document.title="Demo booking | Replova";
+          void start(true);
+        }else location.assign("/demo/confirmed");
       } catch (failure) {
         error.textContent=failure.message || "The booking could not be confirmed. Please try again.";
         error.hidden=false;
@@ -253,8 +300,10 @@
     document.querySelector(".bookLead").textContent=context[page][1];
   }
   if(art)pixelFields.select(art,({"book-demo":"plan","demo-details":"evidence","demo-confirmed":"outcome","manage-demo":"feedback","demo-cancelled":"overview"})[page]);
-  async function start() {
-    host.innerHTML='<p class="panelLead" role="status">Loading '+(page==="book-demo"||page==="demo-details"?"availability":"your booking")+'...</p>';
+  async function start(keepCurrent=false) {
+    const version=++readVersion;
+    const current=()=>version===readVersion;
+    if(!keepCurrent)host.innerHTML='<p class="panelLead" role="status">Loading '+(page==="book-demo"||page==="demo-details"?"availability":"your booking")+'...</p>';
     try {
       if(page==="manage-demo"||page==="demo-cancelled"||moving){
         const token=new URLSearchParams(location.hash.slice(1)).get("booking");
@@ -263,52 +312,151 @@
           const opened=await fetch("/api/demo/manage",{
             method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"open",token}),
           });
+          if(!current())return;
           if(!opened.ok&&opened.status!==401)throw new Error("The booking link could not be opened.");
           if(!opened.ok){manage();return;}
         }
         const response=await fetch("/api/demo/manage",{cache:"no-store"});
         if(!response.ok&&response.status!==401)throw new Error("Booking details could not be loaded. Please try again.");
-        receipt=response.ok?(await response.json()).booking:null;
+        const booking=response.ok?(await response.json()).booking:null;
+        if(!current())return;
+        receipt=booking;
         if(!moving||!receipt||receipt.pending||receipt.status!=="confirmed"){manage();return;}
       }
       if(page==="book-demo"||page==="demo-details"){
         const response=await fetch("/api/demo/book",{cache:"no-store"});
         if(!response.ok)throw new Error("Availability could not be loaded. Please try again.");
+        const result=await response.json();
+        if(!current())return;
         slots.length=0;
         available.clear();
-        for(const slot of (await response.json()).slots){
+        for(const slot of result.slots){
           slots.push(slot.start);
           available.set(slot.start,slot);
         }
         slots.sort((first,second)=>first-second);
         findSelection();
-        if(page==="book-demo")calendar();
-        else details();
+        resizePanel(page==="book-demo"?()=>calendar():details);
         return;
       }
       const response=await fetch("/api/demo/receipt",{cache:"no-store"});
       if(!response.ok)throw new Error("Booking details could not be loaded. Please try again.");
-      receipt=(await response.json()).booking;
-      if(receipt?.status==="cancelled"){
-        host.innerHTML=heading("Demo cancelled",deliveryText(receipt))+summary(receipt.start)+action("/demo/manage","Manage this demo");
-      }else if(receipt&&!receipt.pending && receipt.status!=="pending"){
-        host.innerHTML=steps(2)+heading(receipt.revision>1?"Demo rescheduled":"Demo confirmed","Your walkthrough is reserved. "+deliveryText(receipt))+
-          summary(receipt.start)+action("/demo/manage","Manage this demo")+action("/tour","Explore the dashboard",true);enter();
-      }else{
-        host.innerHTML=heading("Check your calendar invitation","The invitation contains your confirmed booking details.")+action("/demo/manage","Get help with your booking");
-      }
+      const result=await response.json();
+      if(!current())return;
+      receipt=result.booking;
+      resizePanel(()=>{
+        if(receipt?.status==="cancelled"){
+          host.innerHTML=heading("Demo cancelled",deliveryText(receipt))+summary(receipt.start)+action("/demo/manage","Manage this demo");
+        }else if(receipt&&!receipt.pending && receipt.status!=="pending"){
+          host.innerHTML=steps(2)+heading(receipt.revision>1?"Demo rescheduled":"Demo confirmed","Your walkthrough is reserved. "+deliveryText(receipt))+
+            summary(receipt.start)+action("/demo/manage","Manage this demo")+action("/tour","Explore the dashboard",true);
+        }else{
+          host.innerHTML=heading("Check your calendar invitation","The invitation contains your confirmed booking details.")+action("/demo/manage","Get help with your booking");
+        }
+        enter();moveFocus(".stepTitle");
+      });
     } catch (error) {
+      if(!current())return;
       host.innerHTML=heading("Please try again",h(error.message))+ '<button class="button light block" type="button">Retry</button>';
-      $("button").onclick=start;
+      $("button").onclick=()=>start();
     }
   }
   if(page==="manage-demo")window.addEventListener("hashchange",()=>{
     if(new URLSearchParams(location.hash.slice(1)).has("booking"))void start();
   });
-  if(compactLayout&&page==="book-demo"&&!moving)window.addEventListener("popstate",()=>{
-    if(location.pathname==="/demo"||location.pathname==="/demo/details"){
-      showBookingStep(location.pathname==="/demo"?"book-demo":"demo-details");
+  if(overlay){
+    let overlayAnimation;
+    const landingTitle="Replova | In-person customer feedback and follow-up";
+    const pagesByPath={"/demo":"book-demo","/demo/details":"demo-details","/demo/confirmed":"demo-confirmed"};
+    function openOverlay(next){
+      const wasOpen=overlay.open;
+      overlayAnimation?.cancel();
+      delete overlay.dataset.closing;
+      if(!wasOpen){
+        overlay.showModal();
+        if(!motion.matches)overlayAnimation=overlay.animate([
+          {opacity:0,transform:"translateY(12px) scale(.987)"},
+          {opacity:1,transform:"none"},
+        ],{duration:280,easing:ease});
+      }
+      if(wasOpen&&slots.length&&!moving&&(next==="book-demo"||next==="demo-details"))showBookingStep(next);
+      else{
+        page=next;
+        overlay.dataset.demoPage=next;
+        if(next==="book-demo")document.title="Request a demo | Replova";
+        void start();
+      }
     }
-  });
-  void start();
+    function hideOverlay(){
+      if(!overlay.open||overlay.hasAttribute("data-closing"))return;
+      readVersion++;
+      overlayAnimation?.cancel();
+      document.title=landingTitle;
+      if(motion.matches){overlay.close();return}
+      overlay.dataset.closing="";
+      overlayAnimation=overlay.animate([
+        {opacity:1,transform:"none"},
+        {opacity:0,transform:"translateY(8px) scale(.99)"},
+      ],{duration:220,easing:ease,fill:"forwards"});
+      overlayAnimation.finished.then(()=>{
+        overlay.close();
+        delete overlay.dataset.closing;
+        overlayAnimation.cancel();
+      },()=>{});
+    }
+    function closeOverlay(){
+      if(overlay.hasAttribute("data-closing"))return;
+      const depth=history.state?.bookingDepth;
+      if(depth)history.go(-depth);
+      else{
+        history.replaceState(null,"","/");
+        hideOverlay();
+      }
+    }
+    function closeTimezone(){
+      const menu=$(".timezone-menu[open]");
+      if(!menu)return false;
+      menu.open=false;
+      menu.querySelector("summary").focus();
+      return true;
+    }
+    overlay.querySelector(".booking-close").onclick=closeOverlay;
+    overlay.addEventListener("cancel",event=>{
+      event.preventDefault();
+      if(!closeTimezone())closeOverlay();
+    });
+    overlay.addEventListener("click",event=>{
+      if(event.target===overlay){
+        const bounds=overlay.getBoundingClientRect();
+        if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)closeOverlay();
+      }else if(!event.target.closest(".timezone-menu")){
+        const menu=$(".timezone-menu[open]");
+        if(menu)menu.open=false;
+      }
+    });
+    document.addEventListener("click",event=>{
+      const link=event.target.closest('a[href="/demo"]');
+      if(!link||overlay.contains(link)||overlay.open||location.pathname!=="/"||event.defaultPrevented||
+        event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      history.pushState({bookingDepth:1},"","/demo");
+      openOverlay("book-demo");
+    });
+    window.addEventListener("popstate",()=>{
+      const next=pagesByPath[location.pathname];
+      if(location.pathname==="/")hideOverlay();
+      else if(next)openOverlay(next);
+    });
+    if(page){
+      if(overlay.open)overlay.close();
+      openOverlay(page);
+    }
+  }else{
+    if(compactLayout&&page==="book-demo"&&!moving)window.addEventListener("popstate",()=>{
+      if(location.pathname==="/demo"||location.pathname==="/demo/details"){
+        showBookingStep(location.pathname==="/demo"?"book-demo":"demo-details");
+      }
+    });
+    void start();
+  }
 })();

@@ -3,24 +3,91 @@
   --booking-muted: #bbb;
   --booking-line: #3b3b3b;
 }
-.booking-main { max-width: 43rem; margin-block: clamp(2rem, 5vw, 4rem) 4rem; }
-.booking-main .booking-panel {
+.booking-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(43rem, calc(100% - 1.5rem));
+  max-block-size: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #484848;
+  border-radius: 1.15rem;
+  background: #1c1c1c;
+  color: var(--booking-ink);
+  box-shadow: 0 1.7rem 5rem #0008;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.booking-dialog:not([open]) { display: none; }
+body:has(.booking-dialog[open]) { overflow: hidden; }
+.booking-dialog::backdrop {
+  background: rgb(0 0 0 / .44);
+  backdrop-filter: blur(1.5px);
+  opacity: 1;
+  transition: opacity .24s var(--ease);
+}
+.booking-dialog[data-closing]::backdrop { opacity: 0; }
+@starting-style {
+  .booking-dialog[open]::backdrop { opacity: 0; }
+}
+.booking-dialog .booking-panel {
+  position: relative;
+  display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.45rem;
   padding: clamp(1rem, 4vw, 2.45rem);
   background: var(--connection-surface);
-  animation: entrance .55s var(--ease) both;
 }
+.booking-close {
+  position: absolute;
+  top: .7rem;
+  right: .7rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: .42rem;
+  background: transparent;
+  color: var(--booking-muted);
+  font-size: 1.32rem;
+  line-height: 1;
+  transition: background-color .18s var(--ease), color .18s var(--ease);
+}
+.booking-close:is(:hover, :focus-visible) { background: #383838; color: #fff; }
 .booking-intro { text-align: center; }
-.booking-intro .comparison-heading { display: block; margin: 0 0 .55rem; }
+.booking-intro .comparison-heading { display: block; margin: 0 1.5rem .55rem; }
 .booking-intro .bookLead { max-width: 40ch; margin-inline: auto; }
 .booking-format, .bookLead, .booking-panel .panelLead { color: var(--booking-muted); font-size: .87rem; line-height: 1.5; }
 .booking-format { margin-top: .54rem; font-size: .77rem; }
 #booking { min-width: 0; }
 .booking-panel .stepTitle { color: var(--booking-ink); font-size: clamp(1.55rem, 4vw, 1.85rem); line-height: 1.15; }
 .booking-panel .panelLead { margin-top: .35rem; }
-.booking-panel .timeOptions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .65rem; margin-top: .85rem; color: var(--booking-muted); font-size: .79rem; }
-.booking-panel :is(input, select, .monthNav button, .days button, .slotList button, .clockMode) {
+.booking-panel .timeOptions { margin-top: .85rem; color: var(--booking-muted); font-size: .79rem; }
+.booking-panel .timezone-menu { position: relative; width: fit-content; max-width: 100%; z-index: 3; }
+.timezone-menu summary { display: flex; align-items: center; gap: .45rem; cursor: pointer; list-style: none; padding: .36rem .58rem; min-height: 2.25rem; border: 1px solid var(--booking-line); border-radius: .48rem; background: #262626; color: var(--booking-ink); }
+.timezone-menu summary::-webkit-details-marker { display: none; }
+.timezone-menu summary::after { content: ""; flex: none; width: .58rem; height: .58rem; background: linear-gradient(currentColor,currentColor) center / 100% 1px no-repeat, linear-gradient(currentColor,currentColor) center / 1px 100% no-repeat; transition: transform .2s var(--ease); }
+.timezone-menu[open] summary::after { transform: rotate(405deg); }
+.timezone-label { color: var(--booking-muted); }
+.timezone-menu .solutions-links { position: absolute; inset: calc(100% + .32rem) auto auto 0; min-width: max(100%, 12rem); max-width: 15rem; max-height: 13rem; overflow: auto; scrollbar-width: thin; }
+.timezone-menu[open] .solutions-links { animation: entrance .2s var(--ease) both; }
+@supports selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .timezone-menu::details-content { transition: content-visibility .2s allow-discrete; }
+    .timezone-menu .solutions-links {
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity .2s var(--ease), transform .2s var(--ease);
+      pointer-events: none;
+    }
+    .timezone-menu[open] .solutions-links { animation: none; opacity: 1; transform: none; pointer-events: auto; }
+  }
+}
+.timezone-menu .solution-link { display: block; width: 100%; min-height: 2rem; padding: .29rem .65rem; border: 0; background: transparent; font-size: .79rem; cursor: pointer; }
+.timezone-menu .solution-link[aria-pressed="true"] { color: #fff; font-weight: 650; }
+.booking-panel :is(input, .monthNav button, .days button, .slotList button, .clockMode) {
   border: 1px solid var(--booking-line);
   border-radius: .48rem;
   background: #262626;
@@ -28,8 +95,9 @@
   font: inherit;
   transition: background-color .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease);
 }
-.booking-panel select { min-width: 0; max-width: 100%; min-height: 2.25rem; padding: .36rem .48rem; }
 .booking-panel .calendarCols { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(7.25rem, 1fr); align-items: start; gap: 1.15rem; margin-block: 1rem 1.15rem; }
+.booking-panel .month-viewport { position: relative; overflow: clip; }
+.booking-panel .month-grid-outgoing { position: absolute; inset: 0; pointer-events: none; }
 .booking-panel :is(.monthNav, .slotHead) { display: flex; justify-content: space-between; align-items: center; gap: .33rem; min-height: 2rem; margin-bottom: .45rem; }
 .booking-panel :is(.monthNav, .slotHead) h3 { color: var(--booking-ink); font-size: .84rem; font-weight: 600; }
 .booking-panel .monthNav > div { display: flex; gap: .24rem; }
@@ -64,5 +132,9 @@
   .booking-panel .slotList { grid-template-columns: repeat(3, minmax(0, 1fr)); max-block-size: 6.5rem; }
   .booking-panel .days button { min-height: 2.28rem; }
   .booking-panel .slots { padding-top: .5rem; border-top: 1px solid var(--booking-line); }
-  .booking-panel :is(input, select) { font-size: 1rem; }
+  .booking-panel input { font-size: 1rem; }
+  .booking-dialog .booking-panel { padding-top: 1.55rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booking-dialog::backdrop, .timezone-menu summary::after, .timezone-menu[open] .solutions-links { animation: none; transition: none; }
 }

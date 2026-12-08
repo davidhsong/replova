@@ -45,22 +45,23 @@ export async function GET(_request: Request, context: { params: Promise<{ page: 
   const directory = join(process.cwd(), 'public-v5', 'approved')
   const demoPage = demoBookingPages.find(key => key === approved)
   const sharedNavigation = approved === 'index' || Boolean(demoPage)
-  const [markup, navigation] = await Promise.all([
-    readFile(join(directory, (demoPage ? 'book-demo' : approved) + '.html'), 'utf8'),
+  const [markup, navigation, bookingDialog] = await Promise.all([
+    readFile(join(directory, (sharedNavigation ? 'index' : approved) + '.html'), 'utf8'),
     sharedNavigation ? readFile(join(directory, 'navigation.html'), 'utf8') : '',
+    sharedNavigation ? readFile(join(directory, 'book-demo.html'), 'utf8') : '',
   ])
   const localNavigation = markup.replace(/(<a\b[^>]*?\bhref=")https:\/\/www\.replova\.app\//g, '$1/')
   let html = localNavigation
   if (sharedNavigation) {
-    const header = demoPage
-      ? navigation.replace('href="#top"', 'href="/"').replace(/href="#(connections|comparison)"/g, 'href="/#$1"')
-      : navigation
-    html = html.replace('<!-- marketing-navigation -->', header).replaceAll('<!-- industry-links -->', renderIndustryLinks)
+    const dialog = bookingDialog
+      .replace('<!-- demo-page -->', demoPage ?? '')
+      .replace('<!-- demo-heading -->', !demoPage || demoPage === 'book-demo' ? 'Request a <em>demo.</em>' : demoTitles[demoPage] + '.')
+    html = html.replace('<!-- marketing-navigation -->', navigation)
+      .replaceAll('<!-- industry-links -->', renderIndustryLinks)
+      .replace('<!-- booking-dialog -->', demoPage ? dialog.replace('<dialog ', '<dialog open ') : dialog)
   }
   if (demoPage) {
-    html = html.replace('data-page="book-demo"', `data-page="${demoPage}"`)
-      .replace('<!-- demo-title -->', demoTitles[demoPage])
-      .replace('<!-- demo-heading -->', demoPage === 'book-demo' ? 'Request a <em>demo.</em>' : demoTitles[demoPage] + '.')
+    html = html.replace(/<title>[^<]*<\/title>/, '<title>' + demoTitles[demoPage] + ' | Replova</title>')
   }
   return publicV5Response(approved, html)
 }
