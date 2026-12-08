@@ -110,11 +110,15 @@ let appearanceRequest=Promise.resolve();
 function chooseTheme(next){
   if(!["light","dark"].includes(next))return;
   const fromHeader=document.activeElement?.classList.contains("modeSwitch");
-  db.theme=next;render();
+  function applyTheme(){
+    db.theme=next;render();
+    if(fromHeader)$(".modeSwitch")?.focus({preventScroll:true});
+    else document.querySelector('[data-act="set-theme"][aria-pressed="true"]')?.focus({preventScroll:true});
+  }
+  if(HOSTED.preview&&hasMotion()&&document.startViewTransition)document.startViewTransition(applyTheme);
+  else applyTheme();
   if(!HOSTED.preview)appearanceRequest=appearanceRequest.then(()=>requestWorkspace("theme",{value:next})).then(()=>toast("Appearance updated"))
     .catch(()=>toast("Unable to save appearance. Try again."));
-  if(fromHeader)$(".modeSwitch")?.focus({preventScroll:true});
-  else document.querySelector('[data-act="set-theme"][aria-pressed="true"]')?.focus({preventScroll:true});
 }
 function loadVerified(){
   const url=new URL(location.href), drive=url.searchParams.get("drive");

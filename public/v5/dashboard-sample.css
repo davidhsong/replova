@@ -1,4 +1,16 @@
-html { overflow-x: clip; }
+html, body { height: 100%; overflow: hidden; }
+#announcer { inset: 0 auto auto 0; }
+.frame { display: flex; flex-direction: column; height: 100dvh; }
+.top { flex: none; }
+.work { flex: 1; min-height: 0; align-items: stretch; }
+.work > main {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.chatbody { scrollbar-width: none; }
 .sample-demo-link { display: inline-flex; margin-top: .75rem; text-decoration: none; }
 
 @media (min-width: 821px) {
@@ -12,16 +24,35 @@ html { overflow-x: clip; }
   .work {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 0px;
-    transition: grid-template-columns .34s var(--ease-settle);
+    grid-template-rows: minmax(0, 1fr);
   }
   .chat-open:not(.chat-expanded) .work { grid-template-columns: minmax(0, 1fr) min(365px, 32vw); }
+  .chat-open:not(.chat-expanded) .assistant {
+    position: relative;
+    inset: auto;
+    width: min(365px, 32vw);
+    height: auto;
+    min-height: 0;
+    box-shadow: none;
+  }
   .chat-open.chat-expanded .work { display: flex; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-sample-stage="console"] .frame { animation: sample-console-in .35s var(--ease-settle) both; }
+  .sidebar, .frame { transition-duration: .82s; }
+  .work { transition: grid-template-columns .88s var(--ease-settle); }
+  .chat-open .assistant { animation: sample-assistant-in .88s var(--ease-settle) both; }
+  html[data-sample-stage="console"] .frame { animation: sample-console-in .50s var(--ease-settle) both; }
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: .5s;
+    animation-timing-function: ease-in-out;
+  }
   @keyframes sample-console-in {
-    from { opacity: .15; transform: translateY(10px); }
+    from { opacity: .15; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes sample-assistant-in {
+    from { opacity: 0; transform: translateX(24px); clip-path: inset(0 0 0 100%); }
+    to { opacity: 1; transform: none; clip-path: inset(0); }
   }
 }

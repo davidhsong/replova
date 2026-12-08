@@ -19,10 +19,11 @@ function finishModal(msg){
   closeDialog(true);
   sync(msg)
 }
+const sampleActions=new Set(["skip-main","theme","mobile","collapse","chat","expand-chat","new-chat","chat-query","show-chat","close"]);
 function handleAction(id,ref){
-  if(HOSTED.preview&&(id==="open-setting"||id==="account-settings"||id==="brief-team"||
-    id==="nav"&&ref==="Settings"||id==="modal"&&["business","account"].includes(ref))){
-    return toast("Explore workspace settings in a live demo.");
+  if(HOSTED.preview&&!sampleActions.has(id)&&!(id==="modal"&&ref==="chat-history")){
+    if(id==="nav"&&ref==="Overview"&&ui.mobile){ui.mobile=false;render()}
+    return;
   }
   const b=B(),x=getIssue(ref),d=byId(b.devices,ref);
   if(membershipEnded()&&!["skip-main","choose-plan","preview-plan","apply-plan","member-review","member-confirm","done-purchase","view-order","close","theme","set-theme","mobile","collapse","logout-verified","modal","nav","account-settings","open-setting","business"].includes(id))return toast("Membership has ended. Billing records are available.");

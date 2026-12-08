@@ -5,7 +5,7 @@ function hasMotion(){
   return typeof matchMedia==="function"&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 function enterMotion(node,variant="content"){
-  if(!hasMotion()||!node?.animate)return;
+  if(!hasMotion()||!node?.animate||HOSTED.preview&&variant==="panel")return;
   const offset=variant==="panel"?"translateX(14px)":variant==="text"?"translateY(3px)":"translateY(5px)";
   node.animate([{opacity:.05,transform:offset},{opacity:1,transform:"none"}],
     {duration:variant==="panel"?210:variant==="text"?140:170,easing:motionEase});
@@ -89,7 +89,7 @@ function displayDrawer(parent,previous,rect){
     if(!hasMotion()||!rect||!panel.animate){panel.remove();return}
     Object.assign(panel.style,{position:"fixed",inset:"auto",margin:"0",top:rect.top+"px",left:rect.left+"px",width:rect.width+"px",height:rect.height+"px",pointerEvents:"none"});
     panel.inert=true;panel.setAttribute("aria-hidden","true");
-    const anim=panel.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateX(14px)"}],{duration:145,easing:motionEase,fill:"forwards"});
+    const anim=panel.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateX(14px)"}],{duration:HOSTED.preview?480:145,easing:motionEase,fill:"forwards"});
     drawerExit=anim;
     anim.onfinish=()=>{if(drawerExit===anim){panel.remove();drawerExit=null}};
     return;

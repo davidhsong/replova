@@ -30,8 +30,8 @@
       showStage("ready");
     } else {
       showStage("console");
-      navigationTimer = setTimeout(() => showStage("navigation", true), 360);
-      assistantTimer = setTimeout(() => showStage("ready", false, true), 1040);
+      navigationTimer = setTimeout(() => showStage("navigation", true), 520);
+      assistantTimer = setTimeout(() => showStage("ready", false, true), 1500);
     }
   }
 
@@ -42,8 +42,18 @@
     document.querySelector(".sidebar")?.toggleAttribute("inert", compact.matches && !ui.mobile);
   }
 
+  function keepOverviewStatic(event) {
+    if (!event.target.closest("main summary, main select, main .pickerTrigger")) return;
+    if (event.type === "keydown" && ["Tab", "Escape"].includes(event.key)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+
   document.addEventListener("pointerdown", interruptReveal, true);
   document.addEventListener("keydown", interruptReveal, true);
+  for (const event of ["pointerdown", "click", "keydown"]) {
+    document.addEventListener(event, keepOverviewStatic, true);
+  }
   window.addEventListener("message", event => {
     if (event.source === parent && event.origin === location.origin &&
         event.data?.type === "replova:preview-visibility" && typeof event.data.visible === "boolean") {
