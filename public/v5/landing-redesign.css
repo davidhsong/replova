@@ -553,6 +553,25 @@ p { text-wrap: pretty; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.issue-count {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto auto;
+  display: grid;
+  place-items: center;
+  min-width: clamp(.91rem, 3.4cqw, 1.2rem);
+  height: clamp(.91rem, 3.4cqw, 1.2rem);
+  padding-inline: .15rem;
+  border: 1px solid color-mix(in srgb, #686868, #dfdfdf calc(100% * var(--issue-scanned)));
+  border-radius: .32rem;
+  background: #292929;
+  color: #f3f3f3;
+  font-size: clamp(.55rem, 1.7cqw, .69rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transform: translate(28%, -35%);
+}
 .issue-note span::after {
   position: absolute;
   inset: -1px;
