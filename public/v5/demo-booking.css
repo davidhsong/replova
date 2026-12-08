@@ -42,9 +42,9 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   gap: 1.45rem;
   min-block-size: 100%;
-  align-content: start;
   padding: clamp(1rem, 4vw, 2.45rem);
 }
 .booking-close {
@@ -71,6 +71,24 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
 .booking-format, .bookLead, .booking-panel .panelLead { color: var(--booking-muted); font-size: .87rem; line-height: 1.5; }
 .booking-format { margin-top: .54rem; font-size: .77rem; }
 #booking { min-width: 0; }
+.booking-dialog #booking:has(> :is(#continueSlot, #demoForm)) {
+  display: flex;
+  flex-direction: column;
+}
+.booking-dialog #booking > .calendarCols {
+  flex: 1;
+  align-content: center;
+  margin-block: clamp(1rem, 3dvh, 1.85rem);
+}
+.booking-dialog #demoForm {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.booking-dialog .booking-actions {
+  margin-top: auto;
+  padding-top: .65rem;
+}
 .booking-panel .stepTitle { color: var(--booking-ink); font-size: clamp(1.55rem, 4vw, 1.85rem); line-height: 1.15; }
 .booking-panel .panelLead { margin-top: .35rem; }
 .booking-panel .timeOptions { margin-top: .85rem; color: var(--booking-muted); font-size: .79rem; }
@@ -113,9 +131,9 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
 .booking-panel .monthNav button { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; }
 .booking-panel .monthNav button::before { width: .35rem; height: .35rem; border: solid currentColor; border-width: 1px 1px 0 0; content: ""; transform: rotate(45deg); }
 .booking-panel .monthNav .monthPrev::before { transform: rotate(-135deg); }
-.booking-panel :is(.weekday, .days) { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+.booking-panel :is(.weekday, .days) { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.25rem, .8vw, .5rem); }
 .booking-panel .weekday { margin-bottom: .34rem; text-align: center; color: var(--booking-muted); font-size: .68rem; }
-.booking-panel .days button { min-width: 0; min-height: 2rem; padding: 0; font-size: .77rem; }
+.booking-panel .days button { inline-size: 100%; min-inline-size: 0; aspect-ratio: 1; padding: 0; font-size: .77rem; }
 .booking-panel .days button:disabled { background: transparent; border-color: transparent; color: #858585; }
 .booking-panel .monthNav button:disabled { opacity: .38; }
 .booking-panel .slotList { display: grid; gap: .2rem; max-block-size: 13rem; padding-inline: .2rem; overflow-y: auto; scrollbar-width: thin; }
@@ -176,14 +194,13 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
 .booking-panel .meetingSummary dd { margin: 0; color: var(--booking-ink); text-align: right; }
 .booking-panel .formField { display: grid; gap: .3rem; margin-block: .67rem; font-size: .8rem; }
 .booking-panel input { width: 100%; min-height: 2.35rem; padding: .4rem .55rem; }
-.booking-panel #demoForm > button[type="submit"] { margin-top: 1.3rem; }
+
 .booking-panel .formError { margin-block: .65rem; color: #ffd7cd; font-size: .83rem; }
 .booking-panel noscript a { text-decoration: underline; }
 
 @media (max-width: 590px) {
   .booking-panel .calendarCols { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .booking-panel .slotList { grid-template-columns: repeat(3, minmax(0, 1fr)); max-block-size: 6.5rem; }
-  .booking-panel .days button { min-height: 2.28rem; }
   .booking-panel .slots { padding-top: .5rem; border-top: 1px solid var(--booking-line); }
   .booking-panel input { font-size: 1rem; }
   .booking-dialog .booking-panel { padding-top: 1.55rem; }

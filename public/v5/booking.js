@@ -155,8 +155,13 @@
       return;
     }
     selected=slot.start;
-    host.innerHTML=steps(1)+heading("Your details","Enter the contact details for your calendar invitation.")+summary(selected)+
-      '<form id="demoForm"><div class="formField"><label for="guestName">Your name</label><input id="guestName" autocomplete="name" required maxlength="100"></div><div class="formField"><label for="guestEmail">Work email</label><input id="guestEmail" type="email" autocomplete="email" required maxlength="254"></div><div class="formField"><label for="guestBusiness">Business name</label><input id="guestBusiness" autocomplete="organization" required maxlength="120"></div><p class="formError" role="alert" hidden></p><button class="button light block" type="submit">Confirm booking</button></form>'+action("/demo","Back to times",true);
+    host.innerHTML=steps(1)+'<form id="demoForm"><div>'+
+      heading("Your details","Enter the contact details for your calendar invitation.")+summary(selected)+
+      '<div class="formField"><label for="guestName">Your name</label><input id="guestName" autocomplete="name" required maxlength="100"></div>'+
+      '<div class="formField"><label for="guestEmail">Work email</label><input id="guestEmail" type="email" autocomplete="email" required maxlength="254"></div>'+
+      '<div class="formField"><label for="guestBusiness">Business name</label><input id="guestBusiness" autocomplete="organization" required maxlength="120"></div></div>'+
+      '<div class="booking-actions"><p class="formError" role="alert" hidden></p><button class="button light block" type="submit">Confirm booking</button>'+
+      action("/demo","Back to times",true)+'</div></form>';
     const form=$("#demoForm"), button=$("button[type=submit]",form), error=$(".formError",form);
     if(compactLayout&&history.state?.demoDetails){
       $('a[href="/demo"]').onclick=event=>{
