@@ -290,8 +290,7 @@ if (issueSequence) {
 
 function glideHighlight(scope, itemSelector) {
   const highlight = scope.querySelector(":scope > [data-nav-highlight]");
-  const dropdown = scope.matches(".solutions-links");
-  const inlinePadding = dropdown ? -4 : 8;
+  const inlinePadding = 8;
   const clear = () => scope.classList.remove("has-highlight");
   const pointTo = item => {
     if (!highlight.offsetWidth) return;
@@ -301,9 +300,6 @@ function glideHighlight(scope, itemSelector) {
     highlight.style.setProperty("--hover-y", itemBox.top - scopeBox.top - scope.clientTop
       + (itemBox.height - highlight.offsetHeight) / 2 + "px");
     highlight.style.setProperty("--hover-scale", (itemBox.width + 2 * inlinePadding) / highlight.offsetWidth);
-    if (dropdown) {
-      highlight.style.setProperty("--hover-row-scale", (itemBox.height - 8) / highlight.offsetHeight);
-    }
     if (!scope.classList.contains("has-highlight")) {
       // Place the outline before enabling transitions so first contact is immediate.
       highlight.getBoundingClientRect();
@@ -357,10 +353,6 @@ if (navigation && desktopSolutions) {
       desktopSolutions.open = false;
     }
   });
-}
-
-for (const list of document.querySelectorAll(".solutions-links")) {
-  glideHighlight(list, "[data-solution-item]");
 }
 
 const disclosures = Array.from(document.querySelectorAll("[data-nav-disclosure]"));

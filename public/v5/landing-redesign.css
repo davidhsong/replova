@@ -164,7 +164,7 @@ p { text-wrap: pretty; }
   pointer-events: none;
   opacity: 0;
   transform-origin: left center;
-  transform: translate3d(var(--hover-x,0px), var(--hover-y,0px), 0) scale(var(--hover-scale,1), var(--hover-row-scale,1));
+  transform: translate3d(var(--hover-x,0px), var(--hover-y,0px), 0) scaleX(var(--hover-scale,1));
 }
 .has-highlight > .nav-highlight { opacity: 1; transition: transform .15s var(--nav-ease); }
 .solutions-menu { position: relative; min-width: 0; }
@@ -200,8 +200,9 @@ p { text-wrap: pretty; }
   transform: translateX(-50%);
 }
 .nav-shell .solutions-links::before { content: ""; position: absolute; inset: -.51rem 0 auto; height: .51rem; }
-.solutions-links > .nav-highlight { height: 2rem; }
 .solution-link {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 1.25rem minmax(0, 1fr);
   align-items: center;
@@ -213,10 +214,23 @@ p { text-wrap: pretty; }
   text-align: left;
   line-height: 1.25;
 }
+.solution-link::before {
+  position: absolute;
+  z-index: -1;
+  inset: .22rem .24rem;
+  border-radius: .42rem;
+  background: rgb(255 255 255 / .09);
+  content: "";
+  opacity: 0;
+  transition: opacity .15s var(--nav-ease);
+}
+.solution-link:focus-visible::before { opacity: 1; }
+@media (hover: hover) {
+  .solution-link:hover::before { opacity: 1; }
+}
 .solution-link svg { color: #c6c6c6; }
 .solution-link strong { display: block; font-size: .82rem; font-weight: 590; }
 .solution-link small { display: block; margin-top: .15rem; color: #b5b5b5; font-size: .71rem; }
-.solutions-links:not([data-motion-ready]) .solution-link:is(:hover,:focus-visible) { background: #ffffff0d; }
 .demo-button {
   display: inline-flex;
   justify-content: center;
@@ -239,7 +253,7 @@ p { text-wrap: pretty; }
   --accent: #bdbdbd;
   --muted: #bdbdbd;
   --text: #f2f2f2;
-  padding-top: clamp(3.8rem, 8.5vw, 7rem);
+  padding-top: clamp(3.3rem, 7.6vw, 6.35rem);
 }
 .hero-copy { position: relative; max-width: 68rem; margin: 0 auto 2.75rem; text-align: center; }
 .hero-copy .lead { max-width: 43rem; margin: 1.15rem auto 1.6rem; color: var(--muted); font-size: clamp(1rem, 1.5vw, 1.16rem); }
@@ -745,7 +759,7 @@ p { text-wrap: pretty; }
 }
 @media (max-width: 650px) {
   .site-header { --header-top: .65rem; --gutter: .65rem; }
-  .hero { padding-top: 3.6rem; }
+  .hero { padding-top: 3.3rem; }
   .hero-copy { margin-bottom: 1.75rem; }
   .hero-copy .lead { margin-block: 1rem 1.3rem; }
   .section { margin-block: 4.6rem; }
