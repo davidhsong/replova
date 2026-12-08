@@ -21,6 +21,8 @@ html:has(body.journey),body.journey{overflow-x:clip}
 .portalBody h1{font-size:clamp(29px,3.25vw,40px);line-height:1.07;margin:8px 0 9px}
 .portalLead,.panelLead{color:#b9b9b9;font-size:16px;line-height:1.5;letter-spacing:-.014em}
 .portalBody>.portalLead{margin-bottom:22px}
+.reviewHandoff{display:grid;gap:12px;padding-top:16px;border-top:1px solid #393939}
+.reviewHandoff h2{font-size:20px;line-height:1.25;margin:0}.reviewHandoff p{margin:0;color:#b9b9b9}
 .journey input:not([type=radio]),.journey select,.journey textarea{display:block;width:100%;font:inherit;font-size:16px;line-height:1.4;color:#fafafa;min-height:43px;border:1px solid #464646;border-radius:7px;padding:9px 11px;background:#131313}
 .journey input::placeholder,.journey textarea::placeholder{color:#999}.journey textarea{resize:vertical}
 .journey input:focus-visible,.journey select:focus-visible,.journey textarea:focus-visible{outline:2px solid #c6c6c6;outline-offset:1px;border-color:transparent}

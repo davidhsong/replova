@@ -2,6 +2,7 @@ import { observeDeviceTap } from '@/lib/deviceSetup'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { isUuid } from '@/lib/playbook'
 import { renderTapForm, renderTapReceipt, tapDocument } from '@/lib/tapForm'
+import { getTapReviewHandoff } from '@/lib/tapReviewHandoff'
 
 type Context = { params: Promise<{ placard: string }> }
 const unavailable = () =>
@@ -11,7 +12,11 @@ const retry = () =>
     '<h1 class="heading-text">Please <span class="heading-accent">try again</span></h1><p>We could not reach the feedback service. Please refresh this page.</p>',
     503,
   )
-const receipt = renderTapReceipt
+async function receipt(placard: string, encounter: string, comment?: string) {
+  const handoff = await getTapReviewHandoff(getSupabaseAdmin(), placard, encounter, comment)
+    .catch(() => undefined)
+  return renderTapReceipt(handoff)
+}
 const expired = (placard: string, test: boolean) => tapDocument(
   `<h1 class="heading-text">This form <span class="heading-accent">has expired</span></h1><p>Feedback forms stay open for ten minutes.</p><a href="/t/${placard}${test ? '?test=1' : ''}">Start a fresh form</a>`, 410,
 )
@@ -39,7 +44,7 @@ export async function GET(request: Request, { params }: Context) {
     if (error) return retry()
     const row = data?.[0]
     if (!row) return unavailable()
-    if (row.status === 'received') return receipt()
+    if (row.status === 'received') return receipt(placard, visit)
     return row.status === 'open' ? renderTapForm(row.business, visit, row.is_test) : expired(placard, test)
   }
   const { data, error } = await getSupabaseAdmin().rpc('tap_open', {
@@ -81,11 +86,11 @@ export async function POST(request: Request, { params }: Context) {
     p_comment: comment,
   })
   if (error) return retry()
-  if (data === 'received') return receipt()
+  if (data === 'received') return receipt(placard, id, comment)
   if (data === 'expired') {
     const prior = await getSupabaseAdmin().rpc('tap_resume', { p_placard: placard, p_encounter: id })
     if (prior.error) return retry()
-    if (prior.data?.[0]?.status === 'received') return receipt()
+    if (prior.data?.[0]?.status === 'received') return receipt(placard, id, comment)
   }
   return data === 'closed' ? unavailable() : expired(placard, test)
 }
