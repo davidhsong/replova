@@ -224,7 +224,6 @@ p { text-wrap: pretty; }
   align-items: center;
   gap: clamp(1.45rem, 4vw, 3.4rem);
   padding: clamp(1rem, 3.7vw, 2.8rem);
-  border: 1px solid #323232;
   border-radius: 1.15rem;
   background: #1c1c1c;
 }
@@ -246,7 +245,6 @@ p { text-wrap: pretty; }
   display: grid;
   justify-items: center;
   padding: clamp(.35rem, 1.45vw, .9rem) clamp(.1rem, 1.25vw, .8rem) 1.6rem;
-  border: 1px solid #3d3d3d;
   border-radius: .84rem;
   background: radial-gradient(ellipse at 50% 82%, #272727, #151515 68%);
 }
@@ -330,7 +328,7 @@ p { text-wrap: pretty; }
   mask-composite: intersect;
 }
 .connection-note { margin-top: .75rem; }
-.connection-note p { color: #a8a8a8; font-size: .86rem; }
+.connection-note p { color: #a8a8a8; font-size: .8rem; line-height: 1.4; text-align: center; white-space: nowrap; }
 
 .comparison { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; text-align: left; font-size: .93rem; }
 .comparison th, .comparison td { padding: .78rem clamp(.48rem, 2.8vw, 1.7rem); border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -430,7 +428,6 @@ p { text-wrap: pretty; }
   .scene-card { padding: .74rem .78rem; }
   .connection-map { padding-bottom: 1.35rem; }
   .provider { gap: .3rem; }
-  .connection-note p { font-size: .82rem; }
   .comparison { font-size: .76rem; line-height: 1.55; }
   .comparison thead th, .comparison tbody th { font-size: .69rem; }
   .comparison tr > :first-child { width: 47%; }
