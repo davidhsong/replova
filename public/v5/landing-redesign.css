@@ -241,6 +241,7 @@ p { text-wrap: pretty; }
 .connections-exhibit { min-width: 0; }
 .connection-map {
   --connection-cycle: 4.6s;
+  --connection-icon-size: clamp(2rem, 4vw, 2.85rem);
   position: relative;
   display: grid;
   justify-items: center;
@@ -267,7 +268,7 @@ p { text-wrap: pretty; }
   position: relative;
   display: grid;
   place-items: center;
-  width: clamp(2rem, 4vw, 2.85rem);
+  width: var(--connection-icon-size);
   aspect-ratio: 1;
   border: 1px solid #dedede;
   border-radius: clamp(.43rem, .8vw, .65rem);
@@ -312,7 +313,22 @@ p { text-wrap: pretty; }
   0%, 61%, 82%, 100% { opacity: 0; }
   65%, 72% { opacity: 1; }
 }
-.map-hub img { width: clamp(2.9rem, 5vw, 3.7rem); height: auto; border: 1px solid #696969; border-radius: .74rem; background: #202020; }
+.map-hub-tile {
+  display: grid;
+  place-items: center;
+  width: clamp(2.9rem, 5vw, 3.7rem);
+  aspect-ratio: 1;
+  border: 1px solid #696969;
+  border-radius: .74rem;
+  background: linear-gradient(90deg, #030406, #0a1831);
+}
+.map-hub-tile img {
+  width: var(--connection-icon-size);
+  height: auto;
+  mask-image: linear-gradient(90deg, transparent, #000 13% 87%, transparent),
+              linear-gradient(transparent, #000 13% 87%, transparent);
+  mask-composite: intersect;
+}
 .connection-note { margin-top: .75rem; }
 .connection-note p { color: #a8a8a8; font-size: .86rem; }
 
