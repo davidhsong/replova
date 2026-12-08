@@ -14,6 +14,7 @@ const approvedWorkspaceViews = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
+    // Includes the shared marketing navigation and demo booking template.
     '/approved-site/**': ['./public-v5/approved/*.html'],
     '/workspace-ui/**': ['./workspace-ui/**/*'],
     '/handoff-v5/**': ['./public-v5/*.html'],

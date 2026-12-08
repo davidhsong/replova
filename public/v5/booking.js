@@ -1,6 +1,8 @@
 "use strict";
 (() => {
-  const host=document.querySelector("#booking"), page=document.body.dataset.page;
+  const host=document.querySelector("#booking");
+  let page=document.body.dataset.page;
+  const compactLayout=document.body.classList.contains("booking-page");
   const $=(selector,root=host)=>root.querySelector(selector);
   const h=string=>String(string).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const storeKey="replova.demo-calendar.v5";
@@ -43,6 +45,7 @@
   function enter(){if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&host.animate)host.animate([{opacity:.74,transform:"translateY(3px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"});}
   function heading(label,desc=""){return '<h2 tabindex="-1" class="stepTitle">'+label+'</h2>'+(desc?'<p class="panelLead">'+desc+'</p>':'');}
   function steps(active){
+    if(compactLayout)return "";
     return '<ol class="steps" aria-label="Booking progress">'+["Choose time","Your details","Confirmation"].map((t,i)=>'<li'+(i===active?' aria-current="step"':'')+' class="'+(i<active?'done':'')+'"><i aria-hidden="true">'+(i<active?'✓':i+1)+'</i>'+t+'</li>').join("")+'</ol>';
   }
   function action(url,label,minor=false){return '<a class="button '+(minor?'secondary':'light')+' block" href="'+url+'">'+label+'</a>';}
@@ -50,6 +53,7 @@
     return '<dl class="meetingSummary"><div><dt>Date</dt><dd>'+h(longDate(start))+'</dd></div><div><dt>Time</dt><dd>'+h(fullTime(start))+'</dd></div><div><dt>Time zone</dt><dd>'+h(zone.replaceAll("_"," "))+'</dd></div></dl>';
   }
   function calendar(focus){
+    const slotScroll=focus?.startsWith("[data-time=")?$(".slotList")?.scrollTop:0;
     const groups=group(), dates=[...groups.keys()], months=[...new Set(dates.map(k=>k.slice(0,7)))];
     if(!dates.length){host.innerHTML=heading("No times available","Check back for new openings.")+action(moving?"/demo/manage":"/help",moving?"Keep existing booking":"Get help");return;}
     if(!months.includes(month))month=months[0];
@@ -78,12 +82,28 @@
       if(!selected||!group().get(day)?.includes(selected))return;
       if(moving)saved.move={start:selected,revision:receipt.revision};
       remember();
-      location.assign("/demo/details"+(moving?"?reschedule=1":""));
+      if(compactLayout&&!moving){
+        history.pushState({demoDetails:true},"","/demo/details");
+        showBookingStep("demo-details");
+      }else location.assign("/demo/details"+(moving?"?reschedule=1":""));
     };
     if(focus){
+      $(".slotList").scrollTop=slotScroll;
       moveFocus(focus);
       if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&host.animate)$(".slotList").animate([{opacity:.7},{opacity:1}],{duration:150});
     }else enter();
+  }
+  function showBookingStep(next){
+    page=next;
+    document.body.dataset.page=next;
+    document.title=(next==="book-demo"?"Request a demo":"Your demo details")+" | Replova";
+    if(next==="book-demo")calendar();
+    else details();
+    const heading=$(".stepTitle");
+    if(heading){
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:"nearest",behavior:"instant"});
+    }
   }
   function details(){
     const slot=available.get(selected)??(!moving&&saved.attempt?.start===Number(saved.draft)?saved.attempt.slot:null);
@@ -103,6 +123,13 @@
     host.innerHTML=steps(1)+heading("Your details","Enter the contact details for your calendar invitation.")+summary(selected)+
       '<form id="demoForm"><div class="formField"><label for="guestName">Your name</label><input id="guestName" autocomplete="name" required maxlength="100"></div><div class="formField"><label for="guestEmail">Work email</label><input id="guestEmail" type="email" autocomplete="email" required maxlength="254"></div><div class="formField"><label for="guestBusiness">Business name</label><input id="guestBusiness" autocomplete="organization" required maxlength="120"></div><p class="formError" role="alert" hidden></p><button class="button light block" type="submit">Confirm booking</button></form>'+action("/demo","Back to times",true);
     const form=$("#demoForm"), button=$("button[type=submit]",form), error=$(".formError",form);
+    if(compactLayout&&history.state?.demoDetails){
+      $('a[href="/demo"]').onclick=event=>{
+        if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+        event.preventDefault();
+        history.back();
+      };
+    }
     if(saved.attempt?.start!==selected){
       saved.attempt={start:selected,requestId:crypto.randomUUID(),slot};
       persist();
@@ -221,7 +248,7 @@
     "demo-cancelled":["Demo booking.","Choose another time for a walkthrough when it fits your schedule."]
   };
   if(moving&&page==="book-demo")context[page]=["Reschedule a demo.","Choose a replacement time for your existing walkthrough."];
-  if(context[page]){
+  if(context[page]&&!compactLayout){
     document.querySelector("#bookingHeading").textContent=context[page][0];
     document.querySelector(".bookLead").textContent=context[page][1];
   }
@@ -277,6 +304,11 @@
   }
   if(page==="manage-demo")window.addEventListener("hashchange",()=>{
     if(new URLSearchParams(location.hash.slice(1)).has("booking"))void start();
+  });
+  if(compactLayout&&page==="book-demo"&&!moving)window.addEventListener("popstate",()=>{
+    if(location.pathname==="/demo"||location.pathname==="/demo/details"){
+      showBookingStep(location.pathname==="/demo"?"book-demo":"demo-details");
+    }
   });
   void start();
 })();

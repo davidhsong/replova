@@ -28,5 +28,6 @@ export const publicV5Routes = {
 } as const
 
 export type PublicV5Page = keyof typeof publicV5Routes
-export const approvedMarketingPages: readonly PublicV5Page[] = ['index', 'dashboard', 'tap', 'dot', 'help', 'feedback', 'feedback-received']
+export const demoBookingPages = ['book-demo', 'demo-details', 'demo-confirmed', 'manage-demo', 'demo-cancelled'] as const
+export const approvedMarketingPages: readonly PublicV5Page[] = ['index', 'dashboard', 'tap', 'dot', 'help', 'feedback', 'feedback-received', ...demoBookingPages]
 export const indexedV5Pages = new Set<PublicV5Page>(['index', 'dashboard', 'tap', 'dot', 'help', 'book-demo'])

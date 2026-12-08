@@ -1,0 +1,68 @@
+.booking-page {
+  --booking-ink: #f5f2ee;
+  --booking-muted: #bbb;
+  --booking-line: #3b3b3b;
+}
+.booking-main { max-width: 43rem; margin-block: clamp(2rem, 5vw, 4rem) 4rem; }
+.booking-main .booking-panel {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.45rem;
+  padding: clamp(1rem, 4vw, 2.45rem);
+  background: var(--connection-surface);
+  animation: entrance .55s var(--ease) both;
+}
+.booking-intro { text-align: center; }
+.booking-intro .comparison-heading { display: block; margin: 0 0 .55rem; }
+.booking-intro .bookLead { max-width: 40ch; margin-inline: auto; }
+.booking-format, .bookLead, .booking-panel .panelLead { color: var(--booking-muted); font-size: .87rem; line-height: 1.5; }
+.booking-format { margin-top: .54rem; font-size: .77rem; }
+#booking { min-width: 0; }
+.booking-panel .stepTitle { color: var(--booking-ink); font-size: clamp(1.55rem, 4vw, 1.85rem); line-height: 1.15; }
+.booking-panel .panelLead { margin-top: .35rem; }
+.booking-panel .timeOptions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .65rem; margin-top: .85rem; color: var(--booking-muted); font-size: .79rem; }
+.booking-panel :is(input, select, .monthNav button, .days button, .slotList button, .clockMode) {
+  border: 1px solid var(--booking-line);
+  border-radius: .48rem;
+  background: #262626;
+  color: var(--booking-ink);
+  font: inherit;
+  transition: background-color .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease);
+}
+.booking-panel select { min-width: 0; max-width: 100%; min-height: 2.25rem; padding: .36rem .48rem; }
+.booking-panel .calendarCols { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(7.25rem, 1fr); align-items: start; gap: 1.15rem; margin-block: 1rem 1.15rem; }
+.booking-panel :is(.monthNav, .slotHead) { display: flex; justify-content: space-between; align-items: center; gap: .33rem; min-height: 2rem; margin-bottom: .45rem; }
+.booking-panel :is(.monthNav, .slotHead) h3 { color: var(--booking-ink); font-size: .84rem; font-weight: 600; }
+.booking-panel .monthNav > div { display: flex; gap: .24rem; }
+.booking-panel .monthNav button { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; }
+.booking-panel .monthNav button::before { width: .35rem; height: .35rem; border: solid currentColor; border-width: 1px 1px 0 0; content: ""; transform: rotate(45deg); }
+.booking-panel .monthNav .monthPrev::before { transform: rotate(-135deg); }
+.booking-panel :is(.weekday, .days) { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+.booking-panel .weekday { margin-bottom: .34rem; text-align: center; color: var(--booking-muted); font-size: .68rem; }
+.booking-panel .days button { min-width: 0; min-height: 2rem; padding: 0; font-size: .77rem; }
+.booking-panel .days button:disabled { background: transparent; border-color: transparent; color: #858585; }
+.booking-panel .monthNav button:disabled { opacity: .38; }
+.booking-panel .slotList { display: grid; gap: .3rem; max-block-size: 13rem; padding-inline: .2rem; overflow-y: auto; scrollbar-width: thin; }
+.booking-panel .slotList button { min-height: 2.1rem; padding: .25rem; font-size: .77rem; white-space: nowrap; }
+.booking-panel .clockMode { padding: .2rem .3rem; font-size: .69rem; }
+.booking-panel :is(.days button, .slotList button)[aria-pressed="true"] { background: #eee; color: #191919; border-color: #eee; font-weight: 600; }
+.booking-panel :is(.monthNav button, .days button, .slotList button, .clockMode):enabled:not([aria-pressed="true"]):hover { background: #383838; border-color: #616161; }
+.booking-panel .block { display: flex; width: 100%; min-height: 2.5rem; justify-content: center; align-items: center; margin-top: .6rem; white-space: normal; }
+.booking-panel .block:disabled { background: #323232; color: #aaa; }
+.booking-panel .block.secondary { background: transparent; border-color: var(--booking-line); color: var(--booking-ink); }
+.booking-panel .block.secondary:hover { background: #292929; }
+.booking-panel .meetingSummary { margin: .9rem 0; border-block: 1px solid var(--booking-line); }
+.booking-panel .meetingSummary > div { display: flex; justify-content: space-between; gap: .65rem; padding-block: .38rem; color: var(--booking-muted); font-size: .8rem; }
+.booking-panel .meetingSummary > div + div { border-top: 1px solid var(--booking-line); }
+.booking-panel .meetingSummary dd { margin: 0; color: var(--booking-ink); text-align: right; }
+.booking-panel .formField { display: grid; gap: .3rem; margin-block: .67rem; font-size: .8rem; }
+.booking-panel input { width: 100%; min-height: 2.35rem; padding: .4rem .55rem; }
+.booking-panel .formError { margin-block: .65rem; color: #ffd7cd; font-size: .83rem; }
+.booking-panel noscript a { text-decoration: underline; }
+
+@media (max-width: 590px) {
+  .booking-panel .calendarCols { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .booking-panel .slotList { grid-template-columns: repeat(3, minmax(0, 1fr)); max-block-size: 6.5rem; }
+  .booking-panel .days button { min-height: 2.28rem; }
+  .booking-panel .slots { padding-top: .5rem; border-top: 1px solid var(--booking-line); }
+  .booking-panel :is(input, select) { font-size: 1rem; }
+}
