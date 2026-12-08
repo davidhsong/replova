@@ -27,15 +27,7 @@ for (const [index, step] of steps.entries()) {
 
 const map = document.querySelector("[data-signal-map]");
 if (map) {
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(([entry]) =>
-      map.classList.toggle("is-visible", entry.isIntersecting), { threshold: .3 });
-    observer.observe(map);
-  } else {
-    map.classList.add("is-visible");
-  }
-
-  const providers = map.querySelectorAll("[data-provider]");
+  const providers = Array.from(map.querySelectorAll("[data-provider]"));
   const description = document.querySelector("[data-connection-description]");
   const fullDescription = description.querySelector("[data-description-full]");
   const compactDescription = description.querySelector("[data-description-compact]");
@@ -46,6 +38,69 @@ if (map) {
       compactDescription.textContent = provider.dataset.compactDescription;
     });
   }
+
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const light = map.querySelector(".connection-light");
+  const activeTrack = map.querySelector("[data-active-track]");
+  const queue = [];
+  let visible = !("IntersectionObserver" in window);
+  let timer;
+  let activeProvider;
+  let previousProvider;
+
+  function nextProvider() {
+    if (queue.length === 0) {
+      queue.push(...providers);
+      for (let last = queue.length - 1; last > 0; last--) {
+        const other = Math.floor(Math.random() * (last + 1));
+        [queue[last], queue[other]] = [queue[other], queue[last]];
+      }
+      if (queue.at(-1) === previousProvider) queue.unshift(queue.pop());
+    }
+    return queue.pop();
+  }
+
+  function startPulse() {
+    timer = undefined;
+    activeProvider = nextProvider();
+    previousProvider = activeProvider;
+    activeTrack.setAttribute("href", "#connection-" + activeProvider.dataset.provider);
+    activeProvider.classList.add("is-pulsing");
+    map.classList.add("is-pulsing");
+  }
+
+  function stopPulse() {
+    activeProvider?.classList.remove("is-pulsing");
+    activeProvider = undefined;
+    map.classList.remove("is-pulsing");
+  }
+
+  function syncMotion(minimumDelay = 800) {
+    if (!visible || motion.matches || document.hidden) {
+      window.clearTimeout(timer);
+      timer = undefined;
+      stopPulse();
+    } else if (timer === undefined && !activeProvider) {
+      timer = window.setTimeout(startPulse, minimumDelay + Math.random() * 2000);
+    }
+  }
+
+  light.addEventListener("animationend", event => {
+    if (event.animationName !== "connection-travel") return;
+    stopPulse();
+    syncMotion(2200);
+  });
+
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncMotion();
+    }, { threshold: .3 });
+    observer.observe(map);
+  }
+  motion.addEventListener("change", () => syncMotion());
+  document.addEventListener("visibilitychange", () => syncMotion());
+  syncMotion();
 }
 
 const mobileMenu = document.querySelector(".mobile-nav");
