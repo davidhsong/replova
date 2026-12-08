@@ -6,16 +6,17 @@
 .booking-dialog {
   position: fixed;
   z-index: 2;
-  inset: var(--booking-top, 4.3rem) 0 .75rem;
+  --booking-bottom: .75rem;
+  inset: var(--booking-top, 4.3rem) 0 var(--booking-bottom);
   width: var(--booking-width, min(49rem, calc(100% - 2 * var(--gutter))));
-  block-size: min(40rem, calc(100dvh - var(--booking-top, 4.3rem) - .75rem));
+  block-size: calc(100dvh - var(--booking-top, 4.3rem) - var(--booking-bottom));
   overflow-y: auto;
   scrollbar-gutter: stable both-edges;
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 1.15rem;
-  background: #1c1c1c;
+  border-radius: var(--floating-radius);
+  background: var(--floating-surface);
   color: var(--booking-ink);
   box-shadow: 0 1.7rem 5rem #0008;
   scrollbar-width: thin;
@@ -45,7 +46,6 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
   min-block-size: 100%;
   align-content: start;
   padding: clamp(1rem, 4vw, 2.45rem);
-  background: var(--connection-surface);
 }
 .booking-close {
   position: absolute;

@@ -23,6 +23,8 @@
   --muted: #b8aea2;
   --accent: #d7c5ab;
   --max: 72rem;
+  --floating-surface: rgb(27 27 27 / .84);
+  --floating-radius: .82rem;
   --gutter: clamp(1.25rem, 5vw, 4.25rem);
   --ease: cubic-bezier(.2,.7,.22,1);
 }
@@ -126,8 +128,8 @@ p { text-wrap: pretty; }
   min-height: calc(2 * var(--nav-half-height));
   padding-block: .17rem;
   border: 1px solid #363636;
-  border-radius: .82rem;
-  background: rgb(27 27 27 / .84);
+  border-radius: var(--floating-radius);
+  background: var(--floating-surface);
   box-shadow: 0 .48rem 1.45rem #1117;
   backdrop-filter: blur(12px);
 }
