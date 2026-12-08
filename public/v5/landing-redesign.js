@@ -364,7 +364,6 @@ const desktopSolutions = navigation?.querySelector(".nav-left .solutions-menu");
 if (navigation && desktopSolutions) {
   const clearNavHighlight = glideHighlight(navigation, "[data-nav-item]");
   const brand = navigation.querySelector(".nav-wordmark");
-  const summary = desktopSolutions.querySelector("summary");
   brand.addEventListener("pointerenter", clearNavHighlight);
   brand.addEventListener("focus", clearNavHighlight);
 
@@ -374,12 +373,6 @@ if (navigation && desktopSolutions) {
   desktopSolutions.addEventListener("pointerleave", event => {
     if (event.pointerType === "mouse" && !desktopSolutions.querySelector(":focus-visible")) {
       desktopSolutions.open = false;
-    }
-  });
-  summary.addEventListener("click", event => {
-    if (event.detail > 0 && desktopSolutions.matches(":hover") && matchMedia("(hover: hover)").matches) {
-      event.preventDefault();
-      desktopSolutions.open = true;
     }
   });
   desktopSolutions.addEventListener("focusout", event => {

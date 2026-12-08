@@ -366,14 +366,47 @@
   });
   if(overlay){
     let overlayAnimation;
+    let destination;
+    let previousFocus;
+    let previousScrollRestoration;
+    let closingRequested=false;
+    const header=document.querySelector(".site-header");
+    const nav=header.querySelector(".nav-shell");
+    const background=[...document.querySelectorAll("body > main, body > footer, body > .skip")].filter(element=>!element.inert);
+    const backdrop=document.querySelector(".booking-backdrop");
     const landingTitle="Replova | In-person customer feedback and follow-up";
     const pagesByPath={"/demo":"book-demo","/demo/details":"demo-details","/demo/confirmed":"demo-confirmed"};
+    function fitOverlay(){
+      const bounds=nav.getBoundingClientRect();
+      overlay.style.setProperty("--booking-width",bounds.width+"px");
+      overlay.style.setProperty("--booking-top",(bounds.bottom+12)+"px");
+    }
+    if("ResizeObserver" in window)new ResizeObserver(fitOverlay).observe(nav);
+    fitOverlay();
+    function holdPageScroll(){
+      previousScrollRestoration??=history.scrollRestoration;
+      history.scrollRestoration="manual";
+    }
+    function scrollToSection(target,center){
+      if(location.hash!=="#"+target.id)history.pushState(null,"","/#"+target.id);
+      const behavior=motion.matches?"instant":"smooth";
+      if(center){
+        const bounds=target.getBoundingClientRect();
+        window.scrollTo({top:window.scrollY+bounds.top+(bounds.height-window.innerHeight)/2,behavior});
+      }else target.scrollIntoView({block:"start",behavior});
+    }
     function openOverlay(next){
       const wasOpen=overlay.open;
+      closingRequested=false;
+      destination=undefined;
       overlayAnimation?.cancel();
       delete overlay.dataset.closing;
       if(!wasOpen){
-        overlay.showModal();
+        holdPageScroll();
+        previousFocus=document.activeElement;
+        overlay.show();
+        for(const element of background)element.inert=true;
+        fitOverlay();
         if(!motion.matches)overlayAnimation=overlay.animate([
           {opacity:0,transform:"translateY(12px) scale(.987)"},
           {opacity:1,transform:"none"},
@@ -392,20 +425,34 @@
       readVersion++;
       overlayAnimation?.cancel();
       document.title=landingTitle;
-      if(motion.matches){overlay.close();return}
+      function finish(){
+        overlay.close();
+        delete overlay.dataset.closing;
+        closingRequested=false;
+        for(const element of background)element.inert=false;
+        if(previousScrollRestoration){
+          history.scrollRestoration=previousScrollRestoration;
+          previousScrollRestoration=undefined;
+        }
+        const next=destination;
+        destination=undefined;
+        if(next)requestAnimationFrame(()=>scrollToSection(next.target,next.center));
+        else previousFocus?.focus({preventScroll:true});
+      }
+      if(motion.matches){finish();return}
       overlay.dataset.closing="";
       overlayAnimation=overlay.animate([
         {opacity:1,transform:"none"},
         {opacity:0,transform:"translateY(8px) scale(.99)"},
       ],{duration:220,easing:ease,fill:"forwards"});
       overlayAnimation.finished.then(()=>{
-        overlay.close();
-        delete overlay.dataset.closing;
+        finish();
         overlayAnimation.cancel();
       },()=>{});
     }
     function closeOverlay(){
-      if(overlay.hasAttribute("data-closing"))return;
+      if(closingRequested||overlay.hasAttribute("data-closing"))return;
+      closingRequested=true;
       const depth=history.state?.bookingDepth;
       if(depth)history.go(-depth);
       else{
@@ -421,24 +468,39 @@
       return true;
     }
     overlay.querySelector(".booking-close").onclick=closeOverlay;
-    overlay.addEventListener("cancel",event=>{
+    backdrop.addEventListener("click",closeOverlay);
+    document.addEventListener("keydown",event=>{
+      if(event.key!=="Escape"||!overlay.open||event.target.closest("[data-nav-disclosure][open]"))return;
       event.preventDefault();
       if(!closeTimezone())closeOverlay();
     });
     overlay.addEventListener("click",event=>{
-      if(event.target===overlay){
-        const bounds=overlay.getBoundingClientRect();
-        if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)closeOverlay();
-      }else if(!event.target.closest(".timezone-menu")){
+      if(!event.target.closest(".timezone-menu")){
         const menu=$(".timezone-menu[open]");
         if(menu)menu.open=false;
       }
     });
     document.addEventListener("click",event=>{
+      if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      const jump=event.target.closest("[data-dashboard-jump]");
+      const anchor=event.target.closest('a[href^="#"]');
+      if(jump||overlay.open&&anchor&&header.contains(anchor)){
+        const target=document.getElementById(jump?"dashboard-sample":anchor.hash.slice(1));
+        if(!target)return;
+        event.preventDefault();
+        for(const disclosure of header.querySelectorAll("details[open]"))disclosure.open=false;
+        if(overlay.open){
+          destination={target,center:Boolean(jump)};
+          closeOverlay();
+        }else scrollToSection(target,true);
+        return;
+      }
       const link=event.target.closest('a[href="/demo"]');
-      if(!link||overlay.contains(link)||overlay.open||location.pathname!=="/"||event.defaultPrevented||
-        event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      if(!link||overlay.contains(link))return;
+      if(overlay.open){event.preventDefault();return}
+      if(location.pathname!=="/")return;
       event.preventDefault();
+      holdPageScroll();
       history.pushState({bookingDepth:1},"","/demo");
       openOverlay("book-demo");
     });
