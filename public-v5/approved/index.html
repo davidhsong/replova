@@ -204,14 +204,24 @@
     </section>
 
     <section class="section wrap workflow-comparison" id="comparison" aria-labelledby="comparison-title">
+      <svg width="0" height="0" class="comparison-icon-filter" aria-hidden="true" focusable="false">
+        <filter id="comparison-isolate-mark" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 .13  0 0 0 0 .13  0 0 0 0 .13  0 4 0 0 -2.6"/>
+          <feComposite in2="SourceAlpha" operator="in"/>
+        </filter>
+        <filter id="comparison-toast-mark">
+          <feFlood flood-color="#212121" result="ink"/>
+          <feComposite in="ink" in2="SourceAlpha" operator="out"/>
+        </filter>
+      </svg>
       <h2 class="comparison-heading" id="comparison-title" aria-label="Replova versus your current workflow">
         <span>Replova versus</span>
         <span class="comparison-title-detail">
           <em>your current workflow</em>
           <span class="comparison-brands" role="list" aria-label="Guest feedback platforms">
-            <span role="listitem"><img src="/v5/media/comparison/tattle.png" width="40" height="40" alt="Tattle"></span>
+            <span class="comparison-tattle" role="listitem"><img src="/v5/media/comparison/tattle.png" width="40" height="40" alt="Tattle"></span>
             <span role="listitem"><img src="/v5/media/comparison/ovation.jpg" width="40" height="40" alt="Ovation"></span>
-            <span role="listitem"><img src="/v5/media/comparison/toast.png" width="40" height="40" alt="Toast Guest Feedback"></span>
+            <span class="comparison-toast" role="listitem"><img src="/v5/media/comparison/toast.png" width="40" height="40" alt="Toast Guest Feedback"></span>
             <span role="listitem"><img src="/v5/media/comparison/yumpingo.jpg" width="40" height="40" alt="Yumpingo"></span>
           </span>
         </span>
@@ -227,7 +237,7 @@
           </ul>
         </section>
         <section class="comparison-column comparison-replova" aria-labelledby="comparison-replova-title">
-          <h3 id="comparison-replova-title"><img src="/brand/logos/logo-icon-dark.svg" width="23" height="23" alt="">Replova</h3>
+          <h3 id="comparison-replova-title"><img src="/brand/logos/logo-icon-dark.svg" width="19" height="19" alt="">Replova</h3>
           <ul>
             <li><strong>Private feedback at the location</strong><p>Guests tap to share a report with its location and time.</p></li>
             <li><strong>Reports and evidence together</strong><p>Review related complaints alongside original reports and selected sources.</p></li>
