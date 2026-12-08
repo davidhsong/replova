@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       const saved = checked(await admin.rpc('context_calendar_disconnect',{w:workspace.id,actor:user.id}))
       return json({saved})
     }
-    if (!calendarConfigured()) return json({error:'Google Calendar setup is pending.'},503)
+    if (!calendarConfigured(workspace.id)) return json({error:'Google Calendar setup is pending.'},503)
     switch (body.action) {
       case 'connect': return json({url:await startCalendar(scope)})
       case 'choices': return json(await calendarChoices(scope))

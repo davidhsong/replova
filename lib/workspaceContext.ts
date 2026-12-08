@@ -33,7 +33,7 @@ async function providerAccess({ admin, workspace, account }: Reader) {
     contextProviderAccess(admin, workspace.id, owner, 'drive'),
     contextProviderAccess(admin, workspace.id, owner, 'gmail'),
   ])
-  return { drive, gmail, slack: slackConfigured(workspace.id), calendar: calendarConfigured() }
+  return { drive, gmail, slack: slackConfigured(workspace.id), calendar: calendarConfigured(workspace.id) }
 }
 
 export async function contextSettings(reader: Reader) {
@@ -45,7 +45,7 @@ export async function contextSettings(reader: Reader) {
       .eq('workspace_id', workspace).in('provider',['drive','gmail']).order('title').limit(550).then(checked) : [],
     slackConfigured(workspace) ? admin.from('context_sources').select('id,title,slack_grant').eq('workspace_id', workspace)
       .eq('provider','slack').eq('status','ready').limit(500).then(checked) : [],
-    calendarConfigured() ? admin.from('context_sources').select('id,title,calendar_grant').eq('workspace_id',workspace)
+    calendarConfigured(workspace) ? admin.from('context_sources').select('id,title,calendar_grant').eq('workspace_id',workspace)
       .eq('provider','calendar').eq('status','ready').limit(50).then(checked) : [],
   ])
   const docs = drive ? sources?.filter(s => s.provider === 'drive') ?? [] : []

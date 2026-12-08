@@ -10,12 +10,19 @@ const redirect = new URL('/api/dashboard/connections/calendar/callback', BASE_UR
 const calendarScopes = ['https://www.googleapis.com/auth/calendar.calendarlist.readonly', 'https://www.googleapis.com/auth/calendar.events.owned']
 const key = () => Buffer.from(process.env.CONTEXT_CALENDAR_ENCRYPTION_KEY || '', 'base64')
 const testId = () => process.env.CONTEXT_CALENDAR_TEST_CALENDAR
-export function calendarConfigured() {
+const productionDatabase = () => process.env.NEXT_PUBLIC_SUPABASE_URL === 'https://rxapxrlkfjpauounengo.supabase.co'
+const productionOrigin = BASE_URL === 'https://www.replova.app'
+const founderEmail = () => process.env.CONTEXT_CONNECTOR_FOUNDER_EMAIL?.trim().toLowerCase()
+export function calendarConfigured(workspace: string) {
+  if ((productionDatabase() || productionOrigin) &&
+    !(productionDatabase() && productionOrigin && founderEmail() && workspace === process.env.CONTEXT_CALENDAR_PILOT_WORKSPACE))
+    return false
   return process.env.CONTEXT_CALENDAR_ENABLED === 'true' && !!process.env.CONTEXT_CALENDAR_CLIENT_ID &&
     !!process.env.CONTEXT_CALENDAR_CLIENT_SECRET && !!testId() && key().length === 32
 }
 
 type Connection = { id: string; workspace_id: string; subject: string; email: string; credential: string }
+type CalendarActor = DriveActor & { user: { email?: string } }
 type Selection = { id: string; calendar_id: string; connection_id: string; title: string; timezone: string; synced_at: string | null }
 type CalendarDelivery = { grant_id: string; calendar_id: string; timezone: string; start_at: string; end_at: string; status: string }
 type EventItem = { id?: string; status?: string; visibility?: string; summary?: string; htmlLink?: string;
@@ -25,7 +32,7 @@ async function connection(admin: ContextAdmin, w: string) {
   return checked(await admin.from('context_calendar_connections').select('*').eq('workspace_id',w).maybeSingle<Connection>())
 }
 export async function calendarSelection(admin: ContextAdmin, w: string) {
-  if (!calendarConfigured()) return null
+  if (!calendarConfigured(w)) return null
   return checked(await admin.from('context_calendar_grants').select('*').eq('workspace_id',w).eq('calendar_id',testId()!).maybeSingle<Selection>())
 }
 
@@ -70,7 +77,9 @@ async function api(path: string, access: string, params: Record<string,string> =
   })
 }
 
-export async function startCalendar({admin,workspace,user}: DriveActor) {
+export async function startCalendar({admin,workspace,user}: CalendarActor) {
+  if (!calendarConfigured(workspace.id) || (productionOrigin && user.email?.toLowerCase() !== founderEmail()))
+    throw new ConnectorError('Google Calendar setup is pending.')
   const state = contextNonce()
   const verifier = contextNonce()
   const conn = await connection(admin,workspace.id)
@@ -83,9 +92,10 @@ export async function startCalendar({admin,workspace,user}: DriveActor) {
   })
 }
 
-export async function finishCalendar({admin,workspace,user}: DriveActor, params: URLSearchParams) {
+export async function finishCalendar({admin,workspace,user}: CalendarActor, params: URLSearchParams) {
   const state = params.get('state') || ''
-  if (!calendarConfigured() || !/^[A-Za-z0-9_-]{43}$/.test(state)) return 'error'
+  if (!calendarConfigured(workspace.id) || (productionOrigin && user.email?.toLowerCase() !== founderEmail()) ||
+      !/^[A-Za-z0-9_-]{43}$/.test(state)) return 'error'
   const code = params.get('code')
   const digest = hashContext(state)
   const states = admin.from('context_consents')
@@ -101,6 +111,7 @@ export async function finishCalendar({admin,workspace,user}: DriveActor, params:
   })
   const profile = await response.json()
   if (!response.ok || profile.email_verified !== true || typeof profile.email !== 'string' || typeof profile.sub !== 'string') return 'error'
+  if (productionOrigin && profile.email.toLowerCase() !== founderEmail()) return 'error'
   const conn = {id:randomUUID(),workspace_id:workspace.id,subject:profile.sub,email:profile.email}
   const saved = checked(await admin.rpc('context_calendar_connect',{w:workspace.id,actor:user.id,state_hash:digest,
     profile:{id:conn.id,subject:conn.subject,email:conn.email,credential:seal(result.refresh,conn)}}))
@@ -122,7 +133,7 @@ async function verifyCalendar(access: string, id: string) {
 }
 
 export async function calendarSettings(admin: ContextAdmin,w: string) {
-  const configured = calendarConfigured()
+  const configured = calendarConfigured(w)
   const [conn,selected] = configured ? await Promise.all([connection(admin,w),calendarSelection(admin,w)]) : [null,null]
   return { configured, email: conn?.email, selected, status: !configured?'Unavailable':selected?'Connected':'Disconnected',
     sync: selected?.synced_at ? Date.parse(selected.synced_at) : null, sources: [] }
@@ -186,7 +197,7 @@ export function calendarTimes(start: string,end: string,zone: string) {
 }
 
 export async function deliverCalendar(scope: DriveActor,site: string,issue: string) {
-  if (!calendarConfigured()) return false
+  if (!calendarConfigured(scope.workspace.id)) return false
   const {admin,workspace,user} = scope
   const approved = checked(await admin.from('dashboard_cases').select('dashboard_internal_tasks!inner(instruction,owner_id,context_calendar_deliveries(*)),restaurants!inner(workspace_id,active)')
     .eq('id',issue).eq('location_id',site).eq('stage','sent').eq('restaurants.workspace_id',workspace.id)
