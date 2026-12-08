@@ -161,13 +161,13 @@ if (comparisonLight && circuit && "ResizeObserver" in window) {
 }
 
 const issueSequence = document.querySelector("[data-issue-sequence]");
-if (issueSequence && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (issueSequence) {
   if ("IntersectionObserver" in window) {
     issueSequence.classList.add("is-armed");
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.intersectionRatio < .3) return;
-      issueSequence.classList.replace("is-armed", "is-playing");
-      observer.disconnect();
+      const visible = entry.intersectionRatio >= .3;
+      issueSequence.classList.toggle("is-playing", visible);
+      if (visible) issueSequence.classList.remove("is-armed");
     }, { threshold: .3 });
     observer.observe(issueSequence);
   } else {
