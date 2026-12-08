@@ -5,16 +5,20 @@ const chatId=()=>crypto.randomUUID();
 const scopedMessages=()=>B().chat.filter(m=>m.location===db.location);
 let saveChatView=Promise.resolve();
 const messageThread=m=>m.thread||legacyThread;
+// A full page load starts a blank conversation. History still reads saved turns.
+const pageChatViews=new Map();
+const chatScope=()=>JSON.stringify([db.business,db.location]);
 function activeChat(){
-  const selected=B().chatViews?.find(v=>v.location===db.location);
-  if(selected)return selected;
-  const recent=scopedMessages().at(-1);
-  return {location:db.location,thread:recent?messageThread(recent):legacyThread,issue:""};
+  const scope=chatScope();
+  let view=pageChatViews.get(scope);
+  if(!view){
+    view={location:db.location,thread:chatId(),issue:""};
+    pageChatViews.set(scope,view);
+  }
+  return view;
 }
 function selectChat(thread,issue=""){
-  const b=B();
-  b.chatViews=(b.chatViews||[]).filter(view=>view.location!==db.location);
-  b.chatViews.push({location:db.location,thread,issue});
+  pageChatViews.set(chatScope(),{location:db.location,thread,issue});
   if(HOSTED.preview)return;
   const location={locationId:locationId(db.location)};
   saveChatView=saveChatView.then(()=>requestWorkspace("chat-view",{thread,issue},location))

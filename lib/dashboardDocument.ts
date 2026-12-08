@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
 const root=path.join(process.cwd(),'workspace-ui')
-const styles=['styles','components','inbox','operations','overview','presentation','settings','chat']
+const styles=['styles','components','inbox','operations','overview','presentation','settings','chat','surface']
 const scripts=['data','ui','issues','management','workflows','dialogs','connections','savings','onboarding','receipts','chatTitles','chat','motion','overview','settings','commerce','membership','verified','service','billing','app']
 const brands={
   Slack:'slack-official.png', Discord:'discord.svg', Homebase:'homebase.png', Toast:'toast.png',
@@ -25,7 +25,9 @@ async function assemble(){
 }
 let bundle:ReturnType<typeof assemble>|undefined
 export async function dashboardDocument(model:unknown){
-  const {css,logo,js}=await (bundle??=assemble().catch(e=>{bundle=undefined;throw e}))
+  const {css,logo,js}=await (process.env.NODE_ENV === 'development'
+    ? assemble()
+    : (bundle??=assemble().catch(e=>{bundle=undefined;throw e})))
   const boot=JSON.stringify(model).replaceAll('<','\\u003c')
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Overview | Replova</title><meta name="description" content="Replova operational issue resolution workspace">

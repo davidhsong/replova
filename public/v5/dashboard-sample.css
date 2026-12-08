@@ -1,5 +1,4 @@
 html {
-  --sample-theme-duration: 500ms;
   --sample-reveal-ease: cubic-bezier(.32, .05, .22, 1);
   --sample-nav-duration: 650ms;
   --sample-assistant-duration: 760ms;
@@ -18,34 +17,9 @@ html, body { height: 100%; overflow: hidden; }
   scrollbar-color: var(--line) transparent;
 }
 .chatbody { scrollbar-width: none; }
-.sample-sidebar-toggle { display: none; }
 .sample-demo-link { display: inline-flex; margin-top: .75rem; text-decoration: none; }
 
 @media (min-width: 821px) {
-  .sidebar .collapsebtn, .top .desktopbtn { display: none; }
-  .sample-sidebar-toggle {
-    position: fixed;
-    z-index: 7;
-    top: 18px;
-    left: var(--side);
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 27px;
-    padding: 0;
-    transform: translateX(-50%);
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    background: var(--panel);
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .sample-sidebar-toggle:is(:hover, :focus-visible) { color: var(--ink); background: var(--subtle); }
-  .collapsed .sample-sidebar-toggle svg { transform: rotate(180deg); }
-  html:is([data-sample-stage="waiting"], [data-sample-stage="console"]) .sample-sidebar-toggle {
-    left: 0;
-    visibility: hidden;
-  }
   html:is([data-sample-stage="waiting"], [data-sample-stage="console"]) .sidebar {
     transform: translateX(-100%);
   }
@@ -71,15 +45,10 @@ html, body { height: 100%; overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html { transition-property: var(--sample-theme-colors, none); transition-duration: var(--sample-theme-duration); transition-timing-function: ease-in-out; }
-  .sidebar, .frame {
+  .sidebar, .frame, .sidebarEdge {
     transition-duration: var(--sample-nav-duration);
     transition-timing-function: var(--sample-reveal-ease);
   }
-  .sample-sidebar-toggle {
-    transition: left var(--sample-nav-duration) var(--sample-reveal-ease), visibility 0s;
-  }
-  .sample-sidebar-toggle svg { transition: transform .24s var(--sample-reveal-ease); }
   .work { transition: grid-template-columns var(--sample-assistant-duration) var(--sample-reveal-ease); }
   .chat-open:not(.chat-expanded) .assistant { animation: sample-assistant-in var(--sample-assistant-duration) var(--sample-reveal-ease) both; }
   html[data-sample-stage="console"] .frame { animation: sample-console-in .48s var(--ease-settle) both; }

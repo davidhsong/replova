@@ -31,7 +31,7 @@ test('Tap offers the same optional Google handoff for all ratings at the linked 
         assert.equal(body.p_encounter, encounter)
         assert.equal(body.p_placard, placard)
         ratings.push(body.p_rating)
-        saved ??= { isTest: false, comment: body.p_comment }
+        saved ??= { isTest: false, rating: body.p_rating, comment: body.p_comment }
         return json('received')
       }
       case '/rest/v1/rpc/tap_resume':
@@ -41,8 +41,9 @@ test('Tap offers the same optional Google handoff for all ratings at the linked 
         assert.equal(url.searchParams.get('placard_id'), 'eq.' + placard)
         assert.equal(url.searchParams.get('is_test'), 'eq.false')
         assert.equal(url.searchParams.get('restaurants.active'), 'eq.true')
-        assert.doesNotMatch(url.searchParams.get('select') ?? '', /rating|sentiment/)
+        assert.doesNotMatch(url.searchParams.get('select') ?? '', /sentiment/)
         return json(!saved || saved.isTest ? [] : [{
+          rating: saved.rating,
           location_id: location,
           restaurants: { workspace_id: workspace },
           ...(url.searchParams.get('select')?.endsWith(',comment') ? { comment: saved.comment } : {}),
@@ -103,6 +104,7 @@ test('Tap offers the same optional Google handoff for all ratings at the linked 
       lastReceipt = { headers: Object.fromEntries(receipt.headers), body: html }
       assert.match(lastReceipt.headers['content-security-policy'], /script-src 'sha256-[A-Za-z0-9+/=]+'/)
       assert.ok(html.includes('href="' + destination + '"'))
+      assert.equal(html.includes('Need help with this visit?'), rating <= 3)
       assert.match(html, /readonly rows="3"[^>]*>\nMy order was &lt;large&gt; &amp; fresh\.\nSecond line\.<\/textarea>/)
       assert.equal([...html.matchAll(/<script\b/g)].length, 1)
     }
@@ -125,7 +127,7 @@ test('Tap offers the same optional Google handoff for all ratings at the linked 
     process.env.GOOGLE_BUSINESS_WORKSPACE_INTEGRATION_ENABLED = 'false'
     requested.length = 0
     assert.doesNotMatch(await (await post(5)).text(), /Write a Google review|<textarea/)
-    assert.deepEqual(requested, ['/rest/v1/rpc/tap_submit'])
+    assert.deepEqual(requested, ['/rest/v1/rpc/tap_submit', '/rest/v1/tap_feedback'])
     encounterStatus = 'open'
     const form = await (await GET(new Request(url), context)).text()
     assert.match(form, /<form method="post"/)
@@ -150,7 +152,7 @@ async function verifyReceiptInBrowser(receipt, comment, destination) {
         await context.route(origin + '/**', async route => {
           const path = new URL(route.request().url()).pathname
           if (path === '/receipt') return route.fulfill(receipt)
-          if (['/v5/site.css', '/v5/journeys.css'].includes(path)) {
+          if (path === '/tap-form.css') {
             return route.fulfill({ body: await readFile('public' + path), contentType: 'text/css' })
           }
           return route.fulfill({ status: 404 })

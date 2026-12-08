@@ -182,7 +182,7 @@
   .shell .navigationSlot { overflow:visible; }
 }
 .shell .assistantToggle { background:var(--workspace-accent); }
-.shell .assistantToggle:hover { background:#404b62; }
+.shell .assistantToggle:hover { background:#423d38; }
 .attentionLink { display:grid; place-items:center; width:32px; height:32px; border-radius:5px; color:var(--workspace-ink); }
 .attentionLink:hover { background:var(--workspace-subtle); }
 .attentionLink svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
@@ -191,4 +191,37 @@
   .shell:not(.previewShell) .workspaceName { display:block; color:var(--workspace-ink); }
   .shell:not(.previewShell) .breadcrumbItem { display:none; }
   .headerActions { gap:4px; }
+}
+
+.shell:not(.previewShell) .header {
+  margin-inline: 12px;
+  border: 1px solid var(--workspace-rule);
+  border-radius: 13px;
+  background: var(--workspace-surface);
+}
+.shell:not(.previewShell) .assistantToggle { border-radius: 999px; }
+@media (min-width: 1100px) {
+  .shell:not(.previewShell) :is(.crumbToggle,.collapseButton) {
+    position: fixed;
+    top: 14px;
+    left: var(--rail);
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    padding: 4px;
+    border: 1px solid var(--workspace-rule);
+    border-radius: 7px;
+    background: var(--workspace-surface);
+    color: var(--workspace-muted);
+    transition: left var(--motion), background-color var(--motion), color var(--motion);
+  }
+  .shell:not(.previewShell) :is(.crumbToggle,.collapseButton):is(:hover,:focus-visible) {
+    background: var(--workspace-subtle);
+    color: var(--workspace-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell:not(.previewShell) :is(.crumbToggle,.collapseButton) { transition: none; }
 }

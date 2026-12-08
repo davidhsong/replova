@@ -140,15 +140,15 @@ function side(){
   const list=(title,pages)=>'<div class="navgroup"><div class="navlabel">'+title+'</div>'+pages.map(p=>'<button class="navitem '+(ui.page===p?"chosen":"")+'" title="'+(p==="Integrations"?"Connections":p)+'" '+(HOSTED.preview&&p!=="Overview"?'aria-disabled="true" ':'')+a("nav",p)+'>'+icon(navIcons[p],18)+'<span>'+(p==='Issues'?'Issue inbox':p==='Integrations'?'Connections':p)+'</span>'+(p==="Issues"&&ui.page!=="Issues"?'<small>'+scoped(B().issues).filter(x=>stageGroup(x.stage)==="attention").length+'</small>':"")+'</button>').join("")+'</div>';
   const navHidden=(HOSTED.preview&&["waiting","console"].includes(document.documentElement.dataset.sampleStage))||
     (typeof matchMedia==="function"&&matchMedia("(max-width:820px)").matches&&!ui.mobile);
-  return '<aside class="sidebar" '+(navHidden?"inert":"")+' ><div class="brand"><img src="'+LOGO+
-  '" alt="Replova"><strong>Replova</strong>'+ib("Collapse sidebar","collapse","","panel-left-close","collapsebtn")+'</div><button class="searchLink" aria-label="Search workspace" title="Search workspace"'+a("modal","search")+'>'+icon("search",17)+
+  return '<aside id="workspace-sidebar" class="sidebar" '+(navHidden?"inert":"")+' ><div class="brand"><img src="'+LOGO+
+  '" alt="Replova"><strong>Replova</strong></div><button class="searchLink" aria-label="Search workspace" title="Search workspace"'+a("modal","search")+'>'+icon("search",17)+
   '<span>Search</span><kbd>'+searchShortcut+'</kbd></button>'+list("Workspace",["Overview","Issues","Feedback","Savings"])+list("Management",["Devices","Integrations","Settings"])+
   '<div class="sidebottom"><button class="navitem"'+a("modal","help")+' title="Help & shortcuts">'+icon("circle-help",18)+
   '<span>Help & shortcuts</span></button><button class="account"'+a("modal","account")+'>' +businessAvatar(B())+'<span><b>'+esc(B().profile.name)+
   '</b><small>Workspace owner</small></span>'+icon("chevrons-up-down",14)+'</button></div></aside>'
 }
 function header(){
-  return '<header class="top"><div class="crumb">'+ib("Open navigation","mobile","","menu","mobilemenu iconbtn")+(db.collapsed?ib("Expand sidebar","collapse","","panel-left-open","desktopbtn iconbtn"):"")+'<button class="workspaceSwitch"'+a("modal","business")+'>'+icon("building-2",15)+'<span>'+esc(B().name)+'</span>'+icon("chevrons-up-down",12)+'</button><i>/</i><b>'+esc(ui.page==="Issues"?"Issue inbox":ui.page==="Integrations"?"Connections":ui.page)+'</b>'+(ui.issue?'<i>/</i><b>'+esc(ui.issue)+'</b>':"")+
+  return '<header class="top"><div class="crumb">'+ib("Open navigation","mobile","","menu","mobilemenu iconbtn")+'<button class="workspaceSwitch"'+a("modal","business")+'>'+icon("building-2",15)+'<span>'+esc(B().name)+'</span>'+icon("chevrons-up-down",12)+'</button><i>/</i><b>'+esc(ui.page==="Issues"?"Issue inbox":ui.page==="Integrations"?"Connections":ui.page)+'</b>'+(ui.issue?'<i>/</i><b>'+esc(ui.issue)+'</b>':"")+
   '</div><div class="topactions"><button class="locbtn"'+a("modal","location")+'>'+icon("map-pin",15)+'<span>'+esc(db.location)+'</span>'+icon("chevron-down",13)+
   '</button>'+themeControl()+'<span class="vline"></span><button class="bell iconbtn" title="Notifications" aria-label="Notifications"'+a("modal","notifications")+'>'+icon("bell",18)+(B().notices.some(n=>!n.read&&scoped(B().issues).some(i=>i.id===n.issue))?'<i></i>':"")+
   '</button><button class="askbtn" aria-label="Ask Replova"'+a("chat")+'>'+appLogo(15)+
@@ -166,6 +166,7 @@ function render(){
   const mount=$("#app");
   const rect=$(".assistant")?.getBoundingClientRect();
   document.documentElement.dataset.theme=db.theme;
+  document.documentElement.dataset.workspaceView=ui.page;
   document.body.className=[membershipEnded()?"billing-only":"",db.collapsed?"collapsed":"",ui.mobile?"nav-open":"",ui.chat?"chat-open":"",ui.expanded?"chat-expanded":""].join(" ");
   document.title=(ui.issue&&getIssue(ui.issue)?getIssue(ui.issue).title:ui.page==="Integrations"?"Connections":ui.page==="Settings"?ui.settings+" settings":ui.page)+" | Replova";
   if(ui.page==="tap"){
@@ -176,13 +177,18 @@ function render(){
     lastSurface="";prepareControls();return;
   }
   if(!mount.querySelector("#main")){
-    mount.innerHTML='<aside class="sidebar"></aside><button aria-label="Close navigation" class="navshade"'+a("mobile")+'></button><div class="frame"><header class="top"></header><div class="work"><main id="main"></main></div></div>';
+    mount.innerHTML='<aside class="sidebar"></aside><button type="button" class="sidebarEdge" aria-controls="workspace-sidebar"'+a("collapse")+'>'+icon("chevron-left",15)+'</button><button aria-label="Close navigation" class="navshade"'+a("mobile")+'></button><div class="frame"><header class="top"></header><div class="work"><main id="main"></main></div></div>';
   }
   const renderers={Overview:overviewPage,Issues:()=>ui.issue?issuePage(getIssue(ui.issue)):issuesPage(),Savings:savingsPage,Feedback:feedbackPage,Devices:devicesPage,Integrations:integrationsPage,Settings:settingsPage};
   const main=$("#main"),surface=[db.business,db.location,ui.page,ui.issue].join("|");
   const context=surface+"|"+(ui.issue?ui.tab:ui.page==="Settings"?ui.settings:ui.page==="Issues"?ui.group+"/"+ui.selectedCase:"");
   const changed=patchContent(main,renderers[ui.page](),context,true);
   shellPiece($(".sidebar"),side());shellPiece($(".top"),header());
+  const sidebarToggle=$(".sidebarEdge"), sidebarLabel=db.collapsed?"Expand sidebar":"Collapse sidebar";
+  sidebarToggle.setAttribute("aria-label",sidebarLabel);sidebarToggle.title=sidebarLabel;
+  sidebarToggle.setAttribute("aria-expanded",String(!db.collapsed));
+  const themeToggle=$(".modeSwitch"), dark=db.theme==="dark";
+  themeToggle.setAttribute("aria-checked",String(dark));themeToggle.title=dark?"Switch to light mode":"Switch to dark mode";
   if(changed){
     const target=surface===lastSurface&&main.querySelector(".detailContent,.settingscontent,.caseReader,.appGrid,.savingsPage,.briefMetrics,#feedbackList");
     const visible=target&&target.getClientRects().length?target:null;

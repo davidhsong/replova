@@ -1,50 +1,67 @@
 import { createHash } from 'node:crypto'
-import { escapePublicHtml, publicV5Response, publicV5Template } from './publicV5'
-import type { TapReviewHandoff } from './tapReviewHandoff'
+import { escapePublicHtml as html, publicV5Response } from './publicV5'
+import type { TapReceiptDetails } from './tapReviewHandoff'
 
-export function tapDocument(content: string, status = 200) {
-  return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visit feedback | Replova</title><link rel="icon" href="/favicon.ico?v=navy64"><link rel="stylesheet" href="/replova-design.css"><link rel="stylesheet" href="/tap-form.css"></head><body><main><img src="/brand/logos/logo-primary-light.svg?v=arrow2" width="89" height="25" alt="Replova">${content}</main></body></html>`,
-    {
-      status,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'private, no-store',
-        'Referrer-Policy': 'no-referrer',
-        'X-Robots-Tag': 'noindex, nofollow',
-        'Content-Security-Policy':
-          "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-      },
-    },
-  )
+export async function tapDocument(content: string, status = 200, script?: string) {
+  const response = publicV5Response('feedback', `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#181716"><title>Visit feedback | Replova</title>
+<link rel="icon" href="/brand/social/company-linkedin-logo.png"><link rel="stylesheet" href="/tap-form.css"></head>
+<body><a class="guestSkip" href="#main">Skip to feedback</a><div class="guestShell">
+<header class="guestMast"><span class="guestBrand"><img src="/brand/social/company-linkedin-logo.png" width="26" height="26" alt="">Replova</span></header>
+<main class="guestPanel" id="main">${content}</main>
+<footer class="guestFoot"><a href="/privacy">Privacy</a></footer>
+</div></body></html>`, status, true)
+  if (!script) return response
+  const body = await response.text()
+  const hash = createHash('sha256').update(script).digest('base64')
+  response.headers.set('Content-Security-Policy', response.headers.get('Content-Security-Policy') + "; script-src 'sha256-" + hash + "'")
+  return new Response(body.replace('</body>', () => '<script>' + script + '</script></body>'), response)
 }
 
-export async function renderTapForm(
+export function renderTapForm(
   name: string,
   encounter: string,
   test: boolean,
   error = '',
   comment = '',
+  selectedRating = '',
 ) {
-  const template = await publicV5Template('feedback')
-  const markup = template
-    .replace(/<div class="previewNote">[\s\S]*?<\/div>|<noscript>[\s\S]*?<\/noscript>/g, '')
-    .replace('<p class="kicker">Guest feedback</p>', () => '<p class="kicker">' + escapePublicHtml(name) + (test ? ' · Test submission' : '') + '</p>')
-    .replace('<form data-flow="feedback" autocomplete="off" novalidate><fieldset disabled>',
-      '<form method="post" action="?visit=' + encodeURIComponent(encounter) + (test ? '&amp;test=1' : '') +
-      '"><fieldset><input type="hidden" name="encounter" value="' + escapePublicHtml(encounter) + '">')
-    .replace('id="visit-note" maxlength="1200"', 'id="visit-note" name="comment" maxlength="2000" aria-describedby="privacy-hint"')
-    .replace('</textarea>', () => escapePublicHtml(comment) + '</textarea><p class="fieldHint" id="privacy-hint">Please leave out names, contact details and other personal information.</p>')
-    .replace('<p class="formError" role="alert" hidden></p>', () => error ? '<p class="formError" role="alert">' + escapePublicHtml(error) + '</p>' : '')
-    .replace('Submit sample feedback', 'Submit feedback')
-  return publicV5Response('feedback', markup, error ? 422 : 200, true)
+  const action = '?visit=' + encodeURIComponent(encounter) + (test ? '&amp;test=1' : '')
+  const ratings = [1, 2, 3, 4, 5].map(value =>
+    '<label><input type="radio" name="rating" value="' + value + '" aria-label="' + value + ' out of 5" required' +
+    (String(value) === selectedRating ? ' checked' : '') +
+    '><span>' + value + '</span></label>',
+  ).join('')
+  return tapDocument(
+    `<header class="guestIntro">
+      <p class="guestLocation">${html(name)}</p>
+      <h1>How was <em>your visit?</em></h1>
+      <p>Send private feedback directly to the business.</p>
+    </header>
+    <form method="post" action="${action}">
+      <input type="hidden" name="encounter" value="${html(encounter)}">
+      <fieldset>
+        <legend>Visit rating</legend>
+        <div class="guestRatings">${ratings}</div>
+        <div class="guestScale" aria-hidden="true"><span>Poor</span><span>Excellent</span></div>
+      </fieldset>
+      <div class="guestNote">
+        <label for="visit-note">What would you like us to know? <small>Optional</small></label>
+        <textarea id="visit-note" name="comment" maxlength="2000" rows="3" aria-describedby="privacy-hint" placeholder="What went well or could be better?">${html(comment)}</textarea>
+        <p id="privacy-hint">Leave out names and contact details.</p>
+      </div>
+      ${error ? '<p class="guestError" role="alert">' + html(error) + '</p>' : ''}
+      <div class="guestActions"><button class="guestPill" type="submit">Submit feedback <span aria-hidden="true">&rarr;</span></button></div>
+    </form>`,
+    error ? 422 : 200,
+  )
 }
 
 const copyReceiptComment = `
 const button = document.getElementById('copy-review-comment')
 const comment = document.getElementById('review-comment')
 const status = document.getElementById('copy-review-status')
-
 button.hidden = false
 button.addEventListener('click', async () => {
   try {
@@ -59,51 +76,31 @@ button.addEventListener('click', async () => {
 })
 `
 
-export async function renderTapReceipt(handoff?: TapReviewHandoff) {
-  const copy = handoff?.comment
-    ? `<div class="receiptComment formField">
-        <div class="receiptCommentHeader">
-          <label for="review-comment">Your comment</label>
-          <button class="receiptCopy" type="button" id="copy-review-comment" hidden>Copy comment</button>
-        </div>
-        <textarea id="review-comment" readonly rows="3" aria-describedby="copy-review-status">
-${escapePublicHtml(handoff.comment)}</textarea>
-        <p id="copy-review-status" role="status">You can reuse your comment in your public review.</p>
-      </div>`
-    : ''
-  const review = handoff
-    ? `<section class="reviewHandoff" aria-labelledby="public-review-title">
-        <div class="receiptReviewText">
-          <p class="kicker">Optional public review</p>
-          <h2 id="public-review-title">Share your experience</h2>
-          <p>Reviews you post on Google are public.</p>
-        </div>
-        <a class="button light block receiptWrite" href="${escapePublicHtml(handoff.url)}" target="_blank" rel="noopener noreferrer">
-          Write a Google review<span class="receiptArrow" aria-hidden="true"></span>
+export function renderTapReceipt({ rating, review }: TapReceiptDetails = {}) {
+  const lowRating = rating !== undefined && rating <= 3
+  const reviewCard = review
+    ? `<section class="guestSection reviewHandoff" aria-labelledby="public-review-title">
+        <h2 id="public-review-title">Share your experience</h2>
+        <p>You can also post a public review on Google.</p>
+        ${review.comment ? `<div class="receiptComment">
+          <div class="receiptCommentHeader"><label for="review-comment">Your comment</label>
+          <button class="guestQuiet" type="button" id="copy-review-comment" hidden>Copy comment</button></div>
+          <textarea id="review-comment" readonly rows="3" aria-describedby="copy-review-status">
+${html(review.comment)}</textarea>
+          <p id="copy-review-status" role="status">Copy your comment if you want to reuse it.</p>
+        </div>` : ''}
+        <a class="guestPill receiptWrite" href="${html(review.url)}" target="_blank" rel="noopener noreferrer">
+          Write a Google review <span aria-hidden="true">&rarr;</span>
         </a>
-        ${copy}
-      </section>`
-    : ''
-  const template = await publicV5Template('feedback-received')
-  const markup = template
-    .replace('class="journey" data-page="feedback-received"', 'class="journey tapReceipt" data-page="feedback-received"')
-    .replace(/<a class="topLink" href="[^"]+">Book a demo<\/a>/, '')
-    .replace(/<main id="main"[\s\S]*?<\/main>/, () => `<main id="main" class="flowMain">
-      <div class="receiptCard">
-        <header class="receiptConfirmation">
-          <span class="receiptCheck" aria-hidden="true"></span>
-          <div><h1>Feedback received</h1><p>Your feedback was shared privately with the business.</p></div>
-        </header>
-        ${review}
-      </div>
-    </main>`)
-  const response = publicV5Response('feedback-received', markup, 200, true)
-  if (!handoff?.comment) return response
-
-  // The form stays script-free. This receipt allows only the clipboard script.
-  const html = await response.text()
-  const scriptHash = createHash('sha256').update(copyReceiptComment).digest('base64')
-  const policy = response.headers.get('Content-Security-Policy')
-  response.headers.set('Content-Security-Policy', policy + "; script-src 'sha256-" + scriptHash + "'")
-  return new Response(html.replace('</body>', () => '<script>' + copyReceiptComment + '</script></body>'), response)
+      </section>` : ''
+  return tapDocument(`<header class="guestIntro">
+      <span class="receiptCheck" aria-hidden="true">&#10003;</span>
+      <h1>Feedback <em>received.</em></h1>
+      <p>${lowRating ? 'We’re sorry your visit fell short. Your feedback was sent privately to the business.' : 'Your feedback was received and shared privately with the business.'}</p>
+    </header>
+    ${reviewCard}
+    ${lowRating ? `<section class="guestSection" aria-labelledby="guest-help">
+      <h2 id="guest-help">Need help with this visit?</h2>
+      <p>If you’re still at the location, ask a team member for help. Your feedback is anonymous, so the business can’t reply directly to this submission.</p>
+    </section>` : ''}`, 200, review?.comment ? copyReceiptComment : undefined)
 }

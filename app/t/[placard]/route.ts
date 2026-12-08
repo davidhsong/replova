@@ -12,8 +12,8 @@ const retry = () =>
     '<h1 class="heading-text">Please <span class="heading-accent">try again</span></h1><p>We could not reach the feedback service. Please refresh this page.</p>',
     503,
   )
-async function receipt(placard: string, encounter: string, comment?: string) {
-  const handoff = await getTapReviewHandoff(getSupabaseAdmin(), placard, encounter, comment)
+async function receipt(placard: string, encounter: string, test: boolean, comment?: string) {
+  const handoff = await getTapReviewHandoff(getSupabaseAdmin(), placard, encounter, comment, test)
     .catch(() => undefined)
   return renderTapReceipt(handoff)
 }
@@ -44,7 +44,11 @@ export async function GET(request: Request, { params }: Context) {
     if (error) return retry()
     const row = data?.[0]
     if (!row) return unavailable()
-    if (row.status === 'received') return receipt(placard, visit)
+    if (query.get('review') === 'google') {
+      if (process.env.NODE_ENV !== 'development' || !test || !row.is_test || row.status !== 'received') return unavailable()
+      return tapDocument('<header class="guestIntro"><h1>Your comment <em>is ready.</em></h1><p>You can paste it into a public review and edit it before you post.</p></header>')
+    }
+    if (row.status === 'received') return receipt(placard, visit, row.is_test)
     return row.status === 'open' ? renderTapForm(row.business, visit, row.is_test) : expired(placard, test)
   }
   const { data, error } = await getSupabaseAdmin().rpc('tap_open', {
@@ -77,6 +81,7 @@ export async function POST(request: Request, { params }: Context) {
       test,
       'Choose a rating from 1 to 5 and keep your comment under 2,001 characters.',
       comment.slice(0, 2000),
+      rating,
     )
   }
   const { data, error } = await getSupabaseAdmin().rpc('tap_submit', {
@@ -86,11 +91,11 @@ export async function POST(request: Request, { params }: Context) {
     p_comment: comment,
   })
   if (error) return retry()
-  if (data === 'received') return receipt(placard, id, comment)
+  if (data === 'received') return receipt(placard, id, test, comment)
   if (data === 'expired') {
     const prior = await getSupabaseAdmin().rpc('tap_resume', { p_placard: placard, p_encounter: id })
     if (prior.error) return retry()
-    if (prior.data?.[0]?.status === 'received') return receipt(placard, id, comment)
+    if (prior.data?.[0]?.status === 'received') return receipt(placard, id, prior.data[0].is_test, comment)
   }
   return data === 'closed' ? unavailable() : expired(placard, test)
 }

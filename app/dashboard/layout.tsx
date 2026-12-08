@@ -30,7 +30,7 @@ async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
   if (pathname === '/dashboard/applicants') {
     const { user } = await dashboardIdentity()
     if (!await isCareerAdminEmail(user.email)) redirect('/dashboard')
-    return <main id="main-content">{children}</main>
+    return <div className="workspace-design applicants-view"><main id="main-content">{children}</main></div>
   }
 
   const loaded = await Promise.all([

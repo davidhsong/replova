@@ -190,7 +190,7 @@ function handleAction(id,ref){
   case "test-device":return window.open(deviceUrl(d)+"?test=1","_blank","noopener");
   case "device-open":return window.open(deviceUrl(d),"_blank","noopener");
   case "chat":
-    if(!ui.chat&&ui.page==="Issues"&&!b.chatViews?.some(view=>view.location===db.location)&&!scopedMessages().length){
+    if(!ui.chat&&ui.page==="Issues"&&!activeChat().issue&&!threadMessages().length&&!draftText()){
       const selected=scopedIssue(ui.issue||ui.selectedCase);
       if(selected)selectChat(activeChat().thread,selected.id);
     }
@@ -292,4 +292,5 @@ if(!location.hash&&HOSTED.route)history.replaceState(null,"","#"+HOSTED.route);
 ui.chat=HOSTED.openChat;
 readRoute();
 render();
+enableThemeMotion();
 if(!HOSTED.preview)loadVerified();

@@ -22,9 +22,9 @@ async function refreshWorkspace(){
     location.reload();throw Error("Workspace access changed.");
   }
   const model=await res.json();
-  const views=B().chatViews,basket=B().commerce.basket;
+  const basket=B().commerce.basket;
   Object.assign(HOSTED,model);
-  model.state.chatViews=views;model.state.commerce.basket=basket;
+  model.state.commerce.basket=basket;
   db.businesses[0]=model.state;
   if(db.location!=="All locations"&&!model.state.locs.includes(db.location))db.location="All locations";
   db.theme=model.theme;
@@ -107,57 +107,37 @@ function persistTurn(msg){
   save.catch(failure).finally(()=>savingTurns.delete(save));
 }
 let appearanceRequest=Promise.resolve();
-let previewThemeRevision=0;
-function chooseTheme(next){
-  if(!["light","dark"].includes(next))return;
-  const fromHeader=document.activeElement?.classList.contains("modeSwitch");
-  function applyTheme(syncPreview){
-    db.theme=next;
-    if(syncPreview){
-      document.documentElement.dataset.theme=next;
-      syncPreview();
-    }
-    render();
-    if(fromHeader)$(".modeSwitch")?.focus({preventScroll:true});
-    else document.querySelector('[data-act="set-theme"][aria-pressed="true"]')?.focus({preventScroll:true});
+function enableThemeMotion(){
+  if(typeof CSS.registerProperty!=="function")return;
+  const colors=[
+    "--canvas","--sidebar","--panel","--subtle","--line","--ink","--muted","--faint",
+    "--green","--green-bg","--amber","--amber-bg","--blue","--blue-bg","--violet","--violet-bg",
+    "--red","--red-bg","--teal","--teal-bg","--main","--button-ink","--focus","--selected","--ghost",
+  ];
+  const root=document.documentElement, styles=getComputedStyle(root);
+  for(const name of colors){
+    CSS.registerProperty({name,syntax:"<color>",inherits:true,initialValue:styles.getPropertyValue(name).trim()});
   }
+  root.style.setProperty("--workspace-theme-colors",colors.join(", "));
+}
+function chooseTheme(next){
+  if(!["light","dark"].includes(next)||db.theme===next)return;
+  const fromHeader=document.activeElement?.classList.contains("modeSwitch");
+  const root=document.documentElement, start=document.timeline.currentTime;
+  db.theme=next;
+  render();
+  if(fromHeader)$(".modeSwitch")?.focus({preventScroll:true});
+  else document.querySelector('[data-act="set-theme"][aria-pressed="true"]')?.focus({preventScroll:true});
   if(HOSTED.preview){
-    const revision=++previewThemeRevision;
-    function syncBackdrop(duration,start=document.timeline.currentTime){
-      if(revision===previewThemeRevision){
-        window.frameElement?.dispatchEvent(new CustomEvent("replova:preview-theme",{
-          detail:{theme:db.theme,duration,startTime:performance.timeOrigin+start},
-        }));
-      }
+    const duration=hasMotion()?parseFloat(getComputedStyle(root).getPropertyValue("--workspace-theme-duration")):0;
+    for(const animation of root.getAnimations()){
+      if(animation.transitionProperty?.startsWith("--"))animation.startTime=start;
     }
-    if(!hasMotion()){
-      applyTheme(()=>syncBackdrop(0));
-    }else if(document.documentElement.style.getPropertyValue("--sample-theme-colors")){
-      const duration=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sample-theme-duration"));
-      applyTheme(()=>{
-        const root=document.documentElement;
-        const start=document.timeline.currentTime;
-        // Both documents interpolate from the same point on the browser clock.
-        for(const animation of root.getAnimations()){
-          if(animation.transitionProperty?.startsWith("--"))animation.startTime=start;
-        }
-        syncBackdrop(duration,start);
-      });
-    }else{
-      const app=$("#app");
-      const fade=app.animate([{opacity:1},{opacity:.35}],{duration:140,fill:"forwards"});
-      fade.onfinish=()=>{
-        fade.cancel();
-        if(revision!==previewThemeRevision)return;
-        const duration=240;
-        const start=document.timeline.currentTime;
-        applyTheme(()=>syncBackdrop(duration,start));
-        app.animate([{opacity:.35},{opacity:1}],{duration,easing:"ease-in-out"}).startTime=start;
-      };
-    }
+    window.frameElement?.dispatchEvent(new CustomEvent("replova:preview-theme",{
+      detail:{theme:next,duration,startTime:performance.timeOrigin+start},
+    }));
     return;
   }
-  applyTheme();
   appearanceRequest=appearanceRequest.then(()=>requestWorkspace("theme",{value:next})).then(()=>toast("Appearance updated"))
     .catch(()=>toast("Unable to save appearance. Try again."));
 }

@@ -54,20 +54,22 @@
 }
 
 .workspace-design {
-  --workspace-canvas:#f7f6f3; --workspace-surface:#fff; --workspace-subtle:#eeece8;
-  --workspace-ink:#232429; --workspace-muted:#5d5a60; --workspace-rule:#e1dfdb;
-  --workspace-accent:#303747; --accent:#36445d; --workspace-gutter:clamp(16px,2.4cqw,32px);
-  --rail-background:#262830; --rail-hover:#30343f; --rail-active:#3d4352;
-  --rail-text:#f6f3ef; --rail-muted:#c1bfca;
+  --workspace-canvas:#f5f3f0; --workspace-surface:#fcfbf9; --workspace-subtle:#eeece8;
+  --workspace-ink:#23211f; --workspace-muted:#605c57; --workspace-rule:#ddd9d4;
+  --workspace-accent:#262421; --accent:#322f2c; --workspace-gutter:clamp(16px,2.4cqw,32px);
+  --rail-background:#1c1b1a; --rail-hover:#ffffff12; --rail-active:#302e2c;
+  --rail-text:#f5f2ee; --rail-muted:#c1bbb4;
   --chart-primary:#485575; --chart-secondary:#aeb4c4; --chart-light:#dadde5;
-  --panel-radius:8px; --control-radius:5px;
+  --panel-radius:13px; --control-radius:8px;
   --bg:var(--workspace-canvas); --surface:var(--workspace-surface); --line:var(--workspace-rule);
+  --surface-2:var(--workspace-subtle); --surface-3:var(--workspace-subtle); --line-md:var(--workspace-rule);
+  --accent-sub:var(--workspace-subtle); --accent-line:var(--workspace-rule);
   --t1:var(--workspace-ink); --t2:var(--workspace-ink); --t3:var(--workspace-muted); --t4:var(--workspace-muted);
   --pos:var(--status-positive); --warn:var(--status-attention); --neg:var(--status-critical);
   --err:var(--status-critical); --gold:#895900;
 }
 .workspace-design #main-content h1,.workspace-design #main-content h1.editorial-title {
-  font:480 clamp(32px,3cqw,43px)/1.1 var(--editorial-face); letter-spacing:-.035em; color:var(--workspace-ink);
+  font:365 clamp(32px,3cqw,43px)/1.1 var(--editorial-face); letter-spacing:-.035em; color:var(--workspace-ink);
 }
 .workspace-design #main-content .heading-accent { color:var(--workspace-muted); }
 .workspace-design #main-content.main h2 { font:550 18px/1.28 var(--interface-face); letter-spacing:-.03em; }
@@ -80,3 +82,11 @@
 .workspace-design #main-content :is(.btn-primary,.pilot-button.primary) { background:var(--workspace-accent); color:white; }
 .workspace-design #main-content :is(.btn,.pilot-button) { min-height:34px; border-radius:var(--control-radius); }
 .workspace-design #main-content .page-header { padding-inline:var(--workspace-gutter); }
+
+.applicants-view {
+  min-height: 100dvh;
+  background: var(--workspace-canvas);
+  color: var(--workspace-ink);
+}
+.applicants-view #main-content { max-width: 1320px; margin-inline: auto; }
+.applicants-view .page-header { border-color: var(--workspace-rule); }

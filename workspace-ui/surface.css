@@ -1,0 +1,331 @@
+@font-face {
+  font-family: Inter;
+  src: url("/fonts/inter-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Newsreader;
+  src: url("/fonts/newsreader-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+html {
+  --canvas: #f5f3f0;
+  --sidebar: #efede9;
+  --panel: #fcfbf9;
+  --subtle: #eeece8;
+  --line: #ddd9d4;
+  --ink: #23211f;
+  --muted: #605c57;
+  --faint: #645f59;
+  --main: #262421;
+  --button-ink: #f8f6f3;
+  --workspace-theme-duration: 500ms;
+  --top-band: 64px;
+  --shell-motion: 380ms;
+  --shell-ease: cubic-bezier(.22,.75,.25,1);
+  --nav-hover: rgb(30 25 20 / .06);
+  --display-face: Newsreader, Georgia, serif;
+}
+html[data-theme="dark"] {
+  --canvas: #181716;
+  --sidebar: #1c1b1a;
+  --panel: #222120;
+  --subtle: #2b2927;
+  --line: #3b3835;
+  --ink: #f5f2ee;
+  --muted: #c1bbb4;
+  --faint: #a9a39d;
+  --main: #efece8;
+  --button-ink: #20201f;
+  --nav-hover: rgb(255 255 255 / .07);
+}
+body { font-family: Inter, Arial, sans-serif; }
+
+.top {
+  min-width: 0;
+  margin: 12px 14px 0;
+  height: 52px;
+  padding-inline: 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+}
+.brand strong { font-weight: 540; }
+.sidebarEdge { display: none; }
+.account, .sidebar .navitem, .sidebar .searchLink { border-radius: 8px; }
+.sidebar .account:is(:hover, :focus-visible),
+.sidebar :is(.navitem, .searchLink):is(:hover, :focus-visible) {
+  color: var(--ink);
+  background: var(--nav-hover);
+  box-shadow: none;
+}
+.sidebar .navitem.chosen { background: var(--subtle); }
+
+.work > main .page-head h1 {
+  color: var(--ink);
+  font: 365 clamp(29px, 3vw, 43px)/1.03 var(--display-face);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.work > main :is(.appCard,.briefFocus,.setupCard,.impactMetrics,.inboxSplit,.summaryband,.directoryTools .tabs,.impactTools .tabs) {
+  border-radius: 13px;
+}
+.work > main :is(.appCard,.briefFocus,.setupCard) { background: var(--panel); }
+.work :is(.btn.primary, .askbtn), #dialog .btn.primary { border-radius: 999px; }
+#dialog, .assistant { border-radius: 14px; }
+.work .assistant .chatbody { scrollbar-color: var(--line) transparent; }
+@media (min-width: 821px) {
+  body.chat-open:not(.chat-expanded) .work .assistant { height: calc(100dvh - var(--top-band)); }
+}
+@media (821px <= width <= 1200px) {
+  body.chat-open:not(.chat-expanded) .work .assistant { top: var(--top-band); }
+}
+
+.settingsLayout { grid-template-columns: minmax(174px,202px) minmax(0,740px); gap: clamp(18px, 3vw, 40px); }
+.settingsRail {
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+.settingFind label { background: var(--canvas); border-radius: 8px; }
+.settingsRail .railItem,
+.settingsRail .settingHit { border-radius: 7px; box-shadow: none; }
+.settingsRail :is(.railItem, .settingHit):is(:hover, :focus-visible) { background: var(--nav-hover); }
+.settingsRail .railItem[aria-current="page"] { background: var(--subtle); }
+.settingscontent.ownerPanel {
+  padding: clamp(15px,3vw,25px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.settingIntro { border-bottom: 0; padding-bottom: 19px; }
+.settingIntro h2 { font: 380 clamp(25px, 2.5vw, 34px)/1.08 var(--display-face); }
+.settingIntro p, .ownerPanel .quietCopy { color: var(--muted); }
+.ownerPanel .settingBlock {
+  margin-bottom: 12px;
+  padding: clamp(12px,2vw,18px);
+  border: 0;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--subtle) 64%, var(--panel));
+}
+.ownerPanel .settingHeading h3 { font-size: 15px; font-weight: 570; }
+.ownerPanel .formFoot { margin-bottom: 16px; }
+.ownerPanel .choice, .ownerPanel .themeChoice { background: var(--panel); }
+.ownerPanel .choice:has(:checked), .ownerPanel .themeChoice[aria-pressed="true"] { border-color: var(--muted); }
+.ownerPanel .formFoot .btn { border-radius: 999px; }
+
+.modeSwitch { --mode-travel: 20px; }
+.modeSwitch::before { background: var(--panel); }
+.modeSwitch[aria-checked="true"]::before { transform: translateX(var(--mode-travel)); }
+
+@media (min-width: 821px) {
+  .sidebarEdge {
+    position: fixed;
+    display: grid;
+    place-items: center;
+    left: var(--side);
+    top: 22px;
+    z-index: 7;
+    width: 27px;
+    height: 27px;
+    transform: translateX(-50%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: var(--muted);
+  }
+  .sidebarEdge:is(:hover,:focus-visible) { background: var(--subtle); color: var(--ink); }
+  .collapsed .sidebarEdge svg { transform: rotate(180deg); }
+  html:is([data-sample-stage="waiting"], [data-sample-stage="console"]) .sidebarEdge {
+    left: 0;
+    visibility: hidden;
+  }
+}
+@media (max-width: 820px) {
+  body.chat-open:not(.chat-expanded) .work .assistant {
+    top: var(--top-band);
+    height: calc(100dvh - var(--top-band));
+  }
+}
+@media (max-width: 1050px) {
+  .settingsLayout { grid-template-columns: minmax(159px, 180px) minmax(0, 1fr); }
+}
+@media (max-width: 650px) {
+  html { --top-band: 58px; }
+  .top { margin: 6px 8px 0; padding-inline: 6px; border-radius: 11px; }
+  .settingsLayout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 540px) {
+  .top .workspaceSwitch { position: relative; gap: 3px; }
+  .top .workspaceSwitch > svg:first-child { display: block; flex: none; }
+  .top .workspaceSwitch > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .modeSwitch { width: 42px; height: 26px; --mode-travel: 16px; border-radius: 999px; }
+  .modeSwitch::before { display: block; width: 19px; }
+  .modeSwitch span,
+  .modeSwitch[aria-checked] span:first-child,
+  .modeSwitch[aria-checked] span:last-child { display: grid; width: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    transition-property: var(--workspace-theme-colors, none);
+    transition-duration: var(--workspace-theme-duration);
+    transition-timing-function: ease-in-out;
+  }
+  .sidebar, .frame, .sidebarEdge {
+    transition-duration: var(--shell-motion);
+    transition-timing-function: var(--shell-ease);
+  }
+  .sidebarEdge { transition-property: left, color, background-color; }
+  .sidebarEdge svg { transition: transform 260ms var(--shell-ease); }
+  .modeSwitch::before { transition: transform var(--workspace-theme-duration) var(--shell-ease); }
+  .sidebar .account, .settingsRail :is(.railItem, .settingHit) {
+    transition: background-color 220ms var(--shell-ease), color 220ms var(--shell-ease);
+  }
+}
+
+/* Use the same inset from the sidebar edge even while the rail moves. */
+@media (min-width: 821px) {
+  .top { margin-inline-start: 25px; }
+}
+
+html[data-workspace-view="Settings"] .pickerTrigger::after,
+html[data-workspace-view="Settings"] .settingsLayout details > summary::after {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted);
+  font: 400 1rem/1 Inter, Arial, sans-serif;
+  text-align: center;
+  transform-origin: center;
+}
+html[data-workspace-view="Settings"] .settingsLayout details > summary::after { margin-left: auto; }
+html[data-workspace-view="Settings"] .pickerTrigger[aria-expanded="true"]::after,
+html[data-workspace-view="Settings"] .settingsLayout details[open] > summary::after {
+  transform: rotate(405deg);
+}
+
+@supports (appearance: base-select) {
+  html[data-workspace-view="Settings"] select::picker-icon {
+    content: "+";
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    color: var(--muted);
+    font: 400 1rem/1 Inter, Arial, sans-serif;
+    transform-origin: center;
+    rotate: 0deg;
+  }
+  html[data-workspace-view="Settings"] select:open::picker-icon { rotate: 405deg; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-workspace-view="Settings"] .pickerTrigger::after,
+  html[data-workspace-view="Settings"] .settingsLayout details > summary::after {
+    transition: transform 240ms var(--shell-ease);
+  }
+  @supports (appearance: base-select) {
+    html[data-workspace-view="Settings"] select::picker-icon { transition: rotate 240ms var(--shell-ease); }
+  }
+}
+
+.ownerPanel .roleDisclosure {
+  margin-top: 12px;
+  border-radius: 9px;
+  background: var(--panel);
+}
+.ownerPanel .roleDisclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 560;
+}
+.ownerPanel .roleDisclosure > summary::-webkit-details-marker { display: none; }
+.ownerPanel .roleDisclosure > summary:is(:hover, :focus-visible) { background: var(--nav-hover); box-shadow: none; }
+.ownerPanel .roleDescription { padding: 0 12px 12px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+.ownerPanel .settingBlock:has(#setting-access) .kv { border: 0; }
+.ownerPanel .permissionsLink {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  margin-top: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: .8rem;
+  text-decoration: none;
+}
+.ownerPanel .permissionsLink:is(:hover, :focus-visible) {
+  color: var(--ink);
+  background: var(--nav-hover);
+  box-shadow: none;
+}
+.ownerPanel :is([data-form="preferences"], [data-form="autonomy"], [data-form="profile"]) .formFoot .btn {
+  width: fit-content;
+  min-height: 32px;
+  padding: 5px 16px;
+  border: 0;
+  border-radius: 999px;
+  font-size: .76rem;
+  font-weight: 640;
+  line-height: 1.34;
+}
+.ownerPanel :is([data-form="preferences"], [data-form="autonomy"], [data-form="profile"]) .formFoot .btn:hover {
+  background: color-mix(in srgb, var(--main), var(--canvas) 18%);
+}
+
+.businessBrief .briefMetrics, .savingsPage .impactMetrics { border: 0; gap: 10px; }
+.businessBrief .briefMetrics > button, .savingsPage .impactMetrics > div {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 18px);
+  border: 0;
+  border-radius: 11px;
+  background: var(--panel);
+}
+.businessBrief .briefMetrics > button:is(:hover, :focus-visible) { background: var(--subtle); }
+.businessBrief .briefDisclosure {
+  margin-block: 7px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--panel);
+}
+.businessBrief .briefDisclosure > summary {
+  padding: 12px 15px;
+  border-radius: inherit;
+}
+.businessBrief .briefDisclosure > summary:is(:hover, :focus-visible) { background: var(--nav-hover); }
+.businessBrief .briefDisclosure .disclosureBody { padding: 3px 15px 14px; }
+.businessBrief .briefAsOf { border: 0; }
+
+.tabs:has(> [data-act="sentiment"]) { gap: 6px; padding: 3px; border: 0; }
+.tabs > [data-act="sentiment"] { padding: 6px 13px; border-radius: 8px; }
+.tabs > [data-act="sentiment"]:is(:hover, :focus-visible, .active) {
+  background: var(--nav-hover);
+  color: var(--ink);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.tabs > [data-act="sentiment"].active::after { display: none; }
+
+@media (max-width: 480px) {
+  .savingsPage .impactMetrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tabs > [data-act="sentiment"] { padding-inline: 11px; }
+}

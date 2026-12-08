@@ -90,7 +90,7 @@
   z-index: 1;
   margin: 0 12px;
   padding: 8px 0;
-  border-top: 1px solid #ffffff2a;
+  border-top: 0;
 }
 .sidebar .userFooter {
   display: grid;
@@ -100,12 +100,12 @@
   gap: 8px;
   padding: 6px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 8px;
   background: transparent;
   color: var(--rail-text);
   cursor: pointer;
 }
-.sidebar .userFooter:hover, .sidebar .userFooter[aria-expanded=true] { background: var(--rail-hover); }
+.sidebar .userFooter:is(:hover,:focus-visible), .sidebar .userFooter[aria-expanded=true] { background: var(--rail-hover); }
 .userFooter > svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .chevronDown { transform: rotate(-90deg); }
 .userCopy :is(strong, small) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -149,4 +149,8 @@
   :global([data-navigation-collapsed=true]) .newConversation { justify-content: center; }
   :global([data-navigation-collapsed=true]) .accountArea { margin-inline: 6px; }
   :global([data-navigation-collapsed=true]) .sidebar .userFooter { display: flex; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar .userFooter { transition: background-color 220ms ease-out, color 220ms ease-out; }
 }

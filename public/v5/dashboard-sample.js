@@ -1,39 +1,12 @@
-/* global db, icon, ui, render */
+/* global ui, render */
 {
   const root = document.documentElement;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const compact = matchMedia("(max-width:820px)");
-  if (typeof CSS.registerProperty === "function") {
-    const colors = [
-      "--canvas", "--sidebar", "--panel", "--subtle", "--line", "--ink", "--muted", "--faint",
-      "--main", "--button-ink", "--focus", "--selected", "--ghost", "--green", "--green-bg", "--amber", "--amber-bg",
-    ];
-    const styles = getComputedStyle(root);
-    for (const name of colors) {
-      CSS.registerProperty({ name, syntax: "<color>", inherits: true, initialValue: styles.getPropertyValue(name).trim() });
-    }
-    root.style.setProperty("--sample-theme-colors", colors.join(", "));
-  }
   let visible;
   let navigationTimer;
   let assistantTimer;
   const sidebar = document.querySelector(".sidebar");
-  if (sidebar) {
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "sample-sidebar-toggle";
-    toggle.dataset.act = "collapse";
-    toggle.innerHTML = icon("chevron-left", 15);
-    sidebar.after(toggle);
-    const updateToggle = () => {
-      const label = db.collapsed ? "Expand sidebar" : "Collapse sidebar";
-      toggle.setAttribute("aria-expanded", String(!db.collapsed));
-      toggle.setAttribute("aria-label", label);
-      toggle.title = label;
-    };
-    updateToggle();
-    new MutationObserver(updateToggle).observe(document.body, { attributeFilter: ["class"] });
-  }
   const navigationDelay = 500;
   const navigationDuration = Number.parseFloat(getComputedStyle(root).getPropertyValue("--sample-nav-duration"));
 
@@ -76,7 +49,8 @@
   }
 
   function keepOverviewStatic(event) {
-    if (!event.target.closest("main summary, main select, main .pickerTrigger")) return;
+    if (!event.target.closest("main summary, main select, main .pickerTrigger") ||
+        event.target.closest(".briefDisclosure > summary")) return;
     if (event.type === "keydown" && ["Tab", "Escape"].includes(event.key)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
