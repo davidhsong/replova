@@ -15,7 +15,7 @@ export const metadata: Metadata = createPageMetadata({
 
 export default function CustomerReviewResearchPage() {
   return (
-    <MarketingPage>
+    <MarketingPage panel>
       <PageHero title="What published research says" accent="about customer reviews."
         lead="Ratings and replies matter, but context matters too. This brief separates the findings from the assumptions so business owners can make practical decisions without treating one study as a guarantee.">
         <Link href="/resources" className="editorial-link">← Resource center</Link>

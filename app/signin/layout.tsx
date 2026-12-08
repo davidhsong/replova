@@ -1,13 +1,15 @@
 import type { Metadata } from 'next'
 import { createPageMetadata } from '@/lib/seo'
 
+import { PublicPagePanel } from '@/components/marketing/PublicPagePanel'
+
 export const viewport = {interactiveWidget:'resizes-content'} as const
 export const metadata: Metadata = createPageMetadata({
   title: 'Sign In',
-  description: 'Sign in to review private feedback and Playbooks for your locations, or manage your connected Google reviews.',
+  description: 'Sign in to review private feedback and connect it to your existing business workflows.',
   path: '/signin',
 })
 
 export default function SignInLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>
+  return <PublicPagePanel>{children}</PublicPagePanel>
 }

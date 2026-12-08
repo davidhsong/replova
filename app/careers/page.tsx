@@ -16,7 +16,7 @@ export const metadata: Metadata = createPageMetadata({
 
 export default function CareersPage() {
   return (
-    <MarketingPage>
+    <MarketingPage panel>
       <PageHero title="Learn by building" accent="something real."
         lead={`We offer ${careerRoles.length} unpaid, learning-first internships for students who want a practical view of how a software startup gets built. No prior experience is required.`}>
         <Link href="#open-roles" className="btn btn-primary"><RollingLabel>See open roles</RollingLabel></Link>

@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react'
 import { EditorialTitle } from '@/components/brand/EditorialTitle'
+import { PublicPagePanel } from './PublicPagePanel'
 import { MarketingHeader, MarketingFooter } from '@/components/MarketingChrome'
 
-export function MarketingPage({ children, industry, mainClassName }: {
-  children: ReactNode; industry?: string; mainClassName?: string
+export function MarketingPage({ children, industry, mainClassName, panel }: {
+  children: ReactNode; industry?: string; mainClassName?: string; panel?: boolean
 }) {
+  if (panel) return <PublicPagePanel><div className="marketing-editorial">
+    <main id="main-content" className={mainClassName}>{children}</main>
+  </div></PublicPagePanel>
   return <div className="marketing-editorial">
     <MarketingHeader industry={industry} />
     <main id="main-content" className={mainClassName}>{children}</main>

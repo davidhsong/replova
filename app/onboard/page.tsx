@@ -1,6 +1,7 @@
 import { AccountForm } from '@/components/auth/AccountForm'
 import { safeRedirectPath } from '@/lib/safeRedirect'
 import AddLocationFlow from './AddLocationFlow'
+import { PublicPagePanel } from '@/components/marketing/PublicPagePanel'
 import type { Viewport } from 'next'
 
 export async function generateViewport({
@@ -33,5 +34,5 @@ export default async function OnboardPage({
   const query = await searchParams
   if (query.add === 'true')
     return <AddLocationFlow connectAfterAdd={query.intent === 'google'} />
-  return <AccountForm mode="signup" next={safeRedirectPath(query.next)} />
+  return <PublicPagePanel><AccountForm mode="signup" next={safeRedirectPath(query.next)} /></PublicPagePanel>
 }

@@ -23,6 +23,8 @@
   --muted: #b8aea2;
   --accent: #d7c5ab;
   --max: 72rem;
+  --floating-width: 49rem;
+  --nav-edge: var(--gutter);
   --floating-surface: rgb(27 27 27 / .84);
   --floating-radius: .82rem;
   --gutter: clamp(1.25rem, 5vw, 4.25rem);
@@ -115,14 +117,14 @@ p { text-wrap: pretty; }
   position: sticky;
   z-index: 3;
   top: 0;
-  padding: var(--header-top) var(--gutter) 0;
+  padding: var(--header-top) var(--nav-edge) 0;
 }
 .nav-shell {
   position: relative;
   isolation: isolate;
   display: flex;
   justify-content: space-evenly;
-  width: min(100%, 49rem);
+  width: min(100%, var(--floating-width));
   margin-inline: auto;
   align-items: center;
   min-height: calc(2 * var(--nav-half-height));
@@ -761,13 +763,15 @@ p { text-wrap: pretty; }
 .site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem; align-items: center; margin-top: 3rem; padding: 1.3rem 0 2rem; border-top: 1px solid var(--line); }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; font-size: .77rem; color: var(--muted); }
 .site-footer nav a:hover { color: var(--text); }
+.footer-copyright { flex-basis: 100%; align-self: stretch; text-align: center; color: var(--muted); font-size: .65rem; }
 
 @keyframes entrance {
   from { opacity: 0; transform: translateY(.7rem); }
   to { opacity: 1; transform: none; }
 }
 @media (max-width: 820px) {
-  .nav-shell { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); column-gap: .46rem; width: min(100%, 27rem); padding-inline: .47rem; }
+  :root { --floating-width: 27rem; }
+  .nav-shell { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); column-gap: .46rem; width: min(100%, var(--floating-width)); padding-inline: .47rem; }
   .nav-left, .nav-right [data-nav-item], .nav-shell > .nav-highlight { display: none; }
   .nav-wordmark { grid-area: 1 / 2; justify-self: center; padding-inline: .3rem; }
   .nav-right { display: grid; grid-area: 1 / 3; grid-template-columns: minmax(0,1fr); }
@@ -783,7 +787,8 @@ p { text-wrap: pretty; }
   .mobile-nav .solutions-links { background: #1b1b1b; box-shadow: none; }
 }
 @media (max-width: 650px) {
-  .site-header { --header-top: .65rem; --gutter: .65rem; }
+  :root { --nav-edge: .65rem; }
+  .site-header { --header-top: .65rem; }
   .hero { padding-top: 3rem; }
   .hero-copy { margin-bottom: 1.75rem; }
   .hero-copy .lead { margin-block: 1rem 1.3rem; }

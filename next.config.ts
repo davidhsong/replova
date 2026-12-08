@@ -17,7 +17,12 @@ const nextConfig: NextConfig = {
     // Includes the shared navigation, booking, and information panel templates.
     '/approved-site/**': ['./public-v5/approved/*.html'],
     '/workspace-ui/**': ['./workspace-ui/**/*'],
-    '/handoff-v5/**': ['./public-v5/*.html'],
+    '/handoff-v5/**': ['./public-v5/*.html', './public-v5/approved/navigation.html'],
+    '/signin/**': ['./public-v5/approved/navigation.html'],
+    '/onboard/**': ['./public-v5/approved/navigation.html'],
+    '/update-password': ['./public-v5/approved/navigation.html'],
+    '/careers/**': ['./public-v5/approved/navigation.html'],
+    '/resources/**': ['./public-v5/approved/navigation.html'],
     '/t/**': ['./public-v5/feedback*.html'],
   },
   async headers() {

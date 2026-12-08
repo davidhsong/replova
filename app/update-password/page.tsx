@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import { AccountForm } from '@/components/auth/AccountForm'
 import { authScreens } from '@/lib/authScreens'
 import { createClient } from '@/utils/supabase/server'
+import { PublicPagePanel } from '@/components/marketing/PublicPagePanel'
 import { cache } from 'react'
 
 export const viewport = { interactiveWidget: 'resizes-content' } as const
@@ -19,5 +20,5 @@ export async function generateMetadata({ searchParams }: Props) {
   }
 }
 export default async function ChoosePassword({ searchParams }: Props) {
-  return <AccountForm mode={await getScreen((await searchParams).mode === 'change')} />
+  return <PublicPagePanel><AccountForm mode={await getScreen((await searchParams).mode === 'change')} /></PublicPagePanel>
 }

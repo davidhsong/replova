@@ -5,6 +5,7 @@ import { publicV5Response, publicV5Template } from '@/lib/publicV5'
 import { publicV5Routes, type PublicV5Page } from '@/lib/publicV5Routes'
 import { recoveryCookie, recoverySessionProof } from '@/lib/passwordRecovery'
 import { safeRedirectPath } from '@/lib/safeRedirect'
+import { renderJourneyPanel } from '@/lib/publicPagePanel'
 import { businessAccessPortal } from '@/lib/businessAccessPortal'
 
 function go(path: string) {
@@ -53,5 +54,7 @@ export async function GET(request: Request, context: { params: Promise<{ page: s
     live = live.replace(/href="(\/signin\/email-link|\/signin\/forgot-password|\/signin\/verify|\/onboard)"/g,
       (_, href: string) => 'href="' + href + '?' + returnQuery + '"')
   }
+  if (['signin', 'create-account', 'verify-email', 'forgot-password', 'reset-email', 'reset-password',
+    'change-password', 'password-updated', 'expired-link', 'account'].includes(page)) live = await renderJourneyPanel(live)
   return publicV5Response(page, live, page === '404' ? 404 : page === 'accept-invite' || page === 'activate-account' ? 410 : 200)
 }

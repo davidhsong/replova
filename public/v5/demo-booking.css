@@ -10,8 +10,7 @@
   inset: var(--booking-top, 4.3rem) 0 var(--booking-bottom);
   width: var(--booking-width, min(49rem, calc(100% - 2 * var(--gutter))));
   block-size: calc(100dvh - var(--booking-top, 4.3rem) - var(--booking-bottom));
-  overflow-y: auto;
-  scrollbar-gutter: stable both-edges;
+  overflow: hidden;
   margin: auto;
   padding: 0;
   border: 0;
@@ -19,9 +18,8 @@
   background: var(--floating-surface);
   color: var(--booking-ink);
   box-shadow: 0 1.7rem 5rem #0008;
-  scrollbar-width: thin;
-  overscroll-behavior: contain;
 }
+.booking-scroll { position: absolute; inset: 0; }
 .booking-dialog:not([open]) { display: none; }
 body:has(.booking-dialog[open]) { overflow: hidden; }
 .booking-backdrop {

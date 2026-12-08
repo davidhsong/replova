@@ -4,6 +4,7 @@ import {
   applicationColumns, businessIdentity, invitationCookie, isBusinessAccessAdmin, verifiedInvitation, type BusinessApplication,
 } from './businessAccess'
 import { escapePublicHtml as h, publicV5Response, publicV5Template } from './publicV5'
+import { renderJourneyPanel } from './publicPagePanel'
 import { accessForm, accessPortal } from './publicV5Journeys'
 import { getSupabaseAdmin } from './supabase'
 
@@ -48,8 +49,8 @@ function adminQueue(applications: BusinessApplication[]) {
 export async function businessAccessPortal(page: Portal) {
   const template = page === 'business-access-admin' ? 'access-review' : page
   const html = await publicV5Template(template)
-  const render = (title: string, content: string, status = 200) =>
-    publicV5Response(template, accessPortal(html, title, content), status)
+  const render = async (title: string, content: string, status = 200) =>
+    publicV5Response(template, await renderJourneyPanel(accessPortal(html, title, content)), status)
 
   try {
     const { jar, user } = await businessIdentity()

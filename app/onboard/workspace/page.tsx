@@ -6,6 +6,7 @@ import { ReplovaLogo } from '@/components/brand/ReplovaLogo'
 import { createClient } from '@/utils/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { getAccountForAuthUser } from '@/lib/accountAccess'
+import { PublicPagePanel } from '@/components/marketing/PublicPagePanel'
 import WorkspaceSetupForm from './WorkspaceSetupForm'
 
 export default async function WorkspaceOnboardingPage() {
@@ -29,7 +30,7 @@ export default async function WorkspaceOnboardingPage() {
   }
 
   return (
-    <main id="main-content" className="workspace-onboarding-shell">
+    <PublicPagePanel><main id="main-content" className="workspace-onboarding-shell">
       <header className="account-onboarding-header">
         <Link href="/" aria-label="Replova home">
           <ReplovaLogo variant="primary" surface="light" height={25} decorative eager />
@@ -68,6 +69,6 @@ export default async function WorkspaceOnboardingPage() {
           )}
         </section>
       </div>
-    </main>
+    </main></PublicPagePanel>
   )
 }

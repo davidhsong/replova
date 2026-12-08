@@ -424,7 +424,7 @@
         const heading=information.querySelector("h1");
         overlay.setAttribute("aria-labelledby",heading.id);
         document.title=information.dataset.title+" | Replova";
-        overlay.scrollTop=0;
+        overlay.querySelector(".booking-scroll").scrollTop=0;
         heading.focus({preventScroll:true});
         const section=document.getElementById(location.hash.slice(1));
         if(information.contains(section))section.scrollIntoView({block:"nearest"});

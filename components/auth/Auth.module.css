@@ -176,3 +176,24 @@
 }
 
 .embedded { color:var(--t1); padding:8px 0 12px; max-width:440px; }
+
+:global(.public-page-panel) .shell {
+  min-height: 0;
+  padding: .65rem 0 0;
+  background: transparent;
+  color: #f5f2ee;
+  font-family: Inter, Arial, sans-serif;
+}
+:global(.public-page-panel) .card { padding: 0; border: 0; background: transparent; }
+:global(.public-page-panel) .brand { display: none; }
+:global(.public-page-panel) :global(#main-content).shell h1 {
+  font: 400 clamp(2rem, 5vw, 3.05rem)/1 Newsreader, Georgia, serif;
+  text-align: center;
+  text-wrap: balance;
+}
+:global(.public-page-panel) .card a { color: #eee; }
+:global(.public-page-panel) .card input { border-color: #494949; background: #262626; color: #f5f2ee; }
+:global(.public-page-panel) .secret button { color: #ccc; }
+:global(.public-page-panel) .primary { background: #eee; color: #222; }
+:global(.public-page-panel) .primary:disabled { background: #393939; color: #bbb; }
+:global(.public-page-panel) :is(.footer, .fine, .hint) { color: #bbb; border-color: #444; }

@@ -1,0 +1,135 @@
+.panel-scroll {
+  overflow: auto;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+  scrollbar-color: #686868 transparent;
+  overscroll-behavior: contain;
+}
+@supports selector(::-webkit-scrollbar) {
+  .panel-scroll { scrollbar-width: auto; scrollbar-color: auto; }
+  .panel-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+  .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+  .panel-scroll::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: #686868 padding-box; }
+  .panel-scroll::-webkit-scrollbar-thumb:hover { background-color: #888; }
+  .panel-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+}
+
+body:has(.public-page-frame) { overflow: hidden; }
+.public-page-frame {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: .75rem;
+  padding-bottom: .75rem;
+  background: radial-gradient(ellipse at 50% 35%, #2c2926, #191715 70%);
+  color: #f5f2ee;
+  font: 400 1rem/1.65 Inter, Arial, sans-serif;
+}
+.public-page-frame .site-header { z-index: 3; }
+.public-page-panel {
+  position: relative;
+  isolation: isolate;
+  width: min(var(--floating-width), calc(100% - 2 * var(--nav-edge)));
+  margin-inline: auto;
+  border-radius: var(--floating-radius);
+  background: var(--floating-surface);
+  box-shadow: 0 1.7rem 5rem #0008;
+  overflow: hidden;
+  animation: entrance .28s var(--ease) both;
+}
+.public-page-scroll { position: absolute; inset: 0; min-width: 0; padding: clamp(1rem, 4vw, 2.45rem); }
+.public-panel-close {
+  position: absolute;
+  z-index: 2;
+  top: .7rem;
+  right: .7rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: .42rem;
+  background: #222;
+  color: #bbb;
+  font-size: 1.32rem;
+  line-height: 1;
+}
+.public-panel-close:is(:hover,:focus-visible) { background: #383838; color: #fff; }
+
+.journey-panel .portalCard {
+  max-width: 27rem;
+  margin-inline: auto;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.journey-panel .signature, .journey-panel .kicker { display: none; }
+.journey-panel .portalBody { padding: .65rem 0 0; }
+.journey-panel .portalBody h1,
+.public-page-panel .public-hero h1 {
+  margin: 0 0 .65rem;
+  color: #f5f2ee;
+  font: 400 clamp(2rem, 5vw, 3.05rem)/1 Newsreader, Georgia, serif;
+  text-align: center;
+  text-wrap: balance;
+}
+.journey-panel .portalLead { text-align: center; }
+.journey-panel .cardFoot { background: transparent; border: 0; }
+.journey-panel .block.light { justify-content: center; }
+.journey-panel .button.secondary { background: #333; color: white; }
+.journey-panel .textLink { text-decoration: underline; text-underline-offset: .2em; }
+
+.public-page-panel .marketing-editorial {
+  --marketing-gutter: 0px;
+  --marketing-paper: transparent;
+  --marketing-ink: #f5f2ee;
+  --marketing-muted: #c5c0ba;
+  --marketing-rule: #44403d;
+  --title-accent: var(--accent);
+  --section-space: clamp(1.2rem, 4vw, 2.4rem);
+  background: transparent;
+}
+.public-page-panel .public-hero { --title-accent: #b8aea2; padding: .75rem 0 0; background: transparent; }
+.public-page-panel .public-hero .opening-copy { display: block; text-align: center; }
+.public-page-panel .marketing-editorial #main-content .public-hero .opening-copy h1 { font-size: clamp(2rem, 5vw, 3.05rem); line-height: 1; }
+.public-page-panel .public-hero-detail > p { margin-inline: auto; color: var(--marketing-muted); }
+.public-page-panel .public-hero-actions { justify-content: center; margin-top: 1rem; }
+.public-page-panel .editorial-body :is(.resource-article,.research-finding,.research-application,.career-job-layout) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.public-page-panel .career-section-nav { position: static; }
+.public-page-panel :is(.career-job-facts,.career-section-nav,.career-copy-section,.career-application,.application-role,.career-terms) {
+  border-color: #434343;
+  background: transparent;
+  color: inherit;
+}
+.public-page-panel .application-form { color: #f5f2ee; }
+.public-page-panel .application-form :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea) { background: #262626; color: #f5f2ee; border-color: #494949; }
+.public-page-panel .application-form :is(label,legend) { color: #f5f2ee; }
+.public-page-panel .application-form button[type=submit] { background: #eee; color: #222; }
+
+@media (prefers-reduced-motion: reduce) {
+  .public-page-panel { animation: none; }
+}
+
+.public-page-panel :is(.marketing-editorial,.workspace-onboarding-shell) {
+  --t1: #f5f2ee;
+  --t2: #ded9d2;
+  --t3: #c5c0ba;
+  --t4: #aaa39d;
+  --line: #45413c;
+  --line-md: #45413c;
+  --card: #242424;
+  --surface: #242424;
+  --surface-2: #292929;
+}
+.public-page-panel .workspace-onboarding-shell { min-height: 0; padding: 1rem 0; background: transparent; color: #f5f2ee; }
+.public-page-panel .workspace-onboarding-grid { grid-template-columns: minmax(0,1fr); gap: 1.25rem; }
+.public-page-panel .account-onboarding-form-panel { background: transparent; }
+.public-page-panel .application-form .form-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+@media (max-width: 560px) {
+  .public-page-panel .application-form .form-grid { grid-template-columns: minmax(0,1fr); }
+  .public-page-panel .application-form .form-grid > * { grid-column: 1; }
+}

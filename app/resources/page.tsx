@@ -15,7 +15,7 @@ export const metadata: Metadata = createPageMetadata({
 
 export default function ResourcesPage() {
   return (
-    <MarketingPage>
+    <MarketingPage panel>
       <PageHero title="Make customer feedback" accent="useful."
         lead="Short, practical playbooks for answering reviews well, spotting patterns without overreacting, and asking customers for honest feedback at the right moment.">
         <nav className="resource-guide-links" aria-label="Field guides"><a href="#insights">Private feedback</a><a href="#replying">Public review replies</a><a href="#requests">Review requests</a><a href="#research">Published research</a></nav>
