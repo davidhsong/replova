@@ -160,6 +160,21 @@ if (comparisonLight && circuit && "ResizeObserver" in window) {
   syncBorderMotion();
 }
 
+const issueSequence = document.querySelector("[data-issue-sequence]");
+if (issueSequence && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if ("IntersectionObserver" in window) {
+    issueSequence.classList.add("is-armed");
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < .3) return;
+      issueSequence.classList.replace("is-armed", "is-playing");
+      observer.disconnect();
+    }, { threshold: .3 });
+    observer.observe(issueSequence);
+  } else {
+    issueSequence.classList.add("is-playing");
+  }
+}
+
 function glideHighlight(scope, itemSelector) {
   const highlight = scope.querySelector(":scope > [data-nav-highlight]");
   const clear = () => scope.classList.remove("has-highlight");
