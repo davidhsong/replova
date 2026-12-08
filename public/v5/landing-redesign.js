@@ -86,12 +86,10 @@ if (map) {
   syncMotion();
 }
 
-const comparisonLight = document.querySelector(".comparison-light");
-const circuit = map?.querySelector(".connection-circuit");
-if (comparisonLight && circuit && "ResizeObserver" in window) {
-  const path = comparisonLight.querySelector("rect");
-  const head = comparisonLight.querySelector("[data-light-head]");
-  const tail = comparisonLight.querySelector("[data-light-tail]");
+function animateOutline(light, circuit, disclosure) {
+  const path = light.querySelector("rect");
+  const head = light.querySelector("[data-light-head]");
+  const tail = light.querySelector("[data-light-tail]");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let visible = !("IntersectionObserver" in window);
   let perimeter = 0;
@@ -118,6 +116,10 @@ if (comparisonLight && circuit && "ResizeObserver" in window) {
   };
 
   const animateBorder = now => {
+    if (disclosure && !disclosure.open) {
+      syncBorderMotion();
+      return;
+    }
     if (perimeter) {
       const elapsed = Math.min(now - (lastTime ?? now), 50);
       progress = (progress - elapsed * pixelsPerMillisecond / perimeter + 1) % 1;
@@ -130,9 +132,10 @@ if (comparisonLight && circuit && "ResizeObserver" in window) {
   };
 
   const syncBorderMotion = () => {
-    if (visible && !reducedMotion.matches && frame === undefined) {
+    const active = visible && !reducedMotion.matches && (!disclosure || disclosure.open);
+    if (active && frame === undefined) {
       frame = requestAnimationFrame(animateBorder);
-    } else if (!visible || reducedMotion.matches) {
+    } else if (!active) {
       cancelAnimationFrame(frame);
       frame = undefined;
       lastTime = undefined;
@@ -140,17 +143,31 @@ if (comparisonLight && circuit && "ResizeObserver" in window) {
   };
 
   const observeBorder = new ResizeObserver(syncLightSpeed);
-  observeBorder.observe(comparisonLight);
+  observeBorder.observe(light);
   observeBorder.observe(circuit);
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       syncBorderMotion();
     });
-    observer.observe(comparisonLight);
+    observer.observe(disclosure || light);
   }
+  disclosure?.addEventListener("toggle", syncBorderMotion);
   reducedMotion.addEventListener("change", syncBorderMotion);
   syncBorderMotion();
+}
+
+const comparisonLight = document.querySelector(".comparison-light");
+const circuit = map?.querySelector(".connection-circuit");
+if (comparisonLight && circuit && "ResizeObserver" in window) {
+  animateOutline(comparisonLight, circuit);
+  for (const [index, disclosure] of Array.from(document.querySelectorAll(".faq-list details")).entries()) {
+    const light = comparisonLight.cloneNode(false);
+    // Each copy needs its own SVG path, mask, and gradient references.
+    light.innerHTML = comparisonLight.innerHTML.replace(/(id="|#)comparison-light-/g, `$1faq-light-${index + 1}-`);
+    disclosure.append(light);
+    animateOutline(light, circuit, disclosure);
+  }
 }
 
 const issueSequence = document.querySelector("[data-issue-sequence]");
