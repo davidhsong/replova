@@ -513,7 +513,7 @@ p { text-wrap: pretty; }
 @property --issue-progress { syntax: "<number>"; inherits: true; initial-value: 0; }
 .issue-panel { grid-template-columns: minmax(0,1.2fr) minmax(0,.8fr); }
 .issue-sequence {
-  --issue-cycle: 19s;
+  --issue-cycle: 21.5s;
   position: relative;
   container-type: size;
   min-width: 0;
@@ -525,6 +525,7 @@ p { text-wrap: pretty; }
 }
 .issue-diagram {
   --issue-note-width: min(28cqw, 9.5rem);
+  --issue-row-offset: 9cqh;
   --issue-logo-size: clamp(3.25rem, 14cqw, 4rem);
   position: absolute;
   inset: 0;
@@ -585,12 +586,12 @@ p { text-wrap: pretty; }
   opacity: 0;
   pointer-events: none;
 }
-.issue-note:nth-child(1) { --issue-x: 24cqw; --issue-y: 32cqh; --issue-end-x: 18cqw; --issue-end-y: 17cqh; --issue-reveal-at: 0; --stack-x: -3px; --stack-y: -3px; --stack-tilt: -2.4deg; --stack-depth: -5px; }
-.issue-note:nth-child(2) { --issue-x: 75cqw; --issue-y: 22cqh; --issue-end-x: 50cqw; --issue-end-y: 17cqh; --issue-reveal-at: .013; --stack-x: -2px; --stack-y: -2px; --stack-tilt: -1.6deg; --stack-depth: -3px; }
-.issue-note:nth-child(3) { --issue-x: 45cqw; --issue-y: 48cqh; --issue-end-x: 82cqw; --issue-end-y: 17cqh; --issue-reveal-at: .025; --stack-x: -1px; --stack-y: -1px; --stack-tilt: -.8deg; --stack-depth: -1px; }
-.issue-note:nth-child(4) { --issue-x: 16cqw; --issue-y: 69cqh; --issue-end-x: 18cqw; --issue-end-y: 34cqh; --issue-reveal-at: .038; --stack-x: 0px; --stack-y: 0px; --stack-tilt: 0deg; --stack-depth: 1px; }
-.issue-note:nth-child(5) { --issue-x: 84cqw; --issue-y: 64cqh; --issue-end-x: 50cqw; --issue-end-y: 34cqh; --issue-reveal-at: .052; --stack-x: 1px; --stack-y: 1px; --stack-tilt: .8deg; --stack-depth: 3px; }
-.issue-note:nth-child(6) { --issue-x: 54cqw; --issue-y: 84cqh; --issue-end-x: 82cqw; --issue-end-y: 34cqh; --issue-reveal-at: .066; --stack-x: 2px; --stack-y: 2px; --stack-tilt: 1.6deg; --stack-depth: 5px; }
+.issue-note:nth-child(1) { --issue-x: 24cqw; --issue-y: 32cqh; --issue-end-x: 18cqw; --issue-end-y: calc(50cqh - var(--issue-row-offset)); --issue-reveal-at: 0; --stack-x: -3px; --stack-y: -3px; --stack-tilt: -2.4deg; --stack-depth: -5px; }
+.issue-note:nth-child(2) { --issue-x: 75cqw; --issue-y: 22cqh; --issue-end-x: 50cqw; --issue-end-y: calc(50cqh - var(--issue-row-offset)); --issue-reveal-at: .013; --stack-x: -2px; --stack-y: -2px; --stack-tilt: -1.6deg; --stack-depth: -3px; }
+.issue-note:nth-child(3) { --issue-x: 45cqw; --issue-y: 48cqh; --issue-end-x: 82cqw; --issue-end-y: calc(50cqh - var(--issue-row-offset)); --issue-reveal-at: .025; --stack-x: -1px; --stack-y: -1px; --stack-tilt: -.8deg; --stack-depth: -1px; }
+.issue-note:nth-child(4) { --issue-x: 16cqw; --issue-y: 69cqh; --issue-end-x: 18cqw; --issue-end-y: calc(50cqh + var(--issue-row-offset)); --issue-reveal-at: .038; --stack-x: 0px; --stack-y: 0px; --stack-tilt: 0deg; --stack-depth: 1px; }
+.issue-note:nth-child(5) { --issue-x: 84cqw; --issue-y: 64cqh; --issue-end-x: 50cqw; --issue-end-y: calc(50cqh + var(--issue-row-offset)); --issue-reveal-at: .052; --stack-x: 1px; --stack-y: 1px; --stack-tilt: .8deg; --stack-depth: 3px; }
+.issue-note:nth-child(6) { --issue-x: 54cqw; --issue-y: 84cqh; --issue-end-x: 82cqw; --issue-end-y: calc(50cqh + var(--issue-row-offset)); --issue-reveal-at: .066; --stack-x: 2px; --stack-y: 2px; --stack-tilt: 1.6deg; --stack-depth: 5px; }
 .issue-scan {
   position: absolute;
   z-index: 3;
@@ -669,8 +670,7 @@ p { text-wrap: pretty; }
     transform: scale(calc(.94 + var(--issue-reveal) * .06));
   }
   .issue-sequence.is-playing .issue-note span::after {
-    --issue-edge-distance: calc(var(--issue-scan-x) - (var(--issue-x) - var(--issue-note-width) / 2));
-    opacity: calc(clamp(0, 1 - var(--issue-edge-distance) / 3cqw, 1) * max(0, sign(var(--issue-edge-distance) + .01px)));
+    opacity: max(0, sign(var(--issue-note-width) / 2 - abs(var(--issue-scan-x) - var(--issue-x))));
   }
   .issue-sequence.is-playing .issue-scan { animation: issue-scan var(--issue-cycle) linear infinite; }
   .issue-sequence.is-playing .issue-result { animation: issue-result-rise var(--issue-cycle) var(--ease) infinite; }
@@ -678,44 +678,45 @@ p { text-wrap: pretty; }
   .issue-sequence.is-playing .issue-wire { animation: issue-wire var(--issue-cycle) linear infinite; }
   .issue-sequence.is-playing .issue-finding { animation: issue-finding var(--issue-cycle) var(--ease) infinite; }
 }
-@keyframes issue-progress { to { --issue-progress: 1; } }
+/* Run the trace on the original 19-second clock, then hold the completed result. */
+@keyframes issue-progress { 88.372%, 100% { --issue-progress: 1; } }
 @keyframes issue-scan-position {
-  0%, 12% { --issue-scan-x: 0px; }
-  27%, 100% { --issue-scan-x: 100cqw; }
+  0%, 10.605% { --issue-scan-x: 0px; }
+  23.86%, 100% { --issue-scan-x: 100cqw; }
 }
 @keyframes issue-scan {
-  0%, 12%, 28%, 100% { opacity: 0; }
-  12.3%, 26% { opacity: .88; }
+  0%, 10.605%, 24.744%, 100% { opacity: 0; }
+  10.87%, 22.977% { opacity: .88; }
 }
 @keyframes issue-arrange {
-  0%, 28% { opacity: 1; transform: translate3d(calc(var(--issue-x) - 50%), calc(var(--issue-y) - 50%), 0); }
-  35%, 37% { opacity: 1; transform: translate3d(calc(var(--issue-end-x) - 50%), calc(var(--issue-end-y) - 50%), 0); }
-  44%, 100% {
+  0%, 24.744% { opacity: 1; transform: translate3d(calc(var(--issue-x) - 50%), calc(var(--issue-y) - 50%), 0); }
+  30.93%, 32.698% { opacity: 1; transform: translate3d(calc(var(--issue-end-x) - 50%), calc(var(--issue-end-y) - 50%), 0); }
+  38.884%, 100% {
     opacity: 1;
-    transform: translate3d(calc(50cqw - 50% + var(--stack-x)), calc(50cqh - 50% + var(--stack-y)), var(--stack-depth)) rotate(var(--stack-tilt));
+    transform: translate3d(calc(50cqw - 44.186% + var(--stack-x)), calc(50cqh - 44.186% + var(--stack-y)), var(--stack-depth)) rotate(var(--stack-tilt));
   }
 }
 @keyframes issue-stack-flip {
-  0%, 47% { opacity: 1; transform: perspective(550px) rotateY(0deg) scale(1); }
-  57.8% { opacity: 1; transform: perspective(550px) rotateY(3220deg) scale(.94); }
-  61.2%, 100% { opacity: 0; transform: perspective(550px) rotateY(4320deg) scale(.46); }
+  0%, 41.535% { opacity: 1; transform: perspective(550px) rotateY(0deg) scale(1); }
+  51.079% { opacity: 1; transform: perspective(550px) rotateY(3220deg) scale(.94); }
+  54.084%, 100% { opacity: 0; transform: perspective(550px) rotateY(4320deg) scale(.46); }
 }
 @keyframes issue-result-rise {
-  0%, 63% { transform: translate(-50%, calc(var(--issue-logo-size) / -2)); }
-  69%, 96.6% { opacity: 1; transform: translate(-50%, -50%); }
-  100% { opacity: 0; transform: translate(-50%, -50%); }
+  0%, 55.674% { transform: translate(-44.186%, calc(var(--issue-logo-size) / -2)); }
+  60.977%, 96.91% { opacity: 1; transform: translate(-44.186%, -50%); }
+  100% { opacity: 0; transform: translate(-44.186%, -50%); }
 }
 @keyframes issue-logo {
-  0%, 57.8% { opacity: 0; transform: perspective(550px) rotateY(-20deg) scale(.74); }
-  61.2%, 100% { opacity: 1; transform: perspective(550px) rotateY(1080deg) scale(1); }
+  0%, 51.079% { opacity: 0; transform: perspective(550px) rotateY(-20deg) scale(.74); }
+  54.084%, 100% { opacity: 1; transform: perspective(550px) rotateY(1080deg) scale(1); }
 }
 @keyframes issue-wire {
-  0%, 69% { opacity: 0; transform: scaleY(0); }
-  73%, 100% { opacity: 1; transform: scaleY(1); }
+  0%, 60.977% { opacity: 0; transform: scaleY(0); }
+  64.512%, 100% { opacity: 1; transform: scaleY(1); }
 }
 @keyframes issue-finding {
-  0%, 73% { opacity: 0; transform: translateY(7px); }
-  77%, 100% { opacity: 1; transform: translateY(0); }
+  0%, 64.512% { opacity: 0; transform: translateY(7px); }
+  68.047%, 100% { opacity: 1; transform: translateY(0); }
 }
 
 .device-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.85rem, 2vw, 1.4rem); }
