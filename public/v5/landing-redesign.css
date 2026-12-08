@@ -426,19 +426,63 @@ p { text-wrap: pretty; }
   mask-composite: intersect;
 }
 
-.comparison { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; text-align: left; font-size: .93rem; }
-.comparison th, .comparison td { padding: .78rem clamp(.48rem, 2.8vw, 1.7rem); border-bottom: 1px solid var(--line); vertical-align: top; }
-.comparison thead th { color: var(--text); vertical-align: bottom; padding-top: 1.1rem; padding-bottom: .9rem; font-size: .84rem; font-weight: 650; }
-.comparison tr > :first-child { width: 48%; color: var(--muted); }
-.comparison td strong { display: block; margin-bottom: .24rem; color: var(--text); font-weight: 620; }
-.comparison tr > :last-child { background: #2a231d; border-color: #4e4136; }
-.comparison thead th:first-child { background: #211d19; border-radius: .6rem .6rem 0 0; color: var(--text); }
-.comparison thead th:last-child { border-radius: .6rem .6rem 0 0; color: var(--accent); }
-.comparison tbody tr:last-child td:last-child { border-radius: 0 0 .6rem .6rem; }
-.comparison-tools { display: flex; gap: .36rem; align-items: center; min-height: 2rem; margin-bottom: .35rem; }
-.comparison-tools img, .sheet-icon { padding: .18rem; background: #ede7de; border-radius: .25rem; }
-.sheet-icon { display: grid; place-items: center; width: 22px; height: 22px; color: #544b41; font-size: .82rem; line-height: 1; }
-.comparison-brand { margin-bottom: .35rem; border-radius: .35rem; border: 1px solid #625246; }
+.workflow-comparison { --comparison-line: #353535; --comparison-muted: #b4b4b4; }
+.comparison-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .85rem 1.4rem;
+  margin-bottom: clamp(1.65rem, 4vw, 3.15rem);
+}
+.comparison-heading h2 { color: #f2f2f2; font-size: clamp(2.4rem, 5vw, 4.25rem); line-height: 1.02; }
+.comparison-heading h2 em { color: #aaa; }
+.comparison-brands {
+  display: flex;
+  align-items: center;
+  gap: .43rem;
+  list-style: none;
+  margin: 0 0 .34rem;
+  padding: 0;
+}
+.comparison-brands li {
+  display: grid;
+  place-items: center;
+  min-width: 2.65rem;
+  height: 2.65rem;
+  padding: .25rem;
+  border: 1px solid #414141;
+  border-radius: .56rem;
+  background: #292929;
+}
+.comparison-brands .comparison-ovation { padding-inline: .42rem; background: #eaeaea; }
+.comparison-brands img { object-fit: contain; border-radius: .24rem; }
+
+.comparison {
+  width: 100%;
+  table-layout: fixed;
+  overflow: hidden;
+  border: 1px solid var(--comparison-line);
+  border-radius: .85rem;
+  border-spacing: 0;
+  background: #1c1c1c;
+  text-align: left;
+}
+.comparison th, .comparison td {
+  padding: clamp(.85rem, 2.4vw, 1.42rem);
+  border-bottom: 1px solid var(--comparison-line);
+  vertical-align: top;
+}
+.comparison-axis { width: 15%; }
+.comparison thead { background: #242424; }
+.comparison thead th { color: #dedede; font-size: .91rem; font-weight: 610; vertical-align: middle; }
+.comparison-replova { display: flex; align-items: center; gap: .56rem; color: #fafafa; }
+.comparison-replova img { border-radius: .32rem; }
+.comparison tbody th { color: #a8a8a8; font-size: .77rem; font-weight: 570; }
+.comparison tbody td { color: var(--comparison-muted); font-size: .88rem; line-height: 1.48; }
+.comparison tbody td strong { display: block; margin-bottom: .35rem; color: #e6e6e6; font-size: .94rem; font-weight: 620; }
+.comparison tr > :last-child { border-left: 1px solid var(--comparison-line); background: #ffffff04; }
+.comparison tbody tr:last-child > * { border-bottom: 0; }
+
 
 .device-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.85rem, 2vw, 1.4rem); }
 .device { display: block; border: 1px solid var(--line); border-radius: .85rem; overflow: hidden; background: var(--panel); transition: border-color .2s; }
@@ -525,10 +569,14 @@ p { text-wrap: pretty; }
   .scene { min-height: 20rem; border-radius: .75rem; }
   .scene-card { padding: .74rem .78rem; }
   .connection-map { padding-bottom: 1.35rem; }
-  .comparison { font-size: .76rem; line-height: 1.55; }
-  .comparison thead th, .comparison tbody th { font-size: .69rem; }
-  .comparison tr > :first-child { width: 47%; }
-  .comparison td, .comparison th { padding-block: .63rem; overflow-wrap: anywhere; }
+  .comparison, .comparison thead, .comparison tbody { display: block; }
+  .comparison tr { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .comparison-axis { display: none; }
+  .comparison th, .comparison td { padding: .74rem .65rem; overflow-wrap: anywhere; }
+  .comparison thead th { font-size: .78rem; }
+  .comparison tbody th { grid-column: 1 / -1; padding-bottom: 0; border-bottom: 0; }
+  .comparison tbody td { font-size: .77rem; }
+  .comparison tbody td strong { font-size: .82rem; }
   .device-grid { gap: .65rem; }
   .device figure { aspect-ratio: 1.15; }
   .device > div { padding: .58rem .65rem; }
