@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { escapePublicHtml, publicV5Response } from '@/lib/publicV5'
 import { navItemPaths } from '@/components/marketing/NavItemIcon'
 import { industryLinks } from '@/lib/marketingNavigation'
-import { approvedMarketingPages, demoBookingPages } from '@/lib/publicV5Routes'
+import { approvedMarketingPages, demoBookingPages, informationPages } from '@/lib/publicV5Routes'
 
 const industrySummaries: Record<(typeof industryLinks)[number][3], string> = {
   cup: 'Build guest loyalty by spotting what makes visits inconsistent.',
@@ -31,6 +31,20 @@ const demoTitles: Record<(typeof demoBookingPages)[number], string> = {
   'demo-cancelled': 'Demo booking',
 }
 
+const informationTitles = {
+  help: 'Help',
+  privacy: 'Privacy Policy',
+  terms: 'Terms of Service',
+  refunds: 'Refund Policy',
+}
+
+const informationDescriptions = {
+  help: 'Get help with Replova account access, team invitations, guest feedback, and demo bookings.',
+  privacy: 'Learn how Replova collects, uses, protects, and retains account, review, and application data.',
+  terms: 'Read the terms governing use of the Replova customer feedback and review management platform.',
+  refunds: 'Review Replova trial, cancellation, downgrade, and refund terms for paid subscriptions.',
+}
+
 export const dynamic = 'force-static'
 export const dynamicParams = false
 
@@ -44,24 +58,42 @@ export async function GET(_request: Request, context: { params: Promise<{ page: 
   if (!approved) return new Response(null, { status: 404 })
   const directory = join(process.cwd(), 'public-v5', 'approved')
   const demoPage = demoBookingPages.find(key => key === approved)
-  const sharedNavigation = approved === 'index' || Boolean(demoPage)
-  const [markup, navigation, bookingDialog] = await Promise.all([
+  const informationPage = informationPages.find(key => key === approved)
+  const activePanel = demoPage ?? informationPage
+  const sharedNavigation = approved === 'index' || Boolean(activePanel)
+  const [markup, navigation, bookingDialog, informationPanels] = await Promise.all([
     readFile(join(directory, (sharedNavigation ? 'index' : approved) + '.html'), 'utf8'),
     sharedNavigation ? readFile(join(directory, 'navigation.html'), 'utf8') : '',
     sharedNavigation ? readFile(join(directory, 'book-demo.html'), 'utf8') : '',
+    sharedNavigation ? readFile(join(directory, 'information-panels.html'), 'utf8') : '',
   ])
   const localNavigation = markup.replace(/(<a\b[^>]*?\bhref=")https:\/\/www\.replova\.app\//g, '$1/')
   let html = localNavigation
   if (sharedNavigation) {
+    const panelMarkup = informationPage
+      ? informationPanels.replace(
+          new RegExp('(data-information-page="' + informationPage + '" data-title="[^"]+") hidden=""'),
+          '$1',
+        )
+      : informationPanels
     const dialog = bookingDialog
-      .replace('<!-- demo-page -->', demoPage ?? '')
+      .replace('<!-- demo-page -->', activePanel ?? '')
+      .replace('<!-- panel-label -->', informationPage ? informationPage + '-heading' : 'bookingHeading')
+      .replaceAll('<!-- hide-booking -->', informationPage ? ' hidden' : '')
+      .replace('<!-- information-pages -->', () => panelMarkup)
       .replace('<!-- demo-heading -->', !demoPage || demoPage === 'book-demo' ? 'Request a <em>demo.</em>' : demoTitles[demoPage] + '.')
     html = html.replace('<!-- marketing-navigation -->', navigation)
       .replaceAll('<!-- industry-links -->', renderIndustryLinks)
-      .replace('<!-- booking-dialog -->', demoPage ? dialog.replace('<dialog ', '<dialog open ') : dialog)
+      .replace('<!-- booking-dialog -->', activePanel ? dialog.replace('<dialog ', '<dialog open ') : dialog)
   }
-  if (demoPage) {
-    html = html.replace(/<title>[^<]*<\/title>/, '<title>' + demoTitles[demoPage] + ' | Replova</title>')
+  const title = demoPage ? demoTitles[demoPage] : informationPage && informationTitles[informationPage]
+  if (title) {
+    html = html.replace(/<title>[^<]*<\/title>/, '<title>' + title + ' | Replova</title>')
+  }
+  if (informationPage) {
+    html = html
+      .replace(/(<meta property="og:title" content=")[^"]*/, '$1' + title + ' | Replova')
+      .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, '$1' + informationDescriptions[informationPage])
   }
   return publicV5Response(approved, html)
 }

@@ -758,7 +758,7 @@ p { text-wrap: pretty; }
 .closing { text-align: center; }
 .closing .closing-panel { grid-template-columns: 1fr; min-block-size: var(--closing-panel-size, 23rem); }
 .closing .comparison-heading { display: block; margin-bottom: 1.6rem; white-space: nowrap; }
-.site-footer { display: flex; justify-content: space-between; gap: 1.5rem; align-items: center; margin-top: 3rem; padding: 1.3rem 0 2rem; border-top: 1px solid var(--line); }
+.site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem; align-items: center; margin-top: 3rem; padding: 1.3rem 0 2rem; border-top: 1px solid var(--line); }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; font-size: .77rem; color: var(--muted); }
 .site-footer nav a:hover { color: var(--text); }
 

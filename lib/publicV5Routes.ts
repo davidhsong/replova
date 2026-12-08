@@ -22,6 +22,9 @@ export const publicV5Routes = {
   'manage-demo': '/demo/manage',
   'demo-cancelled': '/demo/cancelled',
   help: '/help',
+  privacy: '/privacy',
+  terms: '/terms',
+  refunds: '/refunds',
   feedback: '/feedback-preview',
   'feedback-received': '/feedback-preview/received',
   '404': '/404',
@@ -29,5 +32,6 @@ export const publicV5Routes = {
 
 export type PublicV5Page = keyof typeof publicV5Routes
 export const demoBookingPages = ['book-demo', 'demo-details', 'demo-confirmed', 'manage-demo', 'demo-cancelled'] as const
-export const approvedMarketingPages: readonly PublicV5Page[] = ['index', 'dashboard', 'tap', 'dot', 'help', 'feedback', 'feedback-received', ...demoBookingPages]
-export const indexedV5Pages = new Set<PublicV5Page>(['index', 'dashboard', 'tap', 'dot', 'help', 'book-demo'])
+export const informationPages = ['help', 'privacy', 'terms', 'refunds'] as const
+export const approvedMarketingPages: readonly PublicV5Page[] = ['index', 'dashboard', 'tap', 'dot', ...informationPages, 'feedback', 'feedback-received', ...demoBookingPages]
+export const indexedV5Pages = new Set<PublicV5Page>(['index', 'dashboard', 'tap', 'dot', ...informationPages, 'book-demo'])

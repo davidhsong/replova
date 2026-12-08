@@ -374,7 +374,10 @@
     const background=[...document.querySelectorAll("body > main, body > footer, body > .skip")].filter(element=>!element.inert);
     const backdrop=document.querySelector(".booking-backdrop");
     const landingTitle="Replova | In-person customer feedback and follow-up";
+    const informationPanels=[...overlay.querySelectorAll("[data-information-page]")];
+    const bookingIntro=overlay.querySelector(".booking-intro");
     const pagesByPath={"/demo":"book-demo","/demo/details":"demo-details","/demo/confirmed":"demo-confirmed"};
+    for(const panel of informationPanels)pagesByPath["/"+panel.dataset.informationPage]=panel.dataset.informationPage;
     function fitOverlay(){
       const bounds=nav.getBoundingClientRect();
       overlay.style.setProperty("--booking-width",bounds.width+"px");
@@ -411,6 +414,23 @@
           {opacity:1,transform:"none"},
         ],{duration:280,easing:ease});
       }
+      const information=informationPanels.find(panel=>panel.dataset.informationPage===next);
+      bookingIntro.hidden=host.hidden=Boolean(information);
+      for(const panel of informationPanels)panel.hidden=panel!==information;
+      if(information){
+        readVersion++;
+        page=next;
+        overlay.dataset.demoPage=next;
+        const heading=information.querySelector("h1");
+        overlay.setAttribute("aria-labelledby",heading.id);
+        document.title=information.dataset.title+" | Replova";
+        overlay.scrollTop=0;
+        heading.focus({preventScroll:true});
+        const section=document.getElementById(location.hash.slice(1));
+        if(information.contains(section))section.scrollIntoView({block:"nearest"});
+        return;
+      }
+      overlay.setAttribute("aria-labelledby","bookingHeading");
       if(wasOpen&&slots.length&&!moving&&(next==="book-demo"||next==="demo-details"))showBookingStep(next);
       else{
         page=next;
@@ -494,14 +514,21 @@
         }else scrollToSection(target,true);
         return;
       }
-      const link=event.target.closest('a[href="/demo"]');
-      if(!link||overlay.contains(link))return;
-      if(overlay.open){event.preventDefault();return}
-      if(location.pathname!=="/")return;
+      const link=event.target.closest("a[href]");
+      if(!link||link.origin!==location.origin||link.hasAttribute("download")||
+        (link.target&&link.target!=="_self"))return;
+      const next=pagesByPath[link.pathname];
+      const information=informationPanels.some(panel=>panel.dataset.informationPage===next);
+      if((next!=="book-demo"&&!information)||link.search)return;
+      if(!overlay.open&&location.pathname!=="/")return;
+      if(overlay.open&&next==="book-demo"&&!host.hidden)return;
       event.preventDefault();
-      holdPageScroll();
-      history.pushState({bookingDepth:1},"","/demo");
-      openOverlay("book-demo");
+      if(overlay.open)history.replaceState(history.state,"",link.href);
+      else{
+        holdPageScroll();
+        history.pushState({bookingDepth:1},"",link.href);
+      }
+      openOverlay(next);
     });
     window.addEventListener("popstate",()=>{
       const next=pagesByPath[location.pathname];

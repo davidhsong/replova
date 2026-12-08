@@ -47,6 +47,29 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
   min-block-size: 100%;
   padding: clamp(1rem, 4vw, 2.45rem);
 }
+.booking-dialog [hidden] { display: none; }
+.information-panel { min-width: 0; }
+.information-panel .comparison-heading { display: block; margin-inline: 1.4rem; text-align: center; }
+.information-panel .comparison-heading:focus { outline: none; }
+.information-lead { margin-top: .55rem; color: var(--booking-muted); text-align: center; font-size: .86rem; }
+.information-content {
+  --t1: var(--booking-ink);
+  --t4: var(--booking-muted);
+  display: grid;
+  gap: 1.4rem;
+  max-width: 64ch;
+  margin: 1.9rem auto 0;
+  color: var(--booking-muted);
+  font-size: .9rem;
+  line-height: 1.65;
+}
+.information-content h2 { margin-bottom: .45rem; color: var(--booking-ink); font-size: 1rem; font-weight: 600; }
+.information-content p + p { margin-top: .65rem; }
+.information-content ul, .information-content ol { display: grid; gap: .4rem; margin: .45rem 0 0; padding-inline-start: 1.2rem; }
+.information-content a, .information-panel noscript a { color: var(--booking-ink); text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
+.information-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; margin-top: 1.8rem; }
+.information-links a { padding: .3rem .68rem; border-radius: 999px; color: var(--booking-muted); font-size: .8rem; }
+.information-links a:is(:hover, :focus-visible, [aria-current]) { color: var(--booking-ink); background: #fff1; }
 .booking-close {
   position: absolute;
   top: .7rem;
@@ -71,7 +94,7 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
 .booking-format, .bookLead, .booking-panel .panelLead { color: var(--booking-muted); font-size: .87rem; line-height: 1.5; }
 .booking-format { margin-top: .54rem; font-size: .77rem; }
 #booking { min-width: 0; }
-.booking-dialog #booking:has(> :is(#continueSlot, #demoForm)) {
+.booking-dialog #booking:not([hidden]):has(> :is(#continueSlot, #demoForm)) {
   display: flex;
   flex-direction: column;
 }
