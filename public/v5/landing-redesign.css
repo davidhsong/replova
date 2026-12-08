@@ -443,6 +443,7 @@ p { text-wrap: pretty; }
   width: clamp(2.7rem, 4vw, 3.4rem);
   aspect-ratio: 1;
   overflow: hidden;
+  padding: clamp(.2rem, .35vw, .32rem);
   border: 2px solid #171717;
   border-radius: .57rem;
   background: #505050;
