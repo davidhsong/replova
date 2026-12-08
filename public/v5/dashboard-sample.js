@@ -1,4 +1,4 @@
-/* global ui, render */
+/* global db, icon, ui, render */
 {
   const root = document.documentElement;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -18,6 +18,22 @@
   let navigationTimer;
   let assistantTimer;
   const sidebar = document.querySelector(".sidebar");
+  if (sidebar) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "sample-sidebar-toggle";
+    toggle.dataset.act = "collapse";
+    toggle.innerHTML = icon("chevron-left", 15);
+    sidebar.after(toggle);
+    const updateToggle = () => {
+      const label = db.collapsed ? "Expand sidebar" : "Collapse sidebar";
+      toggle.setAttribute("aria-expanded", String(!db.collapsed));
+      toggle.setAttribute("aria-label", label);
+      toggle.title = label;
+    };
+    updateToggle();
+    new MutationObserver(updateToggle).observe(document.body, { attributeFilter: ["class"] });
+  }
   const navigationDelay = 500;
   const navigationDuration = Number.parseFloat(getComputedStyle(root).getPropertyValue("--sample-nav-duration"));
 

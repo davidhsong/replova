@@ -38,7 +38,7 @@ export default async function CareerRolePage({ params }: CareerRolePageProps) {
     <MarketingPage panel mainClassName="careers-panel">
       <PageHero title={careerRoleHeading(role).replace(/ intern$/, '')} accent="intern" lead={role.summary}>
         <a href="#apply" className="demo-button capsule-action">Apply for this role <ArrowIcon /></a>
-        <Link href="/careers#open-roles" className="editorial-link">← View all open roles</Link>
+        <Link href="/careers#open-roles" className="career-role-nav-link"><span aria-hidden="true">&larr;</span> View all open roles</Link>
       </PageHero>
       <div className="editorial-wrap editorial-body">
         <article className="career-job-posting">

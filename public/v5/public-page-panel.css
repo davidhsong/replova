@@ -142,7 +142,45 @@ body:has(.public-page-frame) { overflow: hidden; }
   color-scheme: dark;
 }
 .public-page-panel .careers-panel .public-hero { --title-accent: #c9c9c9; }
-.public-page-panel .careers-panel .public-hero-actions .capsule-action { color: #191919; }
+#main-content.careers-panel :is(.public-hero-actions .capsule-action, .career-submit, .role-link strong) { color: #f4f4f4; }
+#main-content.careers-panel .capsule-action { background: #3a3a3a; }
+#main-content.careers-panel .capsule-action:is(a, :enabled):is(:hover, :focus-visible) { background: #505050; }
+#main-content.careers-panel .capsule-action:disabled { background: #292929; color: #c9c9c9; }
+.public-page-panel .careers-panel :is(.role-link strong .heading-plain, .form-section-heading .heading-plain, .public-hero-actions .career-role-nav-link) { color: #dedede; }
+.public-page-panel .careers-panel .career-role-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .43rem;
+  min-height: 2rem;
+  padding: .42rem .68rem;
+  border-radius: 999px;
+  font-size: .81rem;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: color .22s var(--nav-ease), background-color .22s var(--nav-ease);
+}
+.public-page-panel .careers-panel .career-role-nav-link:is(:hover, :focus-visible) { color: #fff; background: #ffffff0d; }
+.public-page-panel .careers-panel :is(.career-section-nav, .career-section-nav a, .career-copy-section, .career-highlight-list li, .career-program-grid, .career-program-grid div, .application-form, .application-role, .form-section-heading) {
+  border: 0;
+}
+.public-page-panel .careers-panel .career-copy-section { padding-block: clamp(1rem, 4vw, 2rem); }
+.public-page-panel .careers-panel .career-job-facts { gap: .35rem; }
+.public-page-panel .careers-panel .career-job-facts span {
+  padding: .25rem .55rem;
+  border: 0;
+  border-radius: .39rem;
+  background: #ffffff0a;
+}
+.public-page-panel .careers-panel .career-program-grid { gap: .45rem; }
+.public-page-panel .careers-panel .career-program-grid div {
+  min-height: 2.7rem;
+  padding: .5rem .7rem;
+  border-radius: .52rem;
+  background: #ffffff0a;
+}
+.public-page-panel .careers-panel .career-job-application { padding-top: clamp(1.4rem, 5vw, 3rem); }
+.public-page-panel .careers-panel .application-form { margin-top: 1.2rem; padding-top: 0; }
+.public-page-panel .careers-panel .form-section-heading { padding-top: .45rem; }
 .public-page-panel .careers-panel .role-list { display: grid; gap: .55rem; margin-top: 1rem; }
 .public-page-panel .careers-panel .role-link {
   min-height: 3.6rem;

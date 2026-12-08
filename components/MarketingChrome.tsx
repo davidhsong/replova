@@ -106,7 +106,6 @@ const footerGroups = [
   {
     title: 'Company',
     links: [
-      ['Careers', '/careers'],
       ['Request a demo', '/demo'],
       ['Create a workspace', '/onboard'],
       ['Sign in', '/signin'],
