@@ -14,34 +14,40 @@
   <link rel="stylesheet" href="/v5/landing-redesign.css">
   <script src="/v5/landing-redesign.js" defer></script>
 </head>
-<body>
+<body id="top">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
+    <details class="mobile-nav" data-nav-disclosure>
+      <summary>Menu <span aria-hidden="true"></span></summary>
+      <nav class="mobile-nav-links" aria-label="Mobile navigation">
+        <details class="solutions-menu" data-nav-disclosure>
+          <summary>Solutions</summary>
+          <div class="solutions-links"><!-- industry-links --></div>
+        </details>
+        <a href="/resources">Resources</a>
+        <a href="#workflow">Stories</a>
+        <a href="#company">Company</a>
+        <a href="/signin">Sign in</a>
+      </nav>
+    </details>
     <nav class="nav-shell" aria-label="Main navigation" data-landing-nav>
       <span class="nav-highlight" data-nav-highlight aria-hidden="true"></span>
-      <details class="mobile-nav">
-        <summary>Menu <span aria-hidden="true"></span></summary>
-        <div class="mobile-nav-links">
-          <a href="#devices">Solutions</a>
-          <a href="/resources">Resources</a>
-          <a href="#workflow">Stories</a>
-          <a href="#company">Company</a>
-          <a href="/signin">Sign in</a>
-        </div>
-      </details>
       <div class="nav-group nav-left">
-        <a href="#devices" data-nav-item>Solutions</a>
+        <details class="solutions-menu" data-nav-disclosure>
+          <summary data-nav-item>Solutions</summary>
+          <div class="solutions-links"><!-- industry-links --></div>
+        </details>
         <a href="/resources" data-nav-item>Resources</a>
       </div>
-      <a class="wordmark nav-wordmark" href="/" aria-label="Replova home" data-nav-item>
-        <img src="/brand/social/company-linkedin-logo.png" alt="" width="26" height="26">Replova
+      <a class="wordmark nav-wordmark" href="#top" aria-label="Replova home">
+        <img src="/brand/social/company-linkedin-logo.png" alt="" width="26" height="26"><span>Replova</span>
       </a>
       <div class="nav-group nav-right">
         <a href="#workflow" data-nav-item>Stories</a>
         <a href="#company" data-nav-item>Company</a>
-        <a class="nav-demo" href="/demo" aria-label="Request a demo"><span>Request a demo</span><span aria-hidden="true">&nearr;</span></a>
       </div>
     </nav>
+    <a class="nav-demo" href="/demo"><span>Request a demo</span><span aria-hidden="true">&rarr;</span></a>
   </header>
 
   <main id="main">

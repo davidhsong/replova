@@ -129,26 +129,26 @@ if (navigation) {
   navigation.addEventListener("focusout", event => {
     if (!event.relatedTarget?.closest("[data-nav-item]")) navigation.classList.remove("has-highlight");
   });
-  navigation.querySelector(".nav-demo").addEventListener("pointerenter", () => {
-    navigation.classList.remove("has-highlight");
-  });
+  const brand = navigation.querySelector(".nav-wordmark");
+  const clearHighlight = () => navigation.classList.remove("has-highlight");
+  brand.addEventListener("pointerenter", clearHighlight);
+  brand.addEventListener("focus", clearHighlight);
 }
 
-const mobileMenu = document.querySelector(".mobile-nav");
-if (mobileMenu) {
-  mobileMenu.addEventListener("click", event => {
-    if (event.target.closest("a")) mobileMenu.open = false;
-  });
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && mobileMenu.open) {
-      mobileMenu.open = false;
-      mobileMenu.querySelector("summary").focus();
-    }
-  });
-  document.addEventListener("click", event => {
-    if (mobileMenu.open && !mobileMenu.contains(event.target)) mobileMenu.open = false;
-  });
-}
+const disclosures = Array.from(document.querySelectorAll("[data-nav-disclosure]"));
+document.addEventListener("click", event => {
+  for (const disclosure of disclosures) {
+    if (!disclosure.contains(event.target) || event.target.closest("a")) disclosure.open = false;
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  const disclosure = document.activeElement?.closest("[data-nav-disclosure][open]");
+  if (disclosure) {
+    disclosure.open = false;
+    disclosure.querySelector("summary").focus();
+  }
+});
 
 const viewer = document.querySelector(".screenshot-viewer");
 if (viewer && typeof viewer.showModal === "function") {

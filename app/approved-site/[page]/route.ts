@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { publicV5Response } from '@/lib/publicV5'
+import { escapePublicHtml, publicV5Response } from '@/lib/publicV5'
+import { industryLinks } from '@/lib/marketingNavigation'
 import { approvedMarketingPages } from '@/lib/publicV5Routes'
 
 export const dynamic = 'force-static'
@@ -16,5 +17,10 @@ export async function GET(_request: Request, context: { params: Promise<{ page: 
   if (!approved) return new Response(null, { status: 404 })
   const markup = await readFile(join(process.cwd(), 'public-v5', 'approved', approved + '.html'), 'utf8')
   const localNavigation = markup.replace(/(<a\b[^>]*?\bhref=")https:\/\/www\.replova\.app\//g, '$1/')
-  return publicV5Response(approved, localNavigation)
+  const html = approved === 'index'
+    ? localNavigation.replaceAll('<!-- industry-links -->', () => industryLinks.map(([name, , href]) =>
+        '<a href="' + escapePublicHtml(href) + '">' + escapePublicHtml(name) + '</a>',
+      ).join(''))
+    : localNavigation
+  return publicV5Response(approved, html)
 }
