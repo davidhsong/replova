@@ -8,7 +8,10 @@ const field = (id: string, label: string, type: string, autocomplete: string) =>
 const email = field('work-email', 'Email address', 'email', 'username')
 const submit = (label: string) => '<p class="formError" role="alert" hidden></p><button class="button light block" type="submit">' + label + '</button>'
 const form = (flow: string, fields: string, label: string) =>
-  '<form data-flow="' + flow + '" novalidate><fieldset disabled>' + fields + submit(label) + '</fieldset></form>'
+  '<form data-flow="' + flow + '" novalidate><fieldset disabled>' + fields +
+  (flow === 'signup'
+    ? '<div class="signup-action"><p class="formError" role="alert" hidden></p><button class="demo-button capsule-action" type="submit">' + label + '</button></div>'
+    : submit(label)) + '</fieldset></form>'
 const lead = (text: string) => '<p class="portalLead">' + text + '</p>'
 const link = (href: string, text: string) => '<a class="button light block" href="' + href + '">' + text + '</a>'
 const body = (html: string, heading: string, content: string) =>

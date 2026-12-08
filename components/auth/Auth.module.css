@@ -197,3 +197,18 @@
 :global(.public-page-panel) .primary { background: #eee; color: #222; }
 :global(.public-page-panel) .primary:disabled { background: #393939; color: #bbb; }
 :global(.public-page-panel) :is(.footer, .fine, .hint) { color: #bbb; border-color: #444; }
+:global(.public-page-panel) .shell[data-auth-mode="login"] :is(a[href^="/signin/forgot-password"],a[href^="/signin/email-link"]) {
+  color: #aaa;
+  font-size: .77rem;
+  text-decoration: none;
+}
+:global(.public-page-panel) .shell[data-auth-mode="login"] :is(a[href^="/signin/forgot-password"],a[href^="/signin/email-link"]):hover { color: #eee; }
+:global(.public-page-panel) .shell[data-auth-mode="signup"],
+:global(.public-page-panel) .shell[data-auth-mode="signup"] :is(.card,form) {
+  display: flex;
+  flex-direction: column;
+}
+:global(.public-page-panel) .shell[data-auth-mode="signup"] { min-height: 100%; align-items: center; }
+:global(.public-page-panel) .shell[data-auth-mode="signup"] :is(.card,form) { flex: 1; }
+:global(.public-page-panel) .shell[data-auth-mode="signup"] form > :last-child { margin-top: auto; padding-top: 1.85rem; text-align: center; }
+:global(.public-page-panel) .shell[data-auth-mode="signup"] .footer { text-align: center; }

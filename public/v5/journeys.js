@@ -124,7 +124,9 @@
         }
         for (const input of form.querySelectorAll("input")) input.value = "";
         fieldset.disabled = true;
-        location.assign(flow === "signin" || flow === "business-access" ? safeNext(result.next) : destinations[flow]);
+        const destination=flow === "signin" || flow === "business-access" ? safeNext(result.next) : destinations[flow];
+        if(window.frameElement?.classList.contains("public-content-frame")) location.replace(destination);
+        else location.assign(destination);
       } catch {
         fieldset.disabled = false;
         fail(form, null, "The service could not be reached. Please try again.");

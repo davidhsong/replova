@@ -9,7 +9,7 @@ export async function PublicPagePanel({ children }: { children: ReactNode }) {
       <div dangerouslySetInnerHTML={{ __html: await publicNavigation(true) }} />
       <div className="public-page-panel">
         <a className="public-panel-close" href="/" aria-label="Close panel">×</a>
-        <div className="public-page-scroll panel-scroll">{children}</div>
+        <div className="public-page-scroll panel-scroll" tabIndex={-1}>{children}</div>
       </div>
     </div>
   </>

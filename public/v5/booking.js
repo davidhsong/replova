@@ -67,6 +67,9 @@
     return '<ol class="steps" aria-label="Booking progress">'+["Choose time","Your details","Confirmation"].map((t,i)=>'<li'+(i===active?' aria-current="step"':'')+' class="'+(i<active?'done':'')+'"><i aria-hidden="true">'+(i<active?'✓':i+1)+'</i>'+t+'</li>').join("")+'</ol>';
   }
   function action(url,label,minor=false){return '<a class="button '+(minor?'secondary':'light')+' block" href="'+url+'">'+label+'</a>';}
+  function backToTimes(url){
+    return overlay?'<a class="demo-button capsule-action" href="'+url+'">Back to times</a>':action(url,"Back to times",true);
+  }
   function summary(start){
     return '<dl class="meetingSummary"><div><dt>Date</dt><dd>'+h(longDate(start))+'</dd></div><div><dt>Time</dt><dd>'+h(fullTime(start))+'</dd></div><div><dt>Time zone</dt><dd>'+h(zone.replaceAll("_"," "))+'</dd></div></dl>';
   }
@@ -92,7 +95,7 @@
       '<div class="timeOptions">'+timezone+'</div>'+
       '<div class="calendarCols"><div class="monthView"><div class="monthNav"><h3 aria-live="polite">'+fmt(first,{year:"numeric",month:"long"},"UTC")+'</h3><div><button class="monthPrev" aria-label="Previous month"'+(months.indexOf(month)===0?' disabled':'')+'></button><button class="monthNext" aria-label="Next month"'+(months.indexOf(month)===months.length-1?' disabled':'')+'></button></div></div><div class="month-viewport"><div class="month-grid"><div class="weekday" aria-hidden="true">'+["S","M","T","W","T","F","S"].map(v=>'<span>'+v+'</span>').join("")+'</div><div class="days" role="group" aria-label="Available dates">'+days+'</div></div></div></div>'+
       '<div class="slots"><div class="slotHead"><h3>'+fmt(times[0]||first,{weekday:"short",month:"short",day:"numeric"})+'</h3><button type="button" class="clockMode" role="switch" aria-label="24-hour time" aria-checked="'+Boolean(saved.hour24)+'"><span aria-hidden="true">12h</span><span aria-hidden="true">24h</span></button></div><div class="slotList" role="group" aria-label="Available times">'+times.map(t=>'<button data-time="'+t+'" aria-pressed="'+(selected===t)+'">'+h(time(t))+'</button>').join("")+'</div></div></div>'+
-      '<button type="button" id="continueSlot" class="button light block"'+(selected?'':' disabled')+'>Continue</button>';
+      '<button type="button" id="continueSlot" class="'+(overlay?'demo-button capsule-action':'button light block')+'"'+(selected?'':' disabled')+'>Continue</button>';
     function chooseZone(next){zone=next;findSelection();remember();calendar("#timezone");}
     if(overlay)host.querySelectorAll("[data-zone]").forEach(button=>button.onclick=()=>chooseZone(button.dataset.zone));
     else $("#timezone").onchange=e=>chooseZone(e.target.value);
@@ -142,14 +145,14 @@
   }
   function details(){
     const slot=available.get(selected)??(!moving&&saved.attempt?.start===Number(saved.draft)?saved.attempt.slot:null);
-    if(!slot){host.innerHTML=heading("Choose a time first","Pick an available slot before continuing.")+action(calendarPath,"Back to times");return;}
+    if(!slot){host.innerHTML=heading("Choose a time first","Pick an available slot before continuing.")+backToTimes(calendarPath);return;}
     if(moving){
       if(saved.move?.start!==selected||saved.move.revision!==receipt.revision){
         host.innerHTML=heading("Your booking changed","Review your current booking before choosing a replacement.")+action("/demo/manage","Review your booking");
         return;
       }
       host.innerHTML=steps(1)+heading("Confirm the new time","We’ll update your original calendar event and email you the change.")+
-        summary(selected)+manageButtons("Confirm new time")+action(calendarPath,"Back to times",true);
+        summary(selected)+manageButtons("Confirm new time")+backToTimes(calendarPath);
       $("#bookingAction").onclick=()=>change({action:"reschedule",revision:saved.move.revision,date:slot.date,time:slot.time});
       enter();
       return;
@@ -161,7 +164,7 @@
       '<div class="formField"><label for="guestEmail">Work email</label><input id="guestEmail" type="email" autocomplete="email" required maxlength="254"></div>'+
       '<div class="formField"><label for="guestBusiness">Business name</label><input id="guestBusiness" autocomplete="organization" required maxlength="120"></div></div>'+
       '<div class="booking-actions"><p class="formError" role="alert" hidden></p><button class="button light block" type="submit">Confirm booking</button>'+
-      action("/demo","Back to times",true)+'</div></form>';
+      backToTimes("/demo")+'</div></form>';
     const form=$("#demoForm"), button=$("button[type=submit]",form), error=$(".formError",form);
     if(compactLayout&&history.state?.demoDetails){
       $('a[href="/demo"]').onclick=event=>{
@@ -378,6 +381,109 @@
     const bookingIntro=overlay.querySelector(".booking-intro");
     const pagesByPath={"/demo":"book-demo","/demo/details":"demo-details","/demo/confirmed":"demo-confirmed"};
     for(const panel of informationPanels)pagesByPath["/"+panel.dataset.informationPage]=panel.dataset.informationPage;
+    const framePaths=new Set([
+      "/signin","/signin/verify","/signin/forgot-password","/signin/email-link","/signin/reset-link-sent",
+      "/signin/sign-in-link-sent","/signin/password-saved","/signin/expired","/onboard","/onboard/workspace",
+      "/update-password","/change-password","/account","/access-review","/accept-invite","/activate-account",
+      "/resources","/resources/customer-review-research","/careers",
+    ]);
+    let contentFrame, contentFrameStyles;
+    function panelFor(url){
+      if(url.origin!==location.origin)return null;
+      if((framePaths.has(url.pathname)||/^\/careers\/[a-z0-9-]+$/.test(url.pathname))&&
+        !(url.pathname==="/onboard"&&url.searchParams.get("add")==="true"))return "public-content";
+      return url.search?null:pagesByPath[url.pathname];
+    }
+    function removeContentFrame(){
+      contentFrame?.remove();
+      contentFrame=undefined;
+      delete overlay.dataset.publicContent;
+    }
+    function openContentFrame(url){
+      removeContentFrame();
+      const frame=document.createElement("iframe");
+      contentFrame=frame;
+      frame.className="public-content-frame";
+      frame.title="Replova page";
+      frame.src=url.href;
+      overlay.setAttribute("aria-label","Replova page");
+      overlay.removeAttribute("aria-labelledby");
+      overlay.dataset.publicContent="";
+      frame.addEventListener("load",async()=>{
+        if(frame!==contentFrame)return;
+        const doc=frame.contentDocument;
+        if(!doc){
+          location.replace(url.href);
+          return;
+        }
+        const loaded=new URL(doc.URL);
+        if(loaded.protocol==="about:")return;
+        if(panelFor(loaded)!=="public-content"){
+          location.replace(loaded.href);
+          return;
+        }
+        try{
+          contentFrameStyles??=fetch("/v5/public-frame.css").then(response=>{
+            if(!response.ok)throw new Error("Panel style unavailable");
+            return response.text();
+          });
+          const css=await contentFrameStyles;
+          if(frame!==contentFrame||frame.contentDocument!==doc)return;
+          // Leave server-rendered markup intact for React to hydrate inside the frame.
+          if("adoptedStyleSheets" in doc){
+            const sheet=new doc.defaultView.CSSStyleSheet();
+            sheet.replaceSync(css);
+            doc.adoptedStyleSheets=[...doc.adoptedStyleSheets,sheet];
+          }else{
+            const style=doc.createElement("style");
+            style.textContent=css;
+            doc.head.append(style);
+          }
+        }catch{
+          contentFrameStyles=undefined;
+          if(frame===contentFrame)location.replace(loaded.href);
+          return;
+        }
+        frame.title=doc.title||"Replova page";
+        overlay.setAttribute("aria-label",frame.title);
+        document.title=frame.title;
+        history.replaceState(history.state,"",loaded.pathname+loaded.search);
+        frame.dataset.ready="";
+        if(!loaded.hash){
+          const scroll=doc.querySelector(".public-page-scroll");
+          if(scroll?.hasAttribute("tabindex"))scroll.focus({preventScroll:true});
+          else frame.focus({preventScroll:true});
+        }
+        doc.defaultView.addEventListener("pagehide",()=>{delete frame.dataset.ready;},{once:true});
+        doc.addEventListener("keydown",event=>{
+          if(event.key==="Escape"&&!event.defaultPrevented){
+            event.preventDefault();
+            closeOverlay();
+          }
+        });
+        doc.addEventListener("click",event=>{
+          if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+          const link=event.target.closest("a[href]");
+          if(!link||link.hasAttribute("download")||(link.target&&link.target!=="_self"))return;
+          const target=new URL(link.href);
+          if(!["http:","https:"].includes(target.protocol))return;
+          event.preventDefault();
+          event.stopPropagation();
+          if(target.origin===location.origin&&target.pathname==="/"&&!target.search){
+            closeOverlay();
+            return;
+          }
+          const next=panelFor(target);
+          if(next==="public-content"){
+            frame.contentWindow.location.replace(target.href);
+          }else if(next){
+            history.replaceState(history.state,"",target.pathname+target.search+target.hash);
+            openOverlay(next,target);
+          }else location.assign(target.href);
+        },true);
+      });
+      overlay.append(frame);
+    }
     function fitOverlay(){
       const bounds=nav.getBoundingClientRect();
       overlay.style.setProperty("--booking-width",bounds.width+"px");
@@ -397,7 +503,7 @@
         window.scrollTo({top:window.scrollY+bounds.top+(bounds.height-window.innerHeight)/2,behavior});
       }else target.scrollIntoView({block:"start",behavior});
     }
-    function openOverlay(next){
+    function openOverlay(next,url=new URL(location.href)){
       const wasOpen=overlay.open;
       closingRequested=false;
       destination=undefined;
@@ -414,6 +520,15 @@
           {opacity:1,transform:"none"},
         ],{duration:280,easing:ease});
       }
+      if(next==="public-content"){
+        readVersion++;
+        page=next;
+        overlay.dataset.demoPage=next;
+        if(contentFrame?.contentDocument?.URL!==url.href)openContentFrame(url);
+        return;
+      }
+      removeContentFrame();
+      overlay.removeAttribute("aria-label");
       const information=informationPanels.find(panel=>panel.dataset.informationPage===next);
       bookingIntro.hidden=host.hidden=Boolean(information);
       for(const panel of informationPanels)panel.hidden=panel!==information;
@@ -445,6 +560,8 @@
       overlayAnimation?.cancel();
       document.title=landingTitle;
       function finish(){
+        removeContentFrame();
+        overlay.removeAttribute("aria-label");
         overlay.close();
         delete overlay.dataset.closing;
         closingRequested=false;
@@ -517,23 +634,24 @@
       const link=event.target.closest("a[href]");
       if(!link||link.origin!==location.origin||link.hasAttribute("download")||
         (link.target&&link.target!=="_self"))return;
-      const next=pagesByPath[link.pathname];
-      const information=informationPanels.some(panel=>panel.dataset.informationPage===next);
-      if((next!=="book-demo"&&!information)||link.search)return;
+      const url=new URL(link.href);
+      const next=panelFor(url);
+      if(!next||next==="demo-details"||next==="demo-confirmed")return;
       if(!overlay.open&&location.pathname!=="/")return;
-      if(overlay.open&&next==="book-demo"&&!host.hidden)return;
+      if(overlay.open&&next==="book-demo"&&page==="book-demo")return;
       event.preventDefault();
       if(overlay.open)history.replaceState(history.state,"",link.href);
       else{
         holdPageScroll();
         history.pushState({bookingDepth:1},"",link.href);
       }
-      openOverlay(next);
+      openOverlay(next,url);
     });
     window.addEventListener("popstate",()=>{
-      const next=pagesByPath[location.pathname];
+      const url=new URL(location.href);
+      const next=panelFor(url);
       if(location.pathname==="/")hideOverlay();
-      else if(next)openOverlay(next);
+      else if(next)openOverlay(next,url);
     });
     if(page){
       if(overlay.open)overlay.close();

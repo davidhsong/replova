@@ -79,6 +79,16 @@ body:has(.public-page-frame) { overflow: hidden; }
 .journey-panel .block.light { justify-content: center; }
 .journey-panel .button.secondary { background: #333; color: white; }
 .journey-panel .textLink { text-decoration: underline; text-underline-offset: .2em; }
+.journey-panel .singleLink :is(a,span) { color: #aaa; font-size: .77rem; font-weight: 450; text-decoration: none; }
+.journey-panel .singleLink a:hover { color: #eee; }
+.journey-panel:has(form[data-flow="signup"]) :is(.portalCard, .portalBody, form, fieldset) {
+  display: flex;
+  flex-direction: column;
+}
+.journey-panel:has(form[data-flow="signup"]) .portalCard { min-height: 100%; }
+.journey-panel:has(form[data-flow="signup"]) :is(.portalBody, form, fieldset) { flex: 1; }
+.signup-action { margin-top: auto; padding-top: 1.85rem; text-align: center; }
+.journey-panel:has(form[data-flow="signup"]) .cardFoot { padding-block: .8rem 0; }
 
 .public-page-panel .marketing-editorial {
   --marketing-gutter: 0px;

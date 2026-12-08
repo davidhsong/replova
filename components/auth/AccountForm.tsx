@@ -19,6 +19,11 @@ import { validNewPassword } from '@/lib/passwordPolicy'
 import { NewPasswordFields, PasswordField } from './PasswordFields'
 import styles from './Auth.module.css'
 
+function goToAccountPage(path: string) {
+  if (window.frameElement?.classList.contains('public-content-frame')) location.replace(path)
+  else location.assign(path)
+}
+
 type Mail = 'verify' | 'recover' | 'link'
 type MailState = { email: string; until: number }
 const mailTypes: Partial<Record<AuthScreen, Mail>> = {
@@ -252,7 +257,7 @@ export function AccountForm({
             old?.email === address ? old : { email: address, until: 0 },
           )
           navigating = true
-          location.assign(href('verify'))
+          goToAccountPage(href('verify'))
           return
         }
         if (choosing && data.challenge) {
@@ -307,7 +312,7 @@ export function AccountForm({
         setMailState(state)
         if (mode !== confirmation[type]) {
           navigating = true
-          location.assign(href(confirmation[type]))
+          goToAccountPage(href(confirmation[type]))
         } else setNotice('Email requested. Check your inbox.')
       }
     } catch (e) {
@@ -338,7 +343,7 @@ export function AccountForm({
     </section></main>
   const Root = embedded ? 'div' : 'main'
   return (
-    <Root className={embedded ? styles.embedded : styles.shell} id={embedded ? undefined : "main-content"}>
+    <Root className={embedded ? styles.embedded : styles.shell} id={embedded ? undefined : "main-content"} data-auth-mode={mode}>
       <section className={embedded ? undefined : styles.card} aria-labelledby={embedded ? undefined : "account-title"}>
         {!embedded && <>
         <Link href="/" className={styles.brand} aria-label="Replova home">
@@ -422,7 +427,7 @@ export function AccountForm({
             {notice && <p role="status">{notice}</p>}
             <div>
               <button
-                className={styles.primary}
+                className={mode === 'signup' ? styles.primary + ' demo-button capsule-action' : styles.primary}
                 disabled={busy || (choosing ? !!reason : !!cooling)}
               >
                 {busy ? 'Please wait…' : labels[mode]}
