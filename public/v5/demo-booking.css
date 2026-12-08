@@ -8,7 +8,9 @@
   z-index: 2;
   inset: var(--booking-top, 4.3rem) 0 .75rem;
   width: var(--booking-width, min(49rem, calc(100% - 2 * var(--gutter))));
-  max-block-size: calc(100dvh - var(--booking-top, 4.3rem) - .75rem);
+  block-size: min(40rem, calc(100dvh - var(--booking-top, 4.3rem) - .75rem));
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
   margin: auto;
   padding: 0;
   border: 0;
@@ -40,6 +42,8 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.45rem;
+  min-block-size: 100%;
+  align-content: start;
   padding: clamp(1rem, 4vw, 2.45rem);
   background: var(--connection-surface);
 }
@@ -92,7 +96,7 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
 }
 .timezone-menu .solution-link { display: block; width: 100%; min-height: 2rem; padding: .29rem .65rem; border: 0; background: transparent; font-size: .79rem; cursor: pointer; }
 .timezone-menu .solution-link[aria-pressed="true"] { color: #fff; font-weight: 650; }
-.booking-panel :is(input, .monthNav button, .days button, .slotList button, .clockMode) {
+.booking-panel :is(input, .monthNav button, .days button) {
   border: 1px solid var(--booking-line);
   border-radius: .48rem;
   background: #262626;
@@ -114,21 +118,65 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
 .booking-panel .days button { min-width: 0; min-height: 2rem; padding: 0; font-size: .77rem; }
 .booking-panel .days button:disabled { background: transparent; border-color: transparent; color: #858585; }
 .booking-panel .monthNav button:disabled { opacity: .38; }
-.booking-panel .slotList { display: grid; gap: .3rem; max-block-size: 13rem; padding-inline: .2rem; overflow-y: auto; scrollbar-width: thin; }
-.booking-panel .slotList button { min-height: 2.1rem; padding: .25rem; font-size: .77rem; white-space: nowrap; }
-.booking-panel .clockMode { padding: .2rem .3rem; font-size: .69rem; }
-.booking-panel :is(.days button, .slotList button)[aria-pressed="true"] { background: #eee; color: #191919; border-color: #eee; font-weight: 600; }
-.booking-panel :is(.monthNav button, .days button, .slotList button, .clockMode):enabled:not([aria-pressed="true"]):hover { background: #383838; border-color: #616161; }
+.booking-panel .slotList { display: grid; gap: .2rem; max-block-size: 13rem; padding-inline: .2rem; overflow-y: auto; scrollbar-width: thin; }
+.booking-panel .slotList button {
+  min-height: 1.65rem;
+  padding: .13rem .25rem;
+  border: 0;
+  border-radius: .38rem;
+  background: transparent;
+  color: var(--booking-ink);
+  font-size: .77rem;
+  white-space: nowrap;
+  transition: background-color .18s var(--ease), color .18s var(--ease);
+}
+.booking-panel .clockMode {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  flex: none;
+  inline-size: 4.25rem;
+  block-size: 1.55rem;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: #292929;
+  color: var(--booking-muted);
+  font-size: .68rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.booking-panel .clockMode::before {
+  position: absolute;
+  z-index: -1;
+  inset: 2px auto 2px 2px;
+  inline-size: calc((100% - 4px) / 2);
+  border-radius: inherit;
+  background: #ebe8e5;
+  content: "";
+  transition: transform .22s var(--ease);
+}
+.booking-panel .clockMode[aria-checked="true"]::before { transform: translateX(100%); }
+.booking-panel .clockMode span { transition: color .22s var(--ease); }
+.booking-panel .clockMode[aria-checked="false"] span:first-child,
+.booking-panel .clockMode[aria-checked="true"] span:last-child { color: #222; }
+.booking-panel :is(.clockMode, .slotList button):focus-visible { outline: 2px solid #ddd; outline-offset: -2px; }
+.booking-panel :is(.days button, .slotList button)[aria-pressed="true"] { background: #eee; color: #191919; font-weight: 600; }
+.booking-panel .days button[aria-pressed="true"] { border-color: #eee; }
+.booking-panel .slotList button:not([aria-pressed="true"]):hover { background: #383838; }
+.booking-panel :is(.monthNav button, .days button):enabled:not([aria-pressed="true"]):hover { background: #383838; border-color: #616161; }
 .booking-panel .block { display: flex; width: 100%; min-height: 2.5rem; justify-content: center; align-items: center; margin-top: .6rem; white-space: normal; }
 .booking-panel .block:disabled { background: #323232; color: #aaa; }
 .booking-panel .block.secondary { background: transparent; border-color: var(--booking-line); color: var(--booking-ink); }
 .booking-panel .block.secondary:hover { background: #292929; }
-.booking-panel .meetingSummary { margin: .9rem 0; border-block: 1px solid var(--booking-line); }
+.booking-panel .meetingSummary { margin: .9rem 0; }
 .booking-panel .meetingSummary > div { display: flex; justify-content: space-between; gap: .65rem; padding-block: .38rem; color: var(--booking-muted); font-size: .8rem; }
-.booking-panel .meetingSummary > div + div { border-top: 1px solid var(--booking-line); }
 .booking-panel .meetingSummary dd { margin: 0; color: var(--booking-ink); text-align: right; }
 .booking-panel .formField { display: grid; gap: .3rem; margin-block: .67rem; font-size: .8rem; }
 .booking-panel input { width: 100%; min-height: 2.35rem; padding: .4rem .55rem; }
+.booking-panel #demoForm > button[type="submit"] { margin-top: 1.3rem; }
 .booking-panel .formError { margin-block: .65rem; color: #ffd7cd; font-size: .83rem; }
 .booking-panel noscript a { text-decoration: underline; }
 
@@ -141,5 +189,6 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
   .booking-dialog .booking-panel { padding-top: 1.55rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .booking-backdrop, .timezone-menu summary::after, .timezone-menu[open] .solutions-links { animation: none; transition: none; }
+  .booking-panel .clockMode::before, .booking-panel .clockMode span,
+  .booking-panel .slotList button, .booking-backdrop, .timezone-menu summary::after, .timezone-menu[open] .solutions-links { animation: none; transition: none; }
 }

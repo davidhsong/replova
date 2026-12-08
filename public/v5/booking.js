@@ -3,12 +3,10 @@
   const host=document.querySelector("#booking");
   if(!host)return;
   const overlay=host.closest(".booking-dialog");
-  const panel=host.closest(".booking-panel");
   let page=overlay?.dataset.demoPage||document.body.dataset.page;
   const compactLayout=Boolean(overlay)||document.body.classList.contains("booking-page");
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
   const ease="cubic-bezier(.22,.75,.25,1)";
-  let panelResize;
   let readVersion=0;
   const $=(selector,root=host)=>root.querySelector(selector);
   const h=string=>String(string).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -23,7 +21,7 @@
   const fmt=(ms,opts,tz=zone)=>new Intl.DateTimeFormat("en-US",{timeZone:tz,...opts}).format(ms);
   const dateKey=(ms,tz=zone)=>new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(ms).reduce((obj,p)=>(obj[p.type]=p.value,obj),{});
   function dayKey(ms){const p=dateKey(ms);return p.year+"-"+p.month+"-"+p.day;}
-  const time=ms=>fmt(ms,{hour:"numeric",minute:"2-digit",hour12:!saved.hour24});
+  const time=ms=>fmt(ms,{hour:"numeric",minute:"2-digit",hourCycle:saved.hour24?"h23":"h12"});
   const longDate=ms=>fmt(ms,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
   const fullTime=ms=>time(ms)+" – "+time(ms+45*60000)+" "+fmt(ms,{timeZoneName:"short"}).split(" ").pop();
   const slots=[];
@@ -50,16 +48,6 @@
   }
   function moveFocus(selector){$(selector)?.focus({preventScroll:true});}
   function enter(){if(!motion.matches)host.animate([{opacity:.72,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],{duration:225,easing:ease});}
-  function resizePanel(render){
-    if(!panel||motion.matches){render();return}
-    const from=panel.getBoundingClientRect().height;
-    panelResize?.cancel();
-    render();
-    const to=panel.getBoundingClientRect().height;
-    if(Math.abs(from-to)>1){
-      panelResize=panel.animate([{height:from+"px",overflow:"clip"},{height:to+"px",overflow:"clip"}],{duration:340,easing:ease});
-    }
-  }
   function swipeMonth(outgoing, direction){
     if(!outgoing||motion.matches)return;
     const incoming=$(".month-grid");
@@ -103,16 +91,22 @@
     host.innerHTML=steps(0)+heading(moving?"Choose a new time":"Choose a time",moving?"Your existing time stays reserved until the change is confirmed.":"Select a date and time for your walkthrough.")+
       '<div class="timeOptions">'+timezone+'</div>'+
       '<div class="calendarCols"><div class="monthView"><div class="monthNav"><h3 aria-live="polite">'+fmt(first,{year:"numeric",month:"long"},"UTC")+'</h3><div><button class="monthPrev" aria-label="Previous month"'+(months.indexOf(month)===0?' disabled':'')+'></button><button class="monthNext" aria-label="Next month"'+(months.indexOf(month)===months.length-1?' disabled':'')+'></button></div></div><div class="month-viewport"><div class="month-grid"><div class="weekday" aria-hidden="true">'+["S","M","T","W","T","F","S"].map(v=>'<span>'+v+'</span>').join("")+'</div><div class="days" role="group" aria-label="Available dates">'+days+'</div></div></div></div>'+
-      '<div class="slots"><div class="slotHead"><h3>'+fmt(times[0]||first,{weekday:"short",month:"short",day:"numeric"})+'</h3><button class="clockMode" aria-label="Switch time format">'+(saved.hour24?"24h":"12h")+'</button></div><div class="slotList" role="group" aria-label="Available times">'+times.map(t=>'<button data-time="'+t+'" aria-pressed="'+(selected===t)+'">'+h(time(t))+'</button>').join("")+'</div></div></div>'+
+      '<div class="slots"><div class="slotHead"><h3>'+fmt(times[0]||first,{weekday:"short",month:"short",day:"numeric"})+'</h3><button type="button" class="clockMode" role="switch" aria-label="24-hour time" aria-checked="'+Boolean(saved.hour24)+'"><span aria-hidden="true">12h</span><span aria-hidden="true">24h</span></button></div><div class="slotList" role="group" aria-label="Available times">'+times.map(t=>'<button data-time="'+t+'" aria-pressed="'+(selected===t)+'">'+h(time(t))+'</button>').join("")+'</div></div></div>'+
       '<button type="button" id="continueSlot" class="button light block"'+(selected?'':' disabled')+'>Continue</button>';
-    function chooseZone(next){zone=next;findSelection();remember();resizePanel(()=>calendar("#timezone"));}
+    function chooseZone(next){zone=next;findSelection();remember();calendar("#timezone");}
     if(overlay)host.querySelectorAll("[data-zone]").forEach(button=>button.onclick=()=>chooseZone(button.dataset.zone));
     else $("#timezone").onchange=e=>chooseZone(e.target.value);
-    $(".clockMode").onclick=()=>{saved.hour24=!saved.hour24;persist();calendar(".clockMode");};
+    const clock=$(".clockMode");
+    clock.onclick=()=>{
+      saved.hour24=!saved.hour24;
+      persist();
+      clock.setAttribute("aria-checked",String(saved.hour24));
+      host.querySelectorAll("[data-time]").forEach(button=>{button.textContent=time(Number(button.dataset.time));});
+    };
     for(const [selector,increment] of [[".monthPrev",-1],[".monthNext",1]])$(selector).onclick=()=>{
       const outgoing=overlay?$(".month-grid").cloneNode(true):null;
       month=months[months.indexOf(month)+increment];day=dates.find(k=>k.startsWith(month));selected=null;remember();
-      resizePanel(()=>calendar('[data-day="'+day+'"]'));
+      calendar('[data-day="'+day+'"]');
       swipeMonth(outgoing,increment);
     };
     host.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{const k=b.dataset.day;if(k!==day)selected=null;day=k;remember();calendar('[data-day="'+day+'"]');});
@@ -138,7 +132,8 @@
     if(overlay)overlay.dataset.demoPage=next;
     else document.body.dataset.page=next;
     document.title=(next==="book-demo"?"Request a demo":"Your demo details")+" | Replova";
-    resizePanel(next==="book-demo"?()=>calendar():details);
+    if(next==="book-demo")calendar();
+    else details();
     const heading=$(".stepTitle");
     if(heading){
       heading.focus({preventScroll:true});
@@ -336,7 +331,8 @@
         }
         slots.sort((first,second)=>first-second);
         findSelection();
-        resizePanel(page==="book-demo"?()=>calendar():details);
+        if(page==="book-demo")calendar();
+        else details();
         return;
       }
       const response=await fetch("/api/demo/receipt",{cache:"no-store"});
@@ -344,17 +340,15 @@
       const result=await response.json();
       if(!current())return;
       receipt=result.booking;
-      resizePanel(()=>{
-        if(receipt?.status==="cancelled"){
-          host.innerHTML=heading("Demo cancelled",deliveryText(receipt))+summary(receipt.start)+action("/demo/manage","Manage this demo");
-        }else if(receipt&&!receipt.pending && receipt.status!=="pending"){
-          host.innerHTML=steps(2)+heading(receipt.revision>1?"Demo rescheduled":"Demo confirmed","Your walkthrough is reserved. "+deliveryText(receipt))+
-            summary(receipt.start)+action("/demo/manage","Manage this demo")+action("/tour","Explore the dashboard",true);
-        }else{
-          host.innerHTML=heading("Check your calendar invitation","The invitation contains your confirmed booking details.")+action("/demo/manage","Get help with your booking");
-        }
-        enter();moveFocus(".stepTitle");
-      });
+      if(receipt?.status==="cancelled"){
+        host.innerHTML=heading("Demo cancelled",deliveryText(receipt))+summary(receipt.start)+action("/demo/manage","Manage this demo");
+      }else if(receipt&&!receipt.pending && receipt.status!=="pending"){
+        host.innerHTML=steps(2)+heading(receipt.revision>1?"Demo rescheduled":"Demo confirmed","Your walkthrough is reserved. "+deliveryText(receipt))+
+          summary(receipt.start)+action("/demo/manage","Manage this demo")+action("/tour","Explore the dashboard",true);
+      }else{
+        host.innerHTML=heading("Check your calendar invitation","The invitation contains your confirmed booking details.")+action("/demo/manage","Get help with your booking");
+      }
+      enter();moveFocus(".stepTitle");
     } catch (error) {
       if(!current())return;
       host.innerHTML=heading("Please try again",h(error.message))+ '<button class="button light block" type="button">Retry</button>';

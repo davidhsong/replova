@@ -582,12 +582,12 @@ p { text-wrap: pretty; }
   opacity: 0;
   pointer-events: none;
 }
-.issue-note:nth-child(1) { --issue-x: 27cqw; --issue-y: 33cqh; --issue-reveal-at: 0; --stack-x: -3px; --stack-y: -3px; --stack-tilt: -2.4deg; --stack-depth: -5px; }
-.issue-note:nth-child(2) { --issue-x: 69cqw; --issue-y: 28cqh; --issue-reveal-at: .013; --stack-x: -2px; --stack-y: -2px; --stack-tilt: -1.6deg; --stack-depth: -3px; }
-.issue-note:nth-child(3) { --issue-x: 43cqw; --issue-y: 48cqh; --issue-reveal-at: .025; --stack-x: -1px; --stack-y: -1px; --stack-tilt: -.8deg; --stack-depth: -1px; }
-.issue-note:nth-child(4) { --issue-x: 19cqw; --issue-y: 65cqh; --issue-reveal-at: .038; --stack-x: 0px; --stack-y: 0px; --stack-tilt: 0deg; --stack-depth: 1px; }
-.issue-note:nth-child(5) { --issue-x: 78cqw; --issue-y: 60cqh; --issue-reveal-at: .052; --stack-x: 1px; --stack-y: 1px; --stack-tilt: .8deg; --stack-depth: 3px; }
-.issue-note:nth-child(6) { --issue-x: 55cqw; --issue-y: 73cqh; --issue-reveal-at: .066; --stack-x: 2px; --stack-y: 2px; --stack-tilt: 1.6deg; --stack-depth: 5px; }
+.issue-note:nth-child(1) { --issue-x: 23cqw; --issue-y: 21cqh; --issue-reveal-at: 0; --stack-x: -3px; --stack-y: -3px; --stack-tilt: -2.4deg; --stack-depth: -5px; }
+.issue-note:nth-child(2) { --issue-x: 75cqw; --issue-y: 18cqh; --issue-reveal-at: .013; --stack-x: -2px; --stack-y: -2px; --stack-tilt: -1.6deg; --stack-depth: -3px; }
+.issue-note:nth-child(3) { --issue-x: 47cqw; --issue-y: 44cqh; --issue-reveal-at: .025; --stack-x: -1px; --stack-y: -1px; --stack-tilt: -.8deg; --stack-depth: -1px; }
+.issue-note:nth-child(4) { --issue-x: 19cqw; --issue-y: 66cqh; --issue-reveal-at: .038; --stack-x: 0px; --stack-y: 0px; --stack-tilt: 0deg; --stack-depth: 1px; }
+.issue-note:nth-child(5) { --issue-x: 81cqw; --issue-y: 60cqh; --issue-reveal-at: .052; --stack-x: 1px; --stack-y: 1px; --stack-tilt: .8deg; --stack-depth: 3px; }
+.issue-note:nth-child(6) { --issue-x: 53cqw; --issue-y: 82cqh; --issue-reveal-at: .066; --stack-x: 2px; --stack-y: 2px; --stack-tilt: 1.6deg; --stack-depth: 5px; }
 .issue-scan {
   position: absolute;
   z-index: 3;
