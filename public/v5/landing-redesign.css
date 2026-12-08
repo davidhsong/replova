@@ -227,7 +227,7 @@ p { text-wrap: pretty; }
   border-radius: 1.15rem;
   background: #1c1c1c;
 }
-.connections-heading h2 { color: #f5f2ee; font: 450 clamp(2.25rem, 3.5vw, 3.55rem)/1.04 Newsreader, Georgia, serif; letter-spacing: -.045em; }
+.connections-heading h2 { color: #f5f2ee; font: 330 clamp(2.25rem, 3.5vw, 3.55rem)/1.04 Newsreader, Georgia, serif; letter-spacing: -.045em; }
 .connections-heading h2 em { color: #eadfd6; font-style: normal; }
 .connections-heading > p { margin-top: 1rem; max-width: 37ch; color: #a39b93; font: 400 .94rem/1.55 Inter, Arial, sans-serif; }
 .connections-heading > .text-link { margin-top: 1.45rem; color: #64baff; font-weight: 500; }
@@ -237,14 +237,14 @@ p { text-wrap: pretty; }
   text-decoration: underline;
   text-underline-offset: .24em;
 }
-.connections-exhibit { min-width: 0; }
+.connections-exhibit { min-width: 0; container: connector-exhibit / inline-size; }
 .connection-map {
   --connection-cycle: 4.6s;
   --connection-icon-size: clamp(2rem, 4vw, 2.85rem);
   position: relative;
   display: grid;
   justify-items: center;
-  padding: clamp(.35rem, 1.45vw, .9rem) clamp(.1rem, 1.25vw, .8rem) 1.6rem;
+  padding: clamp(1rem, 2.6vw, 1.75rem) clamp(.1rem, 1.25vw, .8rem) 1.6rem;
   border-radius: .84rem;
   background: radial-gradient(ellipse at 50% 82%, #272727, #151515 68%);
 }
@@ -329,6 +329,14 @@ p { text-wrap: pretty; }
 }
 .connection-note { margin-top: .75rem; }
 .connection-note p { color: #a8a8a8; font-size: .8rem; line-height: 1.4; text-align: center; white-space: nowrap; }
+.connection-note [data-description-compact] { display: none; }
+@container connector-exhibit (width < 465px) {
+  .connection-note [data-description-full] { display: none; }
+  .connection-note [data-description-compact] { display: inline; }
+}
+@container connector-exhibit (width < 280px) {
+  .connection-note p { font-size: .7rem; }
+}
 
 .comparison { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; text-align: left; font-size: .93rem; }
 .comparison th, .comparison td { padding: .78rem clamp(.48rem, 2.8vw, 1.7rem); border-bottom: 1px solid var(--line); vertical-align: top; }

@@ -37,10 +37,13 @@ if (map) {
 
   const providers = map.querySelectorAll("[data-provider]");
   const description = document.querySelector("[data-connection-description]");
+  const fullDescription = description.querySelector("[data-description-full]");
+  const compactDescription = description.querySelector("[data-description-compact]");
   for (const provider of providers) {
     provider.addEventListener("click", () => {
       for (const button of providers) button.setAttribute("aria-pressed", String(button === provider));
-      description.textContent = provider.dataset.description;
+      fullDescription.textContent = provider.dataset.description;
+      compactDescription.textContent = provider.dataset.compactDescription;
     });
   }
 }

@@ -148,23 +148,23 @@
         <div class="connections-exhibit">
           <div class="connection-map" data-signal-map>
             <div class="connection-providers" role="group" aria-label="Explore Replova connections">
-              <button type="button" class="provider" data-provider aria-pressed="false" data-description="Read handoffs in selected channels.">
+              <button type="button" class="provider" data-provider aria-pressed="false" data-description="Read handoffs and send approved updates in selected Slack channels." data-compact-description="Read handoffs and send approved updates.">
                 <span class="provider-icon"><img src="/v5/media/slack-official.png" width="26" height="26" alt=""></span>
                 <span class="provider-name">Slack</span>
               </button>
-              <button type="button" class="provider" data-provider aria-pressed="true" data-description="Find answers in your selected Docs.">
+              <button type="button" class="provider" data-provider aria-pressed="true" data-description="Find policies and procedures in the Google Docs you selected." data-compact-description="Find policies in the Docs you selected.">
                 <span class="provider-icon"><img src="/v5/media/google-drive.svg" width="26" height="26" alt=""></span>
                 <span class="provider-name">Google Drive</span>
               </button>
-              <button type="button" class="provider" data-provider aria-pressed="false" data-description="Share specific emails as evidence.">
+              <button type="button" class="provider" data-provider aria-pressed="false" data-description="Share individual Gmail messages as evidence for customer issues." data-compact-description="Share individual emails as issue evidence.">
                 <span class="provider-icon"><img src="/v5/media/gmail.svg" width="26" height="26" alt=""></span>
                 <span class="provider-name">Gmail</span>
               </button>
-              <button type="button" class="provider" data-provider aria-pressed="false" data-description="See events on an approved calendar.">
+              <button type="button" class="provider" data-provider aria-pressed="false" data-description="Check event titles and times from the Google Calendar you selected." data-compact-description="Check event titles and times in Calendar.">
                 <span class="provider-icon"><img src="/v5/media/google-calendar.svg" width="26" height="26" alt=""></span>
                 <span class="provider-name">Google Calendar</span>
               </button>
-              <button type="button" class="provider" data-provider aria-pressed="false" data-description="Shift schedules &middot; In development">
+              <button type="button" class="provider" data-provider aria-pressed="false" data-description="See who was scheduled using published shifts. In development." data-compact-description="See scheduled shifts &middot; In development">
                 <span class="provider-icon"><img src="/v5/media/homebase.png" width="26" height="26" alt=""></span>
                 <span class="provider-name">Homebase</span>
               </button>
@@ -191,7 +191,10 @@
             <div class="map-hub"><span class="map-hub-tile"><img src="/brand/social/company-linkedin-logo.png" alt="" width="60" height="60"></span><strong>Replova</strong></div>
           </div>
           <div class="connection-note">
-            <p data-connection-description aria-live="polite">Find answers in your selected Docs.</p>
+            <p data-connection-description aria-live="polite">
+              <span data-description-full>Find policies and procedures in the Google Docs you selected.</span>
+              <span data-description-compact>Find policies in the Docs you selected.</span>
+            </p>
           </div>
         </div>
       </div>
