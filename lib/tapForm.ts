@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { escapePublicHtml, publicV5Response, publicV5Template } from './publicV5'
 import type { TapReviewHandoff } from './tapReviewHandoff'
 
@@ -38,20 +39,71 @@ export async function renderTapForm(
     .replace('Submit sample feedback', 'Submit feedback')
   return publicV5Response('feedback', markup, error ? 422 : 200, true)
 }
+
+const copyReceiptComment = `
+const button = document.getElementById('copy-review-comment')
+const comment = document.getElementById('review-comment')
+const status = document.getElementById('copy-review-status')
+
+button.hidden = false
+button.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(comment.value)
+    button.textContent = 'Copied'
+    status.textContent = 'Paste your comment into the Google review form.'
+  } catch {
+    comment.focus()
+    comment.select()
+    status.textContent = "Use your device's copy command to copy the selected text."
+  }
+})
+`
+
 export async function renderTapReceipt(handoff?: TapReviewHandoff) {
   const copy = handoff?.comment
-    ? '<div class="formField"><label for="review-comment">Copy your comment to reuse it on Google</label>' +
-      '<textarea id="review-comment" readonly rows="3">\n' + escapePublicHtml(handoff.comment) + '</textarea></div>'
+    ? `<div class="receiptComment formField">
+        <div class="receiptCommentHeader">
+          <label for="review-comment">Your comment</label>
+          <button class="receiptCopy" type="button" id="copy-review-comment" hidden>Copy comment</button>
+        </div>
+        <textarea id="review-comment" readonly rows="3" aria-describedby="copy-review-status">
+${escapePublicHtml(handoff.comment)}</textarea>
+        <p id="copy-review-status" role="status">You can reuse your comment in your public review.</p>
+      </div>`
     : ''
   const review = handoff
-    ? '<section class="reviewHandoff" aria-labelledby="public-review-title"><h2 id="public-review-title">Leave a public review</h2>' +
-      '<p>You can also share your experience on Google, where your review will be public.</p>' +
-      copy + '<a class="button light block" href="' + escapePublicHtml(handoff.url) +
-      '" target="_blank" rel="noopener noreferrer">Write a Google review</a></section>'
+    ? `<section class="reviewHandoff" aria-labelledby="public-review-title">
+        <div class="receiptReviewText">
+          <p class="kicker">Optional public review</p>
+          <h2 id="public-review-title">Share your experience</h2>
+          <p>Reviews you post on Google are public.</p>
+        </div>
+        <a class="button light block receiptWrite" href="${escapePublicHtml(handoff.url)}" target="_blank" rel="noopener noreferrer">
+          Write a Google review<span class="receiptArrow" aria-hidden="true"></span>
+        </a>
+        ${copy}
+      </section>`
     : ''
   const template = await publicV5Template('feedback-received')
-  const markup = template.replace(/<div class="previewNote">[\s\S]*?<\/div>|<noscript>[\s\S]*?<\/noscript>/g, '')
-    .replace(/<p class="portalLead">[\s\S]*?<\/p>/, '<p class="portalLead">Your private feedback was received.</p>')
-    .replace(/<a class="button light block"[^>]*>[\s\S]*?<\/a>/, () => review)
-  return publicV5Response('feedback-received', markup, 200, true)
+  const markup = template
+    .replace('class="journey" data-page="feedback-received"', 'class="journey tapReceipt" data-page="feedback-received"')
+    .replace(/<a class="topLink" href="[^"]+">Book a demo<\/a>/, '')
+    .replace(/<main id="main"[\s\S]*?<\/main>/, () => `<main id="main" class="flowMain">
+      <div class="receiptCard">
+        <header class="receiptConfirmation">
+          <span class="receiptCheck" aria-hidden="true"></span>
+          <div><h1>Feedback received</h1><p>Your feedback was shared privately with the business.</p></div>
+        </header>
+        ${review}
+      </div>
+    </main>`)
+  const response = publicV5Response('feedback-received', markup, 200, true)
+  if (!handoff?.comment) return response
+
+  // The form stays script-free. This receipt allows only the clipboard script.
+  const html = await response.text()
+  const scriptHash = createHash('sha256').update(copyReceiptComment).digest('base64')
+  const policy = response.headers.get('Content-Security-Policy')
+  response.headers.set('Content-Security-Policy', policy + "; script-src 'sha256-" + scriptHash + "'")
+  return new Response(html.replace('</body>', () => '<script>' + copyReceiptComment + '</script></body>'), response)
 }

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
 import { once } from 'node:events'
 import { createRequire, registerHooks } from 'node:module'
 import { test } from 'node:test'
@@ -12,6 +14,8 @@ test('Tap offers the same optional Google handoff for all ratings at the linked 
   const comment = 'My order was <large> & fresh.\nSecond line.'
   let saved
   let linkState = 'connected'
+  let encounterStatus = 'received'
+  let lastReceipt
   const ratings = []
   const requested = []
   const server = createServer(async (request, response) => {
@@ -31,7 +35,7 @@ test('Tap offers the same optional Google handoff for all ratings at the linked 
         return json('received')
       }
       case '/rest/v1/rpc/tap_resume':
-        return json([{ status: 'received', is_test: saved?.isTest ?? false }])
+        return json([{ status: encounterStatus, business: 'Fixture location', is_test: saved?.isTest ?? false }])
       case '/rest/v1/tap_feedback':
         assert.equal(url.searchParams.get('id'), 'eq.' + encounter)
         assert.equal(url.searchParams.get('placard_id'), 'eq.' + placard)
@@ -96,14 +100,16 @@ test('Tap offers the same optional Google handoff for all ratings at the linked 
       assert.equal(receipt.headers.get('referrer-policy'), 'no-referrer')
       assert.equal(receipt.headers.get('cache-control'), 'private, no-store')
       const html = await receipt.text()
+      lastReceipt = { headers: Object.fromEntries(receipt.headers), body: html }
+      assert.match(lastReceipt.headers['content-security-policy'], /script-src 'sha256-[A-Za-z0-9+/=]+'/)
       assert.ok(html.includes('href="' + destination + '"'))
-      assert.match(html, /readonly rows="3">\nMy order was &lt;large&gt; &amp; fresh\.\nSecond line\.<\/textarea>/)
-      assert.doesNotMatch(html, /<script\b/)
+      assert.match(html, /readonly rows="3"[^>]*>\nMy order was &lt;large&gt; &amp; fresh\.\nSecond line\.<\/textarea>/)
+      assert.equal([...html.matchAll(/<script\b/g)].length, 1)
     }
     assert.deepEqual(ratings, [1, 2, 3, 4, 5])
     const refreshed = await (await GET(new Request(url), context)).text()
     assert.ok(refreshed.includes(destination))
-    assert.doesNotMatch(refreshed, /Second line|<textarea/)
+    assert.doesNotMatch(refreshed, /Second line|<textarea|<script\b/)
     const replay = await (await post(5, 'Different comment')).text()
     assert.ok(replay.includes(destination))
     assert.doesNotMatch(replay, /Second line|Different comment|<textarea/)
@@ -120,9 +126,65 @@ test('Tap offers the same optional Google handoff for all ratings at the linked 
     requested.length = 0
     assert.doesNotMatch(await (await post(5)).text(), /Write a Google review|<textarea/)
     assert.deepEqual(requested, ['/rest/v1/rpc/tap_submit'])
+    encounterStatus = 'open'
+    const form = await (await GET(new Request(url), context)).text()
+    assert.match(form, /<form method="post"/)
+    assert.doesNotMatch(form, /<script\b|Write a Google review/)
+    await verifyReceiptInBrowser(lastReceipt, comment, destination)
   } finally {
     hook.deregister()
     server.close()
     await once(server, 'close')
   }
 })
+
+async function verifyReceiptInBrowser(receipt, comment, destination) {
+  const origin = 'http://127.0.0.1:4873'
+  const browser = await chromium.launch()
+  try {
+    for (const viewport of [{ width: 1280, height: 850 }, { width: 320, height: 700 }]) {
+      const mobile = viewport.width === 320
+      const context = await browser.newContext({ viewport, reducedMotion: mobile ? 'reduce' : 'no-preference' })
+      try {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
+        await context.route(origin + '/**', async route => {
+          const path = new URL(route.request().url()).pathname
+          if (path === '/receipt') return route.fulfill(receipt)
+          if (['/v5/site.css', '/v5/journeys.css'].includes(path)) {
+            return route.fulfill({ body: await readFile('public' + path), contentType: 'text/css' })
+          }
+          return route.fulfill({ status: 404 })
+        })
+        await context.route(destination, route => route.fulfill({ body: 'Google destination fixture' }))
+        const page = await context.newPage()
+        await page.goto(origin + '/receipt')
+        const button = page.getByRole('button', { name: 'Copy comment' })
+        await button.click()
+        const clipboard = await page.evaluate(() => navigator.clipboard.readText())
+        assert.equal(clipboard.replaceAll('\r\n', '\n'), comment)
+        await page.getByRole('button', { name: 'Copied', exact: true }).waitFor()
+        const link = page.getByRole('link', { name: 'Write a Google review' })
+        assert.ok(await link.isVisible())
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        if (mobile) assert.equal(await page.locator('.receiptCheck').evaluate(
+          element => getComputedStyle(element).animationName,
+        ), 'none')
+        const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()])
+        assert.equal(popup.url(), destination)
+
+        await page.evaluate(() => {
+          navigator.clipboard.writeText = async () => { throw Error('Clipboard denied') }
+        })
+        await page.getByRole('button', { name: 'Copied', exact: true }).click()
+        assert.match(await page.getByRole('status').textContent(), /copy the selected text/)
+        assert.equal(await page.locator('#review-comment').evaluate(
+          field => field.value.slice(field.selectionStart, field.selectionEnd),
+        ), comment)
+      } finally {
+        await context.close()
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+}
