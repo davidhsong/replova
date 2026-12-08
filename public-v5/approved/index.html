@@ -279,19 +279,19 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v5l3 1.7"/></svg>Long waits
               </span></div>
               <div class="issue-note"><span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4V5Zm4 4h8m-8 3h4"/></svg>Missed updates
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4V5Zm4 4h8m-8 3h4"/></svg>No updates
               </span></div>
               <div class="issue-note"><span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-3-3m3 3-3 3m4 5H5l3-3m-3 3 3 3"/></svg>Unclear handoffs
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-3-3m3 3-3 3m4 5H5l3-3m-3 3 3 3"/></svg>Handoff gaps
               </span></div>
               <div class="issue-note"><span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-3-3m3 3-3 3m3 7H6l3 3m-3-3 3-3M6 7v5m12 0v5"/></svg>Repeat complaints
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-3-3m3 3-3 3m3 7H6l3 3m-3-3 3-3M6 7v5m12 0v5"/></svg>Repeat issues
               </span></div>
               <div class="issue-note"><span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5m4-12 4 4-4 4m4-4H9"/></svg>Customers leave early
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5m4-12 4 4-4 4m4-4H9"/></svg>Left early
               </span></div>
               <div class="issue-note"><span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5m-5-5h10a5 5 0 0 1 0 10h-2"/></svg>Fewer return visits
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5m-5-5h10a5 5 0 0 1 0 10h-2"/></svg>Fewer returns
               </span></div>
             </div>
             <div class="issue-result">
@@ -301,6 +301,28 @@
                 <strong>From recurring issues to an action plan</strong>
                 <p>Replova groups related reports, checks your policies, and drafts a next step for owner review.</p>
               </div>
+              <svg class="issue-end-trace" aria-hidden="true" focusable="false">
+                <defs>
+                  <path id="issue-trace-left" data-issue-trace-path/>
+                  <path id="issue-trace-right" data-issue-trace-path/>
+                  <radialGradient id="issue-trace-falloff">
+                    <stop offset="0" stop-color="white"/>
+                    <stop offset=".28" stop-color="white" stop-opacity=".84"/>
+                    <stop offset=".64" stop-color="white" stop-opacity=".27"/>
+                    <stop offset="1" stop-color="white" stop-opacity="0"/>
+                  </radialGradient>
+                  <mask id="issue-trace-mask" x="-5%" y="-5%" width="110%" height="110%">
+                    <circle data-issue-trace-spot r="30" cx="-60" cy="-60" fill="url(#issue-trace-falloff)"/>
+                    <circle data-issue-trace-spot r="30" cx="-60" cy="-60" fill="url(#issue-trace-falloff)"/>
+                  </mask>
+                </defs>
+                <g mask="url(#issue-trace-mask)">
+                  <use href="#issue-trace-left" class="connection-halo"/>
+                  <use href="#issue-trace-right" class="connection-halo"/>
+                  <use href="#issue-trace-left" class="connection-core"/>
+                  <use href="#issue-trace-right" class="connection-core"/>
+                </g>
+              </svg>
             </div>
           </div>
         </div>

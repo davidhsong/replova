@@ -162,17 +162,94 @@ if (comparisonLight && circuit && "ResizeObserver" in window) {
 
 const issueSequence = document.querySelector("[data-issue-sequence]");
 if (issueSequence) {
+  const diagram = issueSequence.querySelector(".issue-diagram");
+  const result = issueSequence.querySelector(".issue-result");
+  const logo = result.querySelector(".issue-logo");
+  const wire = result.querySelector(".issue-wire");
+  const card = result.querySelector(".issue-finding");
+  const trace = result.querySelector(".issue-end-trace");
+  const paths = Array.from(trace.querySelectorAll("[data-issue-trace-path]"));
+  const spots = Array.from(trace.querySelectorAll("[data-issue-trace-spot]"));
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let lengths = [];
+  let frame;
+
+  function measureTrace() {
+    const logoStyle = getComputedStyle(logo);
+    const cardStyle = getComputedStyle(card);
+    const center = parseFloat(cardStyle.width) / 2;
+    const logoHeight = parseFloat(logoStyle.height);
+    const wireHeight = parseFloat(getComputedStyle(wire).height);
+    const logoTop = .5;
+    const logoBottom = logoHeight - .5;
+    const cardTop = logoHeight + wireHeight + .5;
+    const cardBottom = logoHeight + wireHeight + parseFloat(cardStyle.height) - .5;
+    const logoCorner = parseFloat(logoStyle.borderTopLeftRadius) - .5;
+    const cardCorner = parseFloat(cardStyle.borderTopLeftRadius) - .5;
+    lengths = paths.map((path, index) => {
+      const side = index === 0 ? -1 : 1;
+      const logoEdge = center + side * (parseFloat(logoStyle.width) / 2 - .5);
+      const cardEdge = center + side * (center - .5);
+      const logoTurn = logoEdge - side * logoCorner;
+      const cardTurn = cardEdge - side * cardCorner;
+      path.setAttribute("d", [
+        `M ${center} ${logoTop} H ${logoTurn}`,
+        `Q ${logoEdge} ${logoTop} ${logoEdge} ${logoTop + logoCorner}`,
+        `V ${logoBottom - logoCorner} Q ${logoEdge} ${logoBottom} ${logoTurn} ${logoBottom}`,
+        `H ${center} V ${cardTop} H ${cardTurn}`,
+        `Q ${cardEdge} ${cardTop} ${cardEdge} ${cardTop + cardCorner}`,
+        `V ${cardBottom - cardCorner} Q ${cardEdge} ${cardBottom} ${cardTurn} ${cardBottom} H ${center}`,
+      ].join(" "));
+      return path.getTotalLength();
+    });
+  }
+
+  function drawTrace() {
+    const progress = parseFloat(getComputedStyle(diagram).getPropertyValue("--issue-progress"));
+    const position = (progress - .77) / .195;
+    const tracing = position >= 0 && position <= 1;
+    trace.classList.toggle("is-tracing", tracing);
+    if (tracing) {
+      for (const [index, path] of paths.entries()) {
+        const point = path.getPointAtLength(position * lengths[index]);
+        spots[index].setAttribute("cx", point.x);
+        spots[index].setAttribute("cy", point.y);
+      }
+    }
+    frame = requestAnimationFrame(drawTrace);
+  }
+
+  function syncIssueTrace() {
+    if (issueSequence.classList.contains("is-playing") && !reducedMotion.matches) {
+      if (frame === undefined) {
+        measureTrace();
+        frame = requestAnimationFrame(drawTrace);
+      }
+    } else {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+      trace.classList.remove("is-tracing");
+    }
+  }
+
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(measureTrace);
+    observer.observe(result);
+  }
   if ("IntersectionObserver" in window) {
     issueSequence.classList.add("is-armed");
     const observer = new IntersectionObserver(([entry]) => {
       const visible = entry.intersectionRatio >= .3;
       issueSequence.classList.toggle("is-playing", visible);
       if (visible) issueSequence.classList.remove("is-armed");
+      syncIssueTrace();
     }, { threshold: .3 });
     observer.observe(issueSequence);
   } else {
     issueSequence.classList.add("is-playing");
+    syncIssueTrace();
   }
+  reducedMotion.addEventListener("change", syncIssueTrace);
 }
 
 function glideHighlight(scope, itemSelector) {
