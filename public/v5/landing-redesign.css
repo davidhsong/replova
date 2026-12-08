@@ -380,8 +380,8 @@ p { text-wrap: pretty; }
 .connection-circuit { display: block; width: 100%; height: auto; overflow: visible; }
 .connection-circuit use { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .connection-tracks { stroke: #656565; stroke-width: 1.15; }
-.connection-core { stroke: #fff; stroke-width: 2.1; }
-.connection-halo { stroke: #dfdfdf; stroke-width: 6; opacity: .31; filter: blur(2px); }
+.connection-core, .comparison-light-edge { stroke: #fff; stroke-width: 2.1; }
+.connection-halo, .comparison-light-halo { stroke: #dfdfdf; stroke-width: 6; opacity: .31; filter: blur(2px); }
 .map-hub { position: relative; display: grid; justify-items: center; gap: .38rem; color: #f1f1f1; font-size: .78rem; line-height: 1.25; }
 .provider-icon::after, .map-hub::after {
   content: "";
@@ -475,8 +475,6 @@ p { text-wrap: pretty; }
 .comparison-replova { position: relative; border-color: #343434; border-radius: 1rem; background: #212121; box-shadow: inset 0 0 0 .35px #343434; }
 .comparison-light { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .comparison-light use { fill: none; }
-.comparison-light-halo { stroke: #aeb2b7; stroke-width: 3px; opacity: .22; filter: blur(2.5px); }
-.comparison-light-edge { stroke: #bfc3c7; stroke-width: 1.55px; opacity: .91; }
 .comparison h3 {
   display: grid;
   grid-template-columns: 1.45rem minmax(0, 1fr);
