@@ -68,7 +68,7 @@
   }
   function action(url,label,minor=false){return '<a class="button '+(minor?'secondary':'light')+' block" href="'+url+'">'+label+'</a>';}
   function backToTimes(url){
-    return overlay?'<a class="demo-button capsule-action" href="'+url+'">Back to times</a>':action(url,"Back to times",true);
+    return compactLayout?'<a class="demo-button capsule-action booking-back" href="'+url+'">Back to times</a>':action(url,"Back to times",true);
   }
   function summary(start){
     return '<dl class="meetingSummary"><div><dt>Date</dt><dd>'+h(longDate(start))+'</dd></div><div><dt>Time</dt><dd>'+h(fullTime(start))+'</dd></div><div><dt>Time zone</dt><dd>'+h(zone.replaceAll("_"," "))+'</dd></div></dl>';
@@ -163,7 +163,7 @@
       '<div class="formField"><label for="guestName">Your name</label><input id="guestName" autocomplete="name" required maxlength="100"></div>'+
       '<div class="formField"><label for="guestEmail">Work email</label><input id="guestEmail" type="email" autocomplete="email" required maxlength="254"></div>'+
       '<div class="formField"><label for="guestBusiness">Business name</label><input id="guestBusiness" autocomplete="organization" required maxlength="120"></div></div>'+
-      '<div class="booking-actions"><p class="formError" role="alert" hidden></p><button class="button light block" type="submit">Confirm booking</button>'+
+      '<div class="booking-actions"><p class="formError" role="alert" hidden></p><button class="demo-button capsule-action" type="submit">Confirm booking</button>'+
       backToTimes("/demo")+'</div></form>';
     const form=$("#demoForm"), button=$("button[type=submit]",form), error=$(".formError",form);
     if(compactLayout&&history.state?.demoDetails){
@@ -193,7 +193,7 @@
       try {
         const response=await fetch("/api/demo/book",{
           method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({name,email,company,date:slot.date,time:slot.time,requestId:saved.attempt.requestId}),
+          body:JSON.stringify({name,email,company,date:slot.date,time:slot.time,timeZone:zone,requestId:saved.attempt.requestId}),
         });
         const result=await response.json();
         if(!response.ok || !result.success){

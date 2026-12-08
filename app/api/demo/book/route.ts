@@ -1,10 +1,10 @@
 ﻿import { getSupabaseAdmin } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
-import { demoAvailability, DEMO_DURATION_MINUTES, validateDemoSlot } from '@/lib/demoBooking'
+import { demoAvailability, demoDisplayTimeZone, DEMO_DURATION_MINUTES, validateDemoSlot } from '@/lib/demoBooking'
 import { isUuid } from '@/lib/playbook'
 import { resolveBrowserAuthOrigin } from '@/lib/authRedirect'
 import {
-  demoManageCookie, demoReceiptCookie, managedBooking, managedDemoConfigured, managementToken, processManagedBooking, publicBooking,
+  demoManageCookie, demoReceiptCookie, managedDemoConfigured, managementToken, processManagedBooking, publicBooking,
 } from '@/lib/managedDemoBooking'
 
 export const runtime = 'nodejs'
@@ -68,10 +68,10 @@ export async function POST(request: NextRequest) {
     })
     if (claim.error) throw claim.error
     if (!['ready', 'existing'].includes(claim.data)) return reply({ error: 'That time was taken. Choose another time.' }, 409)
-    const result = claim.data === 'existing'
-      ? { booking: await managedBooking(requestId), outcome: 'ready' }
-      : await processManagedBooking(requestId, origin)
+    const result = await processManagedBooking(requestId, origin, demoDisplayTimeZone(body.timeZone))
     if (result.outcome === 'conflict') return reply({ error: 'That time was taken. Choose another time.' }, 409)
+    if (result.outcome === 'calendar-error')
+      return reply({ error: 'The booking calendar is temporarily unavailable. Your booking is unconfirmed. Try the same selection later.' }, 503)
     if (!result.booking || result.booking.status !== 'confirmed' || result.booking.action)
       return reply({ error: 'The calendar is still confirming your booking. Retry the same selection to check it.' }, 503)
     const response = reply({ success: true, booking: publicBooking(result.booking) })

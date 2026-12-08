@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   createDemoCalendarInvite,
+  demoDisplayTimeZone,
   demoSlotToUtc,
   formatDemoSlot,
+  formatDemoWindow,
   validateDemoSlot,
   validateDemoMeetingUrl,
 } from '../lib/demoBooking'
@@ -68,4 +70,17 @@ test('late Pacific evening excludes past, closed, and reserved times in every av
   assert.equal(validateDemoSlot(first.date, first.time, now).start.getTime(), first.start)
   assert.ok(demoAvailability(now, new Set([first.start])).every(slot => slot.start !== first.start))
   assert.ok(demoAvailability(now, new Set([first.start])).some(slot => slot.date !== first.date && slot.time === first.time))
+})
+
+test('demo email includes both times in the guest-selected zone, with Pacific as a fallback', () => {
+  const start = demoSlotToUtc('2026-12-17', '9:45am')
+  const eastern = demoDisplayTimeZone('America/New_York')
+  assert.equal(eastern, 'America/New_York')
+  assert.match(formatDemoSlot(start, eastern), /Thursday, December 17, 2026 at 12:45 PM EST/)
+  const window = formatDemoWindow(start, eastern)
+  assert.match(window, /Dec(?:ember)? 17, 2026/)
+  assert.match(window, /12:45.*1:30.*EST \(America\/New_York\)/)
+  assert.equal(demoDisplayTimeZone('invalid-zone'), 'America/Los_Angeles')
+  const pacific = formatDemoWindow(start, demoDisplayTimeZone(undefined))
+  assert.match(pacific, /9:45.*10:30.*PST \(America\/Los_Angeles\)/)
 })

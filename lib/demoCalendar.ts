@@ -1,5 +1,5 @@
 import 'server-only'
-import { DEMO_DURATION_MINUTES, validateDemoMeetingUrl } from './demoBooking'
+import { DEMO_DURATION_MINUTES, DEMO_TIME_ZONE, validateDemoMeetingUrl } from './demoBooking'
 
 type DemoEvent = {
   id?: string
@@ -34,7 +34,8 @@ async function calendarProviderFailure(response: Response, phase: 'oauth' | 'cal
   const known = [
     'invalid_grant', 'invalid_client', 'unauthorized_client', 'access_denied', 'invalid_scope',
     'notFound', 'forbidden', 'insufficientPermissions', 'accessNotConfigured', 'authError',
-    'PERMISSION_DENIED', 'NOT_FOUND', 'UNAUTHENTICATED',
+    'PERMISSION_DENIED', 'NOT_FOUND', 'UNAUTHENTICATED', 'INVALID_ARGUMENT',
+    'invalid', 'required', 'badRequest', 'rateLimitExceeded', 'duplicate',
   ]
   return new DemoCalendarError(phase, response.status, known.includes(value) ? value : undefined)
 }
@@ -44,7 +45,7 @@ function requiredCalendarSettings() {
   const client = process.env.DEMO_CALENDAR_CLIENT_ID?.trim()
   const secret = process.env.DEMO_CALENDAR_CLIENT_SECRET
   const refresh = process.env.DEMO_CALENDAR_REFRESH_TOKEN
-  return calendar && client && secret && refresh ? { calendar, client, secret, refresh } : null
+  return calendar && !calendar.includes('://') && client && secret && refresh ? { calendar, client, secret, refresh } : null
 }
 
 export function demoCalendarConfigured() {
@@ -89,7 +90,7 @@ export async function syncDemoCalendar(operation: CalendarOperation) {
   const path = '/' + eventId
   const current = await calendar(path)
   const missing = current.status === 404 || current.status === 410
-  if (!missing && !current.ok) throw new Error('Calendar event could not be read')
+  if (!missing && !current.ok) throw await calendarProviderFailure(current, 'calendar')
   const event: DemoEvent | null = missing ? null : await current.json()
   const previous = event?.extendedProperties?.private
   const isCancelled = !event || event.status === 'cancelled'
@@ -116,7 +117,7 @@ export async function syncDemoCalendar(operation: CalendarOperation) {
       fields: 'items(id,status,transparency),nextPageToken',
     })
     const busy = await calendar('?' + search)
-    if (!busy.ok) throw new Error('Calendar availability could not be verified')
+    if (!busy.ok) throw await calendarProviderFailure(busy, 'calendar')
     const data = await busy.json() as { items?: DemoEvent[]; nextPageToken?: string }
     if (data.nextPageToken || data.items?.some(item => item.id !== eventId && item.status !== 'cancelled' && item.transparency !== 'transparent'))
       return 'conflict'
@@ -128,8 +129,9 @@ export async function syncDemoCalendar(operation: CalendarOperation) {
     ...(operation.action === 'create' ? {
       id: eventId, summary: 'Replova demo', attendees: [{ email: operation.email, displayName: operation.name }],
       description: ['Replova walkthrough', operation.company, meeting].filter(Boolean).join('\n'),
+      ...(meeting ? { location: meeting } : {}),
     } : {}),
-    start: { dateTime: start }, end: { dateTime: end },
+    start: { dateTime: start, timeZone: DEMO_TIME_ZONE }, end: { dateTime: end, timeZone: DEMO_TIME_ZONE },
     extendedProperties: { private: { ...previous, replovaBooking: operation.id, replovaRevision: revision } },
   }
   const headers = event?.etag ? { 'If-Match': event.etag } : undefined
@@ -138,6 +140,6 @@ export async function syncDemoCalendar(operation: CalendarOperation) {
       method: operation.action === 'create' ? 'POST' : 'PATCH', headers, body: JSON.stringify(payload),
     })
   if (operation.action === 'cancel' && [404, 410].includes(result.status)) return 'complete'
-  if (!result.ok) throw new Error('Calendar operation needs reconciliation')
+  if (!result.ok) throw await calendarProviderFailure(result, 'calendar')
   return 'complete'
 }

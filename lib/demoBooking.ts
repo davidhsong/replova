@@ -149,9 +149,20 @@ export function demoAvailability(now: Date, reserved: ReadonlySet<number>) {
   return slots
 }
 
-export function formatDemoSlot(start: Date) {
+export function demoDisplayTimeZone(value: unknown) {
+  if (typeof value === 'string' && value.length <= 80) {
+    try {
+      return new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions().timeZone
+    } catch {
+      return DEMO_TIME_ZONE
+    }
+  }
+  return DEMO_TIME_ZONE
+}
+
+export function formatDemoSlot(start: Date, timeZone = DEMO_TIME_ZONE) {
   return new Intl.DateTimeFormat('en-US', {
-    timeZone: DEMO_TIME_ZONE,
+    timeZone,
     weekday: 'long',
     month: 'long',
     day: 'numeric',
@@ -160,6 +171,15 @@ export function formatDemoSlot(start: Date) {
     minute: '2-digit',
     timeZoneName: 'short',
   }).format(start)
+}
+
+export function formatDemoWindow(start: Date, zone: string) {
+  const end = new Date(start.getTime() + DEMO_DURATION_MINUTES * 60000)
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  })
+  return formatter.formatRange(start, end) + ' (' + zone + ')'
 }
 
 function formatIcsDate(date: Date) {

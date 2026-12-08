@@ -141,6 +141,8 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
 }
 .booking-panel #continueSlot { align-self: center; }
 .booking-panel .booking-actions > .capsule-action { display: flex; margin: .55rem auto 0; }
+.booking-panel .capsule-action.booking-back { background: transparent; color: #dedede; }
+.booking-panel .capsule-action.booking-back:is(:hover, :focus-visible) { background: #ffffff17; color: #fff; }
 .booking-dialog #demoForm {
   display: flex;
   flex: 1;
