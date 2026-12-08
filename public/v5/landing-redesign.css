@@ -651,12 +651,12 @@ p { text-wrap: pretty; }
   87.562%, 100% { --issue-progress: 1; }
 }
 @keyframes issue-scan-position {
-  0%, 11.344% { --issue-scan-x: 0px; }
+  0%, 9.354% { --issue-scan-x: 0px; }
   25.522%, 100% { --issue-scan-x: 100cqw; }
 }
 @keyframes issue-scan {
-  0%, 11.344%, 26.467%, 100% { opacity: 0; }
-  11.627%, 24.577% { opacity: .88; }
+  0%, 9.354%, 26.467%, 100% { opacity: 0; }
+  9.637%, 24.577% { opacity: .88; }
 }
 @keyframes issue-arrange {
   0%, 26.467% {
