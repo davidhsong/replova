@@ -110,10 +110,20 @@ function animateOutline(light, circuit, disclosure) {
   const path = light.querySelector("rect");
   const head = light.querySelector("[data-light-head]");
   const tail = light.querySelector("[data-light-tail]");
+  const glow = light.querySelector("g");
+  const secondHead = disclosure ? head.cloneNode() : null;
+  const secondTail = disclosure ? tail.cloneNode() : null;
+  if (secondHead && secondTail) {
+    secondHead.removeAttribute("data-light-head");
+    secondTail.removeAttribute("data-light-tail");
+    light.querySelector("mask").append(secondTail, secondHead);
+  }
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let visible = !("IntersectionObserver" in window);
   let perimeter = 0;
   let pixelsPerMillisecond = 0;
+  let topCenter = 0;
+  let traveled = 0;
   let progress = .21;
   let frame;
   let lastTime;
@@ -121,6 +131,7 @@ function animateOutline(light, circuit, disclosure) {
   const syncLightSpeed = () => {
     const circuitHeight = circuit.getBoundingClientRect().height;
     perimeter = path.getTotalLength();
+    if (disclosure) topCenter = path.getBBox().width / 2 - path.rx.baseVal.value;
     const styles = getComputedStyle(circuit);
     const sweepDistance = parseFloat(styles.getPropertyValue("--connection-sweep-distance"));
     const pulseDuration = parseFloat(styles.getPropertyValue("--connection-pulse-duration"));
@@ -130,7 +141,7 @@ function animateOutline(light, circuit, disclosure) {
   };
 
   const placeLight = (spot, distance) => {
-    const { x, y } = path.getPointAtLength(distance % perimeter);
+    const { x, y } = path.getPointAtLength((distance % perimeter + perimeter) % perimeter);
     spot.setAttribute("cx", x);
     spot.setAttribute("cy", y);
   };
@@ -142,10 +153,22 @@ function animateOutline(light, circuit, disclosure) {
     }
     if (perimeter) {
       const elapsed = Math.min(now - (lastTime ?? now), 50);
-      progress = (progress - elapsed * pixelsPerMillisecond / perimeter + 1) % 1;
-      const distance = progress * perimeter;
-      placeLight(head, distance);
-      placeLight(tail, distance + 24);
+      const step = elapsed * pixelsPerMillisecond;
+      if (secondHead && secondTail) {
+        const half = perimeter / 2;
+        traveled = (traveled + step) % half;
+        const afterglow = Math.max(0, traveled - 24);
+        placeLight(head, topCenter - traveled);
+        placeLight(tail, topCenter - afterglow);
+        placeLight(secondHead, topCenter + traveled);
+        placeLight(secondTail, topCenter + afterglow);
+        glow.style.opacity = Math.min(1, .25 + traveled / 20, .25 + (half - traveled) / 20);
+      } else {
+        progress = (progress - step / perimeter + 1) % 1;
+        const distance = progress * perimeter;
+        placeLight(head, distance);
+        placeLight(tail, distance + 24);
+      }
     }
     lastTime = now;
     frame = requestAnimationFrame(animateBorder);
@@ -172,7 +195,10 @@ function animateOutline(light, circuit, disclosure) {
     });
     observer.observe(disclosure || light);
   }
-  disclosure?.addEventListener("toggle", syncBorderMotion);
+  disclosure?.addEventListener("toggle", () => {
+    if (disclosure.open) traveled = 0;
+    syncBorderMotion();
+  });
   reducedMotion.addEventListener("change", syncBorderMotion);
   syncBorderMotion();
 }

@@ -6,13 +6,13 @@ import { industryLinks } from '@/lib/marketingNavigation'
 import { approvedMarketingPages } from '@/lib/publicV5Routes'
 
 const industrySummaries: Record<(typeof industryLinks)[number][3], string> = {
-  cup: 'Use guest feedback to earn repeat visits.',
-  bed: 'Use guest feedback to earn rebookings.',
-  building: 'Use resident feedback to aid renewals.',
-  utensils: 'Use feedback to bring diners back.',
-  bag: 'Use feedback to encourage repeat sales.',
-  dumbbell: 'Use member feedback to keep members.',
-  wrench: 'Use feedback to earn more return visits.',
+  cup: 'Build guest loyalty by spotting what makes visits inconsistent.',
+  bed: 'Protect rebookings by resolving what guests flag most often.',
+  building: 'Catch resident concerns early to support lease renewals.',
+  utensils: 'Bring diners back by fixing the problems they report most.',
+  bag: 'Find what costs you repeat sales and give staff a next step.',
+  dumbbell: 'Retain members by acting on the concerns they raise.',
+  wrench: 'Earn repeat business by addressing what erodes customer trust.',
 }
 
 function renderIndustryLinks() {
