@@ -86,7 +86,7 @@ body:has(.public-page-frame) { overflow: hidden; }
   flex-direction: column;
 }
 .journey-panel:has(form[data-flow="signup"]) .portalCard { min-height: 100%; }
-.journey-panel:has(form[data-flow="signup"]) :is(.portalBody, form, fieldset) { flex: 1; }
+.journey-panel:has(form[data-flow="signup"]) :is(.portalBody, form) { flex: 1; }
 .signup-action { margin-top: auto; padding-top: 1.85rem; text-align: center; }
 .journey-panel:has(form[data-flow="signup"]) .cardFoot { padding-block: .8rem 0; }
 

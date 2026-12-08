@@ -10,8 +10,8 @@ const submit = (label: string) => '<p class="formError" role="alert" hidden></p>
 const form = (flow: string, fields: string, label: string) =>
   '<form data-flow="' + flow + '" novalidate><fieldset disabled>' + fields +
   (flow === 'signup'
-    ? '<div class="signup-action"><p class="formError" role="alert" hidden></p><button class="demo-button capsule-action" type="submit">' + label + '</button></div>'
-    : submit(label)) + '</fieldset></form>'
+    ? '</fieldset><div class="signup-action"><p class="formError" role="alert" hidden></p><button class="demo-button capsule-action" type="submit" disabled>' + label + '</button></div>'
+    : submit(label) + '</fieldset>') + '</form>'
 const lead = (text: string) => '<p class="portalLead">' + text + '</p>'
 const link = (href: string, text: string) => '<a class="button light block" href="' + href + '">' + text + '</a>'
 const body = (html: string, heading: string, content: string) =>

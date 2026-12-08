@@ -78,7 +78,12 @@
   for (const form of document.querySelectorAll("form[data-flow]")) {
     const flow = form.dataset.flow;
     const fieldset = $("fieldset", form);
-    fieldset.disabled = false;
+    const signupAction = $(".signup-action button", form);
+    function setDisabled(disabled) {
+      fieldset.disabled = disabled;
+      if(signupAction) signupAction.disabled = disabled;
+    }
+    setDisabled(false);
     form.addEventListener("input", () => clearError(form));
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -98,7 +103,7 @@
       if (!endpoint) return;
       const fields = flow === "business-access" ? Object.fromEntries(new FormData(form)) : null;
       if (fields && event.submitter?.value === "decline") fields.action = "decline";
-      fieldset.disabled = true;
+      setDisabled(true);
       form.setAttribute("aria-busy", "true");
       try {
         const response = await fetch(endpoint, {
@@ -110,8 +115,8 @@
           }),
         });
         const result = await response.json();
-        fieldset.disabled = false;
         if (!response.ok) {
+          setDisabled(false);
           if (result.challenge === "nonce" && !$("#password-nonce", form)) {
             const wrapper = document.createElement("div");
             wrapper.className = "formField";
@@ -123,12 +128,11 @@
           return;
         }
         for (const input of form.querySelectorAll("input")) input.value = "";
-        fieldset.disabled = true;
         const destination=flow === "signin" || flow === "business-access" ? safeNext(result.next) : destinations[flow];
         if(window.frameElement?.classList.contains("public-content-frame")) location.replace(destination);
         else location.assign(destination);
       } catch {
-        fieldset.disabled = false;
+        setDisabled(false);
         fail(form, null, "The service could not be reached. Please try again.");
       } finally {
         form.removeAttribute("aria-busy");
