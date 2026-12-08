@@ -191,52 +191,6 @@ if (comparisonLight && circuit && "ResizeObserver" in window) {
   }
 }
 
-if (faqAnswers.length) {
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  let requestedAnswer;
-  let transition;
-
-  function animateAnswer(disclosure, open) {
-    const start = disclosure.getBoundingClientRect().height;
-    transition?.animation.cancel();
-    if (open) disclosure.open = true;
-    const end = open ? disclosure.getBoundingClientRect().height : disclosure.querySelector("summary").getBoundingClientRect().height;
-    disclosure.dataset.animating = "";
-    const animation = disclosure.animate([{ height: `${start}px` }, { height: `${end}px` }], {
-      duration: open ? 300 : 200,
-      easing: "cubic-bezier(.25,.7,.25,1)",
-      fill: "both",
-    });
-    transition = { animation, open };
-    animation.onfinish = () => {
-      disclosure.open = open;
-      delete disclosure.dataset.animating;
-      animation.cancel();
-      transition = undefined;
-      syncAnswers();
-    };
-  }
-
-  function syncAnswers() {
-    const openAnswer = faqAnswers.find(answer => answer.open);
-    if (openAnswer && openAnswer !== requestedAnswer) {
-      if (transition?.open !== false) animateAnswer(openAnswer, false);
-    } else if (requestedAnswer && (!openAnswer || transition?.open === false)) {
-      animateAnswer(requestedAnswer, true);
-    }
-  }
-
-  for (const answer of faqAnswers) {
-    answer.querySelector("summary").addEventListener("click", event => {
-      if (reducedMotion.matches || !answer.animate) return;
-      event.preventDefault();
-      const current = transition ? requestedAnswer : faqAnswers.find(item => item.open);
-      requestedAnswer = current === answer ? undefined : answer;
-      syncAnswers();
-    });
-  }
-}
-
 const issueSequence = document.querySelector("[data-issue-sequence]");
 if (issueSequence) {
   const diagram = issueSequence.querySelector(".issue-diagram");
@@ -336,17 +290,19 @@ if (issueSequence) {
 
 function glideHighlight(scope, itemSelector) {
   const highlight = scope.querySelector(":scope > [data-nav-highlight]");
+  const dropdown = scope.matches(".solutions-links");
+  const inlinePadding = dropdown ? -4 : 8;
   const clear = () => scope.classList.remove("has-highlight");
   const pointTo = item => {
     if (!highlight.offsetWidth) return;
     const scopeBox = scope.getBoundingClientRect();
     const itemBox = item.getBoundingClientRect();
-    highlight.style.setProperty("--hover-x", itemBox.left - scopeBox.left - scope.clientLeft + "px");
+    highlight.style.setProperty("--hover-x", itemBox.left - scopeBox.left - scope.clientLeft - inlinePadding + "px");
     highlight.style.setProperty("--hover-y", itemBox.top - scopeBox.top - scope.clientTop
       + (itemBox.height - highlight.offsetHeight) / 2 + "px");
-    highlight.style.setProperty("--hover-scale", itemBox.width / highlight.offsetWidth);
-    if (scope.matches(".solutions-links")) {
-      highlight.style.setProperty("--hover-row-scale", (itemBox.height - 2) / highlight.offsetHeight);
+    highlight.style.setProperty("--hover-scale", (itemBox.width + 2 * inlinePadding) / highlight.offsetWidth);
+    if (dropdown) {
+      highlight.style.setProperty("--hover-row-scale", (itemBox.height - 8) / highlight.offsetHeight);
     }
     if (!scope.classList.contains("has-highlight")) {
       // Place the outline before enabling transitions so first contact is immediate.

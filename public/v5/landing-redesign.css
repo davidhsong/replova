@@ -158,21 +158,13 @@ p { text-wrap: pretty; }
   top: 0;
   left: 0;
   width: 100px;
-  height: 1.46rem;
-  border-radius: .49rem;
-  background: radial-gradient(ellipse at center, #ffffff13 10%, #ffffff05 74%, transparent);
+  height: 1.34rem;
+  border-radius: .38rem;
+  background: rgb(255 255 255 / .09);
   pointer-events: none;
   opacity: 0;
   transform-origin: left center;
   transform: translate3d(var(--hover-x,0px), var(--hover-y,0px), 0) scale(var(--hover-scale,1), var(--hover-row-scale,1));
-}
-.nav-highlight::after {
-  position: absolute;
-  inset: auto 17% 0;
-  height: 1px;
-  content: "";
-  background: linear-gradient(90deg, transparent, #d5d5d5aa, transparent);
-  box-shadow: 0 -1px 5px #ffffff27;
 }
 .has-highlight > .nav-highlight { opacity: 1; transition: transform .15s var(--nav-ease); }
 .solutions-menu { position: relative; min-width: 0; }
@@ -180,15 +172,15 @@ p { text-wrap: pretty; }
 .solutions-menu summary::-webkit-details-marker { display: none; }
 .solutions-menu summary::after {
   content: "";
-  width: .34rem;
-  height: .34rem;
+  flex: none;
+  width: .62rem;
+  height: .62rem;
   margin-left: .38rem;
-  border-right: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
-  transform: translateY(-1px) rotate(45deg);
-  transition: transform .24s var(--nav-ease);
+  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat;
+  transition: transform .20s var(--nav-ease);
 }
-.solutions-menu[open] summary::after { transform: translateY(1px) rotate(225deg); }
+.solutions-menu[open] summary::after { transform: rotate(405deg); }
 .solutions-links {
   position: relative;
   isolation: isolate;
@@ -208,7 +200,7 @@ p { text-wrap: pretty; }
   transform: translateX(-50%);
 }
 .nav-shell .solutions-links::before { content: ""; position: absolute; inset: -.51rem 0 auto; height: .51rem; }
-.solutions-links > .nav-highlight { height: 2.45rem; }
+.solutions-links > .nav-highlight { height: 2rem; }
 .solution-link {
   display: grid;
   grid-template-columns: 1.25rem minmax(0, 1fr);
@@ -705,9 +697,19 @@ p { text-wrap: pretty; }
 .faq-row > .comparison-light { opacity: 0; transition: opacity .18s var(--ease); }
 .faq-row:has(details[open]) > .comparison-light { opacity: 1; }
 .faq details { position: relative; border-radius: 1rem; transition: background-color .22s var(--ease); }
-.faq details[data-animating] { overflow: clip; }
-.faq details:not([open])::after { position: absolute; inset: auto 1.15rem 0; border-bottom: 1px solid #383838; content: ""; pointer-events: none; }
 .faq details[open] { background: #212121; }
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .faq details { interpolate-size: allow-keywords; }
+    .faq details::details-content {
+      block-size: 0;
+      content-visibility: hidden;
+      overflow: clip;
+      transition: block-size .3s var(--ease), content-visibility .3s allow-discrete;
+    }
+    .faq details[open]::details-content { block-size: auto; content-visibility: visible; }
+  }
+}
 .faq summary { position: relative; cursor: pointer; list-style: none; padding: 1rem 2.6rem 1rem 1.15rem; color: #e6e6e6; font-size: .97rem; font-weight: 600; }
 .faq summary:focus-visible { outline: none; text-decoration: underline; text-underline-offset: .26em; }
 .faq summary::-webkit-details-marker { display: none; }
@@ -716,7 +718,7 @@ p { text-wrap: pretty; }
 .faq details p { padding: 0 1.15rem 1rem; color: #bbb; font-size: .89rem; }
 .faq details a { color: #e6e6e6; text-decoration: underline; text-underline-offset: .16em; }
 .closing { text-align: center; }
-.closing .comparison-heading { margin-bottom: 1.6rem; }
+.closing .comparison-heading { display: block; margin-bottom: 1.6rem; white-space: nowrap; }
 .site-footer { display: flex; justify-content: space-between; gap: 1.5rem; align-items: center; margin-top: 3rem; padding: 1.3rem 0 2rem; border-top: 1px solid var(--line); }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; font-size: .77rem; color: var(--muted); }
 .site-footer nav a:hover { color: var(--text); }
@@ -756,6 +758,7 @@ p { text-wrap: pretty; }
   .site-footer { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 440px) {
+  .closing .comparison-heading { font-size: min(2.25rem, 9vw); }
   .demo-button { inline-size: 7.05rem; padding-inline: .44rem; gap: .22rem; font-size: .68rem; }
 }
 @media (max-width: 375px) {
