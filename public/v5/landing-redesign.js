@@ -41,13 +41,15 @@ if (map) {
     provider.addEventListener("click", () => {
       for (const button of providers) button.setAttribute("aria-pressed", String(button === provider));
       description.textContent = provider.dataset.description;
-      const signal = provider.parentElement.querySelector(".signal");
-      for (const animation of signal.getAnimations({ subtree: true })) {
-        animation.currentTime = animation.effect.getComputedTiming().delay;
-        animation.play();
-      }
     });
   }
+
+  const motion = map.querySelector("[data-connection-motion]");
+  motion.hidden = false;
+  motion.addEventListener("click", () => {
+    const paused = map.classList.toggle("is-paused");
+    motion.textContent = paused ? "Play animation" : "Pause animation";
+  });
 }
 
 const mobileMenu = document.querySelector(".mobile-nav");
