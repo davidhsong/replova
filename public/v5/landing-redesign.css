@@ -476,7 +476,7 @@ p { text-wrap: pretty; }
 .comparison-light { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .comparison-light use { fill: none; }
 .comparison-light-halo { stroke: #aeb2b7; stroke-width: 3px; opacity: .22; filter: blur(2.5px); }
-.comparison-light-edge { stroke: #bfc3c7; stroke-width: 1.3px; opacity: .85; }
+.comparison-light-edge { stroke: #bfc3c7; stroke-width: 1.55px; opacity: .91; }
 .comparison h3 {
   display: grid;
   grid-template-columns: 1.45rem minmax(0, 1fr);
