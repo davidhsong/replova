@@ -86,17 +86,10 @@ body { font-family: Inter, Arial, sans-serif; }
 .work .assistant .chatbody { scrollbar-color: var(--line) transparent; }
 .chat-open:not(.chat-expanded) .work .assistant {
   height: calc(100dvh - var(--top-band) - var(--panel-gap) - var(--shell-inset));
-  margin: var(--panel-gap) var(--shell-inset) var(--shell-inset) 0;
-  top: var(--panel-gap);
+  top: calc(var(--top-band) + var(--panel-gap));
+  right: var(--shell-inset);
   border: 1px solid var(--line);
   overflow: hidden;
-}
-@media (max-width: 1200px) {
-  .chat-open:not(.chat-expanded) .work .assistant {
-    top: calc(var(--top-band) + var(--panel-gap));
-    right: var(--shell-inset);
-    margin: 0;
-  }
 }
 
 .settingsLayout { grid-template-columns: minmax(174px,202px) minmax(0,740px); gap: clamp(18px, 3vw, 40px); }

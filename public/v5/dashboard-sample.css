@@ -39,6 +39,7 @@ html, body { height: 100%; overflow: hidden; }
     width: min(365px, 32vw);
     height: auto;
     min-height: 0;
+    margin: var(--panel-gap) var(--shell-inset) var(--shell-inset) 0;
     box-shadow: none;
   }
   .chat-open.chat-expanded .work { display: flex; }
