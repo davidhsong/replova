@@ -152,7 +152,9 @@ export async function checkContextConnectors({origin,client,session,secondSessio
     }
     fixture.state.version='2'
     fixture.state.fact='Juniper'
-    await setSync()
+    assert.equal((await context.request.get(origin+link,{maxRedirects:0})).status(),404)
+    await page.goto(origin+'/dashboard/connections')
+    await openDrive()
     await ready()
     await ask(page,'What is the opening beacon code?','Juniper')
     assert.equal((await context.request.get(origin+link,{maxRedirects:0})).status(),404)
