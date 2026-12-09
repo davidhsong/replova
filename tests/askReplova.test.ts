@@ -59,3 +59,21 @@ test('Inline links use prompt indices for saved and new answers independently of
   assert.ok(current.indexOf('Harborleaf Service Policy') < current.indexOf('Harborleaf West Store Handoff'))
   assert.equal(ui.contextCitations(indexed, true), '')
 })
+test('Structured answer bullets render nested details and cite the selected source', () => {
+  const [policy] = harborleafAnswer.citations
+  const reply = {
+    heading: 'Next steps',
+    body: 'Review the handoff.',
+    citations: [{ ...policy, sourceIndex: 4 }],
+    sections: [{ heading: 'Finish the handoff', items: [{
+      text: 'Check the queue.',
+      details: ['Record the last open item.'],
+      sourceIndices: [4],
+    }] }],
+  }
+  const rendered = ui.formatAnswer(reply)
+  assert.match(rendered, /<h4>Finish the handoff<\/h4>/)
+  assert.match(rendered, /<li>Check the queue\.<ul><li>Record the last open item\.<\/li><\/ul>/)
+  assert.ok(rendered.includes(policy.href))
+  assert.equal(ui.contextCitations(reply, true), '')
+})
