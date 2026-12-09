@@ -77,3 +77,20 @@ test('Structured answer bullets render nested details and cite the selected sour
   assert.ok(rendered.includes(policy.href))
   assert.equal(ui.contextCitations(reply, true), '')
 })
+
+test('Supporting findings render in a closed disclosure and history informs starters', () => {
+  const reply = { ...harborleafAnswer, sections: [{
+    heading: 'Supporting findings', items: [{text:'A checked observation.'}],
+  }] }
+  assert.match(ui.formatAnswer(reply), /<details class="disclosure answerFindings"><summary>/)
+  const history = [
+    { q:'What was the late pickup procedure?', at:10, reply:{followUps:['How should we record pickup delays?']} },
+    { q:'Can you review the pickup policy?', at:5, reply:{} },
+    { q:'What do customers praise in reviews?', at:15, reply:{followUps:['What praise should we share with the team?']} },
+  ]
+  const suggestions = Array.from(ui.starterQuestions(null, history, 20))
+  assert.equal(suggestions.length,3)
+  assert.equal(suggestions[0],'How should we record pickup delays?')
+  assert.ok(suggestions.includes('What praise should we share with the team?'))
+  assert.ok(!Array.from(ui.starterQuestions(null, history.slice(1),20)).includes(suggestions[0]))
+})

@@ -73,6 +73,10 @@ export async function POST(req:Request){
     try{return json(await billingDecision(account,fields.choice,text('version',500)))}
     catch(e){return bad(e instanceof Error && !('type' in e)?e.message:'The billing provider could not confirm the operation.')}
   }
+  if(action==='delete-chat'&&(loc||body.location===null)&&(fields.thread==='original'||isUuid(fields.thread))){
+    const deleted=checked(await admin.rpc('dashboard_delete_chat',{w:workspace.id,actor:user.id,site:loc?.id??null,chat:fields.thread}))
+    return deleted?json({deleted:true}):stale()
+  }
   if(!['checkout','theme'].includes(action)&&!await accountCanActivateNewLocations(account))
     return json({error:'Active membership is required.'},403)
   if(action==='connect'&&fields.app==='Slack'&&loc)
@@ -124,7 +128,9 @@ export async function POST(req:Request){
     const entry={id:m.id,workspace_id:workspace.id,user_id:user.id,location_id:loc?.id??null,
       message:{q:m.q,thread:m.thread,contextIssue:m.contextIssue,reply:m.reply,
         sentAt:Number.isSafeInteger(m.sentAt)&&m.sentAt>0&&m.sentAt<=Date.now()+60000?m.sentAt:Date.now()}}
-    checked(await admin.from('dashboard_chat_messages').upsert(entry,{onConflict:'id',ignoreDuplicates:true}))
+    const saved=await admin.from('dashboard_chat_messages').upsert(entry,{onConflict:'id',ignoreDuplicates:true})
+    if(saved.error?.code==='23514'&&saved.error.message==='This chat was deleted.')return json({error:saved.error.message},410)
+    checked(saved)
     const persisted=checked(await admin.from('dashboard_chat_messages').select('id').eq('id',m.id).eq('workspace_id',workspace.id).eq('user_id',user.id).maybeSingle())
     return persisted?json({id:persisted.id}):stale()
   }

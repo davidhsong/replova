@@ -56,7 +56,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     ids.length?pages((a,b)=>admin.from('tap_feedback').select('id,location_id,placard_id,rating,comment,themes,praise_themes,created_at,urgent').in('location_id',ids).eq('is_test',false).order('id').range(a,b)):[],
     ids.length?pages((a,b)=>admin.from('dashboard_cases').select('*,dashboard_internal_tasks(dashboard_deliveries(status,provider_reference),context_calendar_deliveries(status,provider_link))').in('location_id',ids).order('id').range(a,b)):[],
     ids.length?pages((a,b)=>admin.from('issue_playbooks').select('id,location_id,theme,snapshot,state,owner_context,owner_verification,category_id,created_at,revision').in('location_id',ids).eq('is_test',false).is('archived_at',null).order('id').range(a,b)):[],
-    operational?pages((a,b)=>admin.from('assistant_turns').select('id,conversation_id,question,answer,created_at,dependencies:evidence->dependencies,assistant_conversations!inner(user_id,workspace_id,location_id,location_ids,archived)').eq('assistant_conversations.workspace_id',workspace.id).eq('assistant_conversations.user_id',user.id).eq('assistant_conversations.archived',false).eq('status','complete').order('created_at').order('id').range(a,b)):[],
+    operational?pages((a,b)=>admin.from('assistant_turns').select('id,conversation_id,question,answer,follow_ups,created_at,dependencies:evidence->dependencies,assistant_conversations!inner(user_id,workspace_id,location_id,location_ids,archived)').eq('assistant_conversations.workspace_id',workspace.id).eq('assistant_conversations.user_id',user.id).eq('assistant_conversations.archived',false).eq('status','complete').order('created_at').order('id').range(a,b)):[],
   ])
   const pref=Object.fromEntries(prefs.map(p=>[p.setting,p.value]))
   const name=pref.profile?.name || roster.find(p=>p.is_workspace_owner)?.display_name || account.owner_email
@@ -152,7 +152,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
         const thread=m.assistant_conversations as unknown as {location_id:string|null;location_ids:string[]}
         if(!thread||!thread.location_ids?.every(id=>ids.includes(id))||thread.location_id&&!ids.includes(thread.location_id))return []
         return [{id:m.id,thread:m.conversation_id,location:labels[thread.location_id??'']||'All locations',at:Date.parse(m.created_at),q:m.question,
-          reply:invalid(contextDependencies(m.dependencies)) ? removed : {heading:'Workspace answer',body:m.answer,at:Date.parse(m.created_at),ids:[]}}]
+          reply:invalid(contextDependencies(m.dependencies)) ? removed : {heading:'Workspace answer',body:m.answer,followUps:m.follow_ups,at:Date.parse(m.created_at),ids:[]}}]
       })].sort((a,b)=>a.at-b.at),
     costRecords:Object.fromEntries(issueRows.filter(i=>pref['cost-comparison:'+i.id]).map(i=>[i.id,pref['cost-comparison:'+i.id]])),
     commerce:billing.commerce}

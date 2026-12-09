@@ -68,3 +68,18 @@
   .assistantHead .newChatButton span{display:none}
 }
 @media(max-width:520px){.answerAction{min-height:34px}}
+
+.chatHistoryGroup + .chatHistoryGroup{margin-top:16px}
+.chatHistoryGroup h3{color:var(--muted);font-size:12px;font-weight:650;margin:0 8px 4px}
+.chatHistoryRow{display:grid;grid-template-columns:minmax(0,1fr) 36px;align-items:center;gap:4px}
+.chatHistoryRow .deleteChat{display:grid;place-items:center;width:36px;height:36px;border-radius:7px;color:var(--muted)}
+.chatHistoryRow .deleteChat:hover{background:var(--subtle);color:var(--ink)}
+.chatHistoryPager{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:16px}
+.chatHistoryPager small{color:var(--muted);margin-right:auto}
+.answerContent > .receiptCites{margin-top:12px}
+.answerItemCitations{margin-top:8px}
+.answerContent .answerFindings{margin:14px 0 0;background:var(--subtle);border-color:var(--line)}
+.answerFindings summary span{display:flex;align-items:center;gap:7px;font-weight:650}
+.answerFindings summary small{margin-left:auto;color:var(--muted)}
+.answerFindings .disclosureBody ul{padding-left:18px;margin:3px 0 0}
+.answerFindings .disclosureBody li{margin:5px 0}

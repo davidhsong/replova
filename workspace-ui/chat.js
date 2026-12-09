@@ -72,22 +72,68 @@ function showChatMessage(id){
   const el=document.querySelector('[data-chat-id="'+CSS.escape(id)+'"]');
   if(el){el.scrollIntoView({block:"start"});el.focus({preventScroll:true})}
 }
-function chatHistoryDialog(){
+const historyPageSize=12;
+let historyPage=0, deletingChat=false;
+
+function chatHistoryEntries(){
   const groups=new Map();
   for(const msg of scopedMessages()){
     const id=messageThread(msg);
     if(!groups.has(id))groups.set(id,[]);
     groups.get(id).push(msg);
   }
-  const recent=new Map();
-  for(const msg of scopedMessages().slice().reverse())if(!recent.has(messageThread(msg)))recent.set(messageThread(msg),msg);
+  return [...groups].map(([id,messages])=>{
+    const last=messages.at(-1);
+    return {id,last,at:last.at??last.sentAt??0,title:chatTopicTitle(messages)};
+  }).sort((a,b)=>b.at-a.at);
+}
+function chatHistoryDialog(){
+  const entries=chatHistoryEntries();
+  const pages=Math.max(1,Math.ceil(entries.length/historyPageSize));
+  historyPage=Math.min(historyPage,pages-1);
+  const start=historyPage*historyPageSize;
   const current=activeChat().thread;
-  const rows=[...recent].map(([id,last])=>{
-    const title=chatTopicTitle(groups.get(id));
-    return '<button class="threadRow"'+a("show-chat",last.id)+(id===current?' aria-current="true"':'')+
-      '><span title="'+esc(title)+'">'+esc(title)+'</span>'+icon("chevron-right",15)+'</button>';
-  }).join("");
-  return ["Chat history",B().name+" · "+db.location,rows||'<p class="quietCopy">Your conversations for this location will appear here after your first question.</p>',false];
+  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const week=new Date(today);week.setDate(week.getDate()-6);
+  const groups=new Map();
+  for(const {id,last,title,at} of entries.slice(start,start+historyPageSize)){
+    const period=at>=+today?"Today":at>=+week?"Previous 7 days":"Older";
+    if(!groups.has(period))groups.set(period,[]);
+    groups.get(period).push('<div class="chatHistoryRow"><button class="threadRow"'+a("show-chat",last.id)+(id===current?' aria-current="true"':'')+
+      '><span title="'+esc(title)+'">'+esc(title)+'</span>'+icon("chevron-right",15)+'</button>'+
+      (HOSTED.preview?"":'<button class="iconbtn deleteChat" aria-label="'+esc("Delete chat: "+title)+'" title="Delete chat"'+a("delete-chat-review",id)+'>'+icon("trash-2",16)+'</button>')+'</div>');
+  }
+  const rows=[...groups].map(([heading,items])=>'<section class="chatHistoryGroup"><h3>'+esc(heading)+'</h3>'+items.join("")+'</section>').join("");
+  const pager=pages>1?'<nav class="chatHistoryPager" aria-label="Chat history pages">'+
+    (historyPage?btn("Newer","chat-history-page","-1","","btn"):"")+'<small>'+(start+1)+'?'+Math.min(start+historyPageSize,entries.length)+' of '+entries.length+'</small>'+
+    (historyPage+1<pages?btn("Older","chat-history-page","1","","btn"):"")+'</nav>':"";
+  return ["Chat history",B().name+" ? "+db.location,rows?rows+pager:'<p class="quietCopy">Your saved conversations will appear here.</p>',false];
+}
+function deleteChatDialog(thread){
+  const entry=chatHistoryEntries().find(row=>row.id===thread);
+  return ["Delete this chat?",entry?.title||"",entry?
+    '<p>This removes the entire conversation from your chat history and future suggestions.</p><div class="actionbar">'+
+    btn("Cancel","close","","","btn")+btn("Delete chat","delete-chat-confirm",thread,"trash-2","btn danger")+'</div>':
+    '<p>This chat is already unavailable.</p>',false];
+}
+async function deleteSavedChat(thread){
+  if(deletingChat||!chatHistoryEntries().some(row=>row.id===thread))return;
+  const business=B(),location=db.location;
+  if(pendingQuestions.has(JSON.stringify([location,thread])))return toast("Wait for this answer to finish before deleting the chat.");
+  deletingChat=true;
+  const confirm=$('#dialog [data-act="delete-chat-confirm"]');
+  if(confirm)confirm.disabled=true;
+  try{
+    await requestWorkspace("delete-chat",{thread},{locationId:locationId(location)});
+    business.chat=business.chat.filter(msg=>msg.location!==location||messageThread(msg)!==thread);
+    composerDrafts.get(business)?.delete(JSON.stringify([location,thread]));
+    if(B()===business&&db.location===location){
+      if(activeChat().thread===thread)selectChat(chatId());
+      if(ui.modal?.type==="delete-chat-review")closeDialog();
+    }
+    render();toast("Chat deleted.");
+  }catch(error){toast(error.message||"Unable to delete this chat. Try again.")}
+  finally{deletingChat=false;if(confirm?.isConnected)confirm.disabled=false}
 }
 function canReviseIssue(x){return !!x&&!x.legacy&&!x.pending&&["inspect","plan","rejected","draft"].includes(x.stage)}
 function answerActions(m){
@@ -120,9 +166,52 @@ function contextCitations(reply,skipInline=false){
   const links=linkedContextCitations(reply).filter(ref=>!used.has(ref.href));
   return links.length?'<div class="receiptCites">'+links.map(ref=>answerCitation(ref)).join("")+'</div>':"";
 }
-function starterQuestions(x){
-  if(x)return ["What evidence supports this issue?","What is the next action?","What happened most recently?"];
-  return ["Summarize my business","Which issues need my approval?","How much time and money have I saved?"];
+const starterTopics=[
+  [/\b(issues?|investigations?|playbooks?|approval|resolved)\b/i,"Which open issue needs my attention first?"],
+  [/\b(policy|policies|procedure|handoff|pickup|document|guidelines?)\b/i,"What does our policy say to do when the usual process breaks down?"],
+  [/\b(reviews?|feedback|complaints?|ratings?|praise|customers?)\b/i,"Which customer feedback pattern is worth acting on next?"],
+  [/\b(savings?|costs?|time saved|outcomes?|improvement|measur\w*)\b/i,"Which recent improvements had the clearest measured impact?"],
+  [/\b(team|staff|employee|shifts?|roster|coverage|schedule)\b/i,"Where could a team handoff or shift schedule use more attention?"],
+  [/\b(calendar|appointments?|bookings?)\b/i,"Which upcoming commitments should I follow up on?"],
+  [/\b(devices?|placards?|taps?|nfc)\b/i,"Which feedback collection points should I check first?"],
+  [/\b(gmail|emails?|slack|messages?|channel)\b/i,"Which open follow-ups in our connected messages need a decision?"]
+];
+function starterQuestions(x,history=B().chat,now=Date.now()){
+  const defaults=x?["What evidence supports this issue?","What is the next action?","What happened most recently?"]:
+    ["Summarize my business","Which issues need my approval?","How much time and money have I saved?"];
+  const normalized=value=>value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const asked=new Set(),topics=new Map(),recent=[];
+  for(const message of [...history].sort((a,b)=>(b.at??b.sentAt??0)-(a.at??a.sentAt??0))){
+    if(typeof message.q!=="string"||message.reply?.heading==="How I can help")continue;
+    const key=normalized(message.q);
+    if(asked.has(key))continue;
+    asked.add(key);
+    const question=message.q;
+    const relevant=x&&(message.contextIssue===x.id||message.reply?.id===x.id);
+    const age=Math.max(0,now-(message.at??message.sentAt??0))/86400000;
+    const weight=(relevant?4:1)*(1+1/(1+age/14));
+    const classified=starterTopics.find(([pattern])=>pattern.test(question))?.[1];
+    const followUps=Array.isArray(message.reply?.followUps)?message.reply.followUps:[];
+    if(classified){
+      const previous=topics.get(classified)||{score:0,followUps:[]};
+      previous.score+=weight;
+      if(!previous.followUps.length)previous.followUps=followUps;
+      topics.set(classified,previous);
+    }
+    if(recent.length<3||relevant)recent.push(...followUps.filter(value=>typeof value==="string"));
+  }
+  const ranked=[...topics].sort((a,b)=>b[1].score-a[1].score);
+  const choices=[...ranked.flatMap(([topic,{followUps}])=>[followUps.find(value=>typeof value==="string"&&!asked.has(normalized(value)))||topic]),
+    ...recent,...defaults];
+  const suggestions=[],seen=new Set();
+  for(const value of choices){
+    if(typeof value!=="string"||!value.trim()||value.length>150)continue;
+    const key=normalized(value);
+    if(seen.has(key)||asked.has(key))continue;
+    seen.add(key);suggestions.push(value);
+    if(suggestions.length===3)break;
+  }
+  return [...suggestions,...defaults.filter(value=>!suggestions.includes(value))].slice(0,3);
 }
 function assistant(){
   const msgs=threadMessages(),x=chatIssue(),scope=x?x.title:db.location;

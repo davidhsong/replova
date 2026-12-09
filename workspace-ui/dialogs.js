@@ -32,6 +32,7 @@ function dialogContent(type,ref){
   case "verify-outcome":return out("Verify resolution",form("verify",field("Observed outcome",textArea("observation","")),"Verify resolution",ref));
   case "brief-app": case "brief-record": case "brief-outcomes": return overviewDialog(type,ref);
   case "chat-history": return chatHistoryDialog();
+  case "delete-chat-review": return deleteChatDialog(ref);
 
   case "saving-entry": case "hourly-rate": return savingsDialog(type,ref);
   case "brand-photo": return out("Business profile photo",form("brand-photo",businessAvatar(b)+logoFileField(),"Save photo"));

@@ -11,7 +11,7 @@ async function requestWorkspace(action,fields={},row=null){
     body,keepalive:action==="chat"&&new Blob([body]).size<48000});
   if(!response.headers.get("content-type")?.includes("application/json"))throw Error("Unable to confirm the operation. Reload to check the saved result.");
   const result=await response.json();
-  if(!response.ok)throw Error(result.error||"Unable to confirm the operation.");
+  if(!response.ok)throw Object.assign(Error(result.error||"Unable to confirm the operation."),{status:response.status});
   return result;
 }
 const savingTurns=new Set();
@@ -104,7 +104,11 @@ function persistTurn(msg){
   };
   const save=requestWorkspace("chat",{message:msg},{locationId:locationId(msg.location)});
   savingTurns.add(save);
-  save.catch(failure).finally(()=>savingTurns.delete(save));
+  save.catch(error=>{
+    if(error.status!==410)return failure();
+    B().chat=B().chat.filter(turn=>turn.id!==msg.id);
+    render();
+  }).finally(()=>savingTurns.delete(save));
 }
 let appearanceRequest=Promise.resolve();
 function enableThemeMotion(){

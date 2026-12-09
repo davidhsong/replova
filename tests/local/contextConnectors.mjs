@@ -220,8 +220,28 @@ export async function checkContextConnectors({origin,client,session,secondSessio
     await document.waitFor()
     const documentLink=await document.getAttribute('href')
     assert.equal((await other.request.get(origin+documentLink)).status(),409)
+    const chatSave = page.waitForResponse(response => {
+      if (response.url() !== endpoint || response.request().method() !== 'POST') return false
+      const body = response.request().postDataJSON()
+      return body?.action === 'chat' && body.fields?.message?.q === 'What is the local handoff code?'
+    })
     await ask(page,'What is the local handoff code?','saffron')
     assert.match(await (await context.request.get(origin+documentLink)).text(),/saffron/)
+    const savedChat = await chatSave
+    assert.ok(savedChat?.ok())
+    const { fields, location } = savedChat.request().postDataJSON()
+    const thread = fields.message.thread
+    await page.getByRole('button',{name:'Chat history',exact:true}).click()
+    const deleteChat = dialog.locator('[data-act="delete-chat-review"][data-ref="'+thread+'"]')
+    await deleteChat.click()
+    await dialog.getByRole('heading',{name:'Delete this chat?'}).waitFor()
+    await dialog.getByRole('button',{name:'Cancel',exact:true}).click()
+    await deleteChat.click()
+    await dialog.getByRole('button',{name:'Delete chat',exact:true}).click()
+    await dialog.getByRole('heading',{name:'Chat history'}).waitFor()
+    await deleteChat.waitFor({state:'hidden'})
+    assert.equal((await work('chat', fields, { location })).status(), 410)
+    assert.equal((await client.query("select count(*)::int n from dashboard_chat_messages where message->>'thread'=$1",[thread])).rows[0].n,0)
     await page.goto(origin+'/dashboard/connections')
     await page.getByRole('button',{name:'Remove',exact:true}).click()
     await page.getByRole('button',{name:'Remove document',exact:true}).click()

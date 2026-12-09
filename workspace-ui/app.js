@@ -19,7 +19,7 @@ function finishModal(msg){
   closeDialog(true);
   sync(msg)
 }
-const sampleActions=new Set(["skip-main","theme","mobile","collapse","chat","expand-chat","new-chat","chat-query","show-chat","close"]);
+const sampleActions=new Set(["skip-main","theme","mobile","collapse","chat","expand-chat","new-chat","chat-query","show-chat","chat-history-page","close"]);
 function handleAction(id,ref){
   if(HOSTED.preview&&!sampleActions.has(id)&&!(id==="modal"&&ref==="chat-history")){
     if(id==="nav"&&ref==="Overview"&&ui.mobile){ui.mobile=false;render()}
@@ -95,6 +95,7 @@ function handleAction(id,ref){
   case "to-action":
   return nav("Issues",ref,["ack","monitor","improved","verified"].includes(x.stage)?"Outcome":"Plan");
   case "modal":
+  if(ref==="chat-history")historyPage=0;
   return modal(ref);
   case "close":
   return closeDialog();
@@ -226,6 +227,9 @@ function handleAction(id,ref){
   }
   case "chat-query":return ask(ref);
   case "show-chat":return showChatMessage(ref);
+  case "chat-history-page":historyPage=Math.max(0,historyPage+Number(ref));return drawDialog();
+  case "delete-chat-review":return modal(id,ref);
+  case "delete-chat-confirm":return deleteSavedChat(ref);
   case "assistant-action":
   if(x?.stage==="quotes")return modal("booking",ref);
   if(x?.stage==="plan")return modal("assistant-approve",ref);
