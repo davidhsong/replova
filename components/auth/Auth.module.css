@@ -227,3 +227,18 @@
   text-decoration: none;
 }
 :global(.public-page-panel) .shell[data-auth-mode="link"] .footer a:is(:hover, :focus-visible) { color: #fff; }
+
+/* The two email link steps share the landing panel's typography and capsule actions. */
+.emailShell { background: #101010; color: #f5f2ee; }
+.emailShell .card { background: #1a1a1a; border-color: #363636; }
+:global(#main-content).emailShell h1 { font: 400 clamp(2rem, 5vw, 3.05rem)/1 Newsreader, Georgia, serif; color: #f5f2ee; text-wrap: balance; }
+.emailShell h1 em { font-style: normal; color: #d9d2ca; }
+.emailShell .card input { background: #262626; color: #f5f2ee; border-color: #494949; }
+.emailShell .card :is(a,.content,.hint) { color: #c9c9c9; }
+.emailShell .error { color: #ffb5ac; }
+.emailShell .resendAction { margin-top: 1.85rem; }
+.emailShell .resendAction .hint { margin: 0 0 .65rem; }
+.emailShell .emailButton { border: 0; border-radius: 999px; background: #f1f1f1; color: #191919; min-height: 2rem; padding: .33rem 1rem; font: 640 .76rem/1.34 Inter, Arial, sans-serif; cursor: pointer; }
+.emailShell .emailButton:hover:enabled { background: #d4d4d4; }
+.emailShell .emailButton:disabled { background: #363636; color: #aaa; cursor: default; }
+:global(.public-page-panel) .emailShell[data-auth-mode="linkSent"] form > .resendAction { margin-top: auto; padding-top: 1.85rem; }

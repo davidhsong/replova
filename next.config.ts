@@ -76,6 +76,7 @@ const nextConfig: NextConfig = {
       { source: '/dashboard.html', destination: '/tour' },
       { source: '/industries/automotive', destination: '/industries/auto-repair-quick-lube' },
     ].map(rule => ({ ...rule, permanent: true }))
+      .concat({source:'/dashboard/youtube/:path*',destination:'/dashboard/connections',permanent:false})
   },
   turbopack: {
     root: __dirname,

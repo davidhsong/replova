@@ -141,16 +141,15 @@ async function ask(question,issue=""){
   }
   const view=activeChat(),contextIssue=scopedIssue(issue)?.id||chatIssue()?.id||"",reply=chatReply(q,contextIssue,!!scopedIssue(issue));
   const msg={id:chatId("m"),thread:view.thread,location:db.location,contextIssue,q,reply,sentAt:Date.now()};
-  const general=["About this issue","Choose an issue","No issues recorded"].includes(reply.heading);
-  const contextReady=["Google Drive","Gmail"].some(name=>B().cons[name].configured||B().cons[name].records?.length);
+  const contextReady=B().documents?.length||["Google Drive","Gmail","Google Calendar","Slack","Homebase"].some(name=>B().cons[name]?.configured||B().cons[name]?.records?.length);
   const draftCase=scopedIssue(reply.id);
   const draftIssue=(contextReady||draftCase?.contextPlan)&&reply.kind==="draft"&&canReviseIssue(draftCase)?reply.id:undefined;
-  if(draftIssue||!issue&&general&&(contextReady||/compare|explain|recommend|summari[sz]e|suggest|trend|pattern|how (can|should)|team members/i.test(q))){
+  if(draftIssue||!(issue&&reply.kind==="draft")){
     const key=draftKey();
     if(pendingQuestions.has(key))return;
     pendingQuestions.add(key);render();
     try{
-      const result=await requestWorkspace("question",{turn:msg.id,thread:msg.thread,q,issue:draftIssue,
+      const result=await requestWorkspace("question",{turn:msg.id,thread:msg.thread,q,issue:draftIssue,contextIssue,
         title:chatTopicTitle(threadMessages(),"")},{locationId:locationId(msg.location)});
       if(result.answer)msg.reply=result.answer;
     }
@@ -159,7 +158,7 @@ async function ask(question,issue=""){
   }
   B().chat.push(msg);
   persistTurn(msg);
-  showLatestTurn(msg,reply.heading);
+  showLatestTurn(msg);
 }
 function showLatestTurn(msg,heading=msg.reply.heading){
   if(msg.thread!==activeChat().thread||msg.location!==db.location||!ui.chat)return;

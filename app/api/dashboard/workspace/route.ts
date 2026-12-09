@@ -99,7 +99,7 @@ export async function POST(req:Request){
   }
   if(action==='question'&&isUuid(fields.turn)&&(fields.thread==='original'||isUuid(fields.thread))&&text('q',4000)&&(loc||body.location===null)){
     const answer=await dashboardQuestion(scope,fields.turn,fields.thread,loc?.id??null,text('q',4000),req,
-      isUuid(fields.issue)?fields.issue:undefined,text('title',85))
+      isUuid(fields.issue)?fields.issue:undefined,text('title',85),isUuid(fields.contextIssue)?fields.contextIssue:undefined)
     return json({answer})
   }
   if(action==='chat-view'&&(loc||body.location===null)&&(fields.thread==='original'||isUuid(fields.thread))&&(!fields.issue||isUuid(fields.issue)))
@@ -119,7 +119,7 @@ export async function POST(req:Request){
     if(!m||!isUuid(m.id)||(!isUuid(m.thread)&&m.thread!=='original')||(!loc&&body.location!==null)||
        typeof m.q!=='string'||!m.q.trim()||m.q.length>4000||!m.reply||typeof m.reply.body!=='string'||
        !Array.isArray(m.reply.trace?.steps)||!Array.isArray(m.reply.trace?.evidence)||
-       m.reply.trace.evidence.some((r:{action:unknown})=>!r||!['brief-period','issue','brief-record','ask-savings','saving-entry','evidence-tab','feedback','source'].includes(String(r.action))))return bad()
+       m.reply.trace.evidence.some((r:{action:unknown})=>!r||!['brief-period','issue','issue-status','integration','brief-record','ask-savings','saving-entry','evidence-tab','feedback','source'].includes(String(r.action))))return bad()
     // A turn is private to its author. It cannot authorize an issue transition.
     const entry={id:m.id,workspace_id:workspace.id,user_id:user.id,location_id:loc?.id??null,
       message:{q:m.q,thread:m.thread,contextIssue:m.contextIssue,reply:m.reply,

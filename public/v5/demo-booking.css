@@ -141,6 +141,9 @@ body:has(.booking-dialog[open]) .nav-shell { backdrop-filter: none; }
 }
 .booking-panel #continueSlot { align-self: center; }
 .booking-panel .booking-actions > .capsule-action { display: flex; margin: .55rem auto 0; }
+.confirmation-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.65rem; margin-top:1rem; }
+.confirmation-actions .confirmation-secondary { color:#f1f1f1; background:transparent; border:1px solid #ffffff45; }
+.confirmation-actions .confirmation-secondary:is(:hover,:focus-visible) { color:#fff; background:#ffffff17; }
 .booking-panel .capsule-action.booking-back { background: transparent; color: #dedede; }
 .booking-panel .capsule-action.booking-back:is(:hover, :focus-visible) { background: #ffffff17; color: #fff; }
 .booking-dialog #demoForm {

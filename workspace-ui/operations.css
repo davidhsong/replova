@@ -31,6 +31,16 @@ button.appCard:hover,a.appCard:hover,.ledgerRow:hover,.matchRow:hover{background
 .appMark.realMark img[src^="data:image/png"]{width:100%;height:100%;border-radius:0}
 .directoryNote,.impactTools>span,.finding,.setupInfo,.receipt summary>span{display:flex;align-items:center;gap:7px}
 .directoryNote{margin:17px 0;color:var(--muted)}
+.workspaceDocuments{margin:20px 0 24px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.workspaceDocuments h2{margin:0 0 6px;font-size:1rem}
+.workspaceDocuments p{margin:0;color:var(--muted);font-size:.85rem}
+.documentDrop{display:flex;align-items:center;flex-wrap:wrap;gap:12px;border:1px dashed var(--line);border-radius:10px;padding:14px;margin-top:14px}
+.documentDrop.dragging{border-color:currentColor;background:var(--hover)}
+.documentDrop strong{display:block}
+.documentDrop .btn{margin-left:auto}
+.workspaceDocuments .documentNotice:not(:empty){margin-top:10px}
+.contextSelection{display:grid;gap:6px;list-style:none;padding:0;margin:14px 0}
+.contextSelection a{overflow-wrap:anywhere}
 h2,h3,button{overflow-wrap:break-word}
 .businessAvatar{position:relative;overflow:hidden;display:inline-grid;place-items:center;flex:none}
 .businessAvatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:white}

@@ -25,7 +25,9 @@ const button = (label: string, step: string, consent?: string) => ({ buttonList:
   text: label, onClick: { action: { function: endpoint(step), ...(consent ? { parameters: [{ key: 'consent', value: consent }] } : {}) } },
 }] } })
 function renderCard(title: string, widgets: unknown[]) {
-  const action = { navigations: [{ pushCard: { header: { title }, sections: [{ widgets }] } }] }
+  const header = { title, ...(title === 'Replova' ? {} : { subtitle: 'Replova' }),
+    imageUrl: new URL('/brand/icon-192.png', BASE_URL).href, imageAltText: 'Replova' }
+  const action = { navigations: [{ pushCard: { header, sections: [{ widgets }] } }] }
   return { action }
 }
 const notification = (message: string) => buttonResponse({ action: { notification: { text: message } } })

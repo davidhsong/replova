@@ -34,6 +34,10 @@ function handleAction(id,ref){
   case "calendar-review":return modal(id,ref);
   case "calendar-connect":case "calendar-choices":case "calendar-sync":case "calendar-remove":case "calendar-disconnect":
   return calendarAction(id);
+  case "document-browse":return $("#workspaceDocumentInput")?.click();
+  case "document-remove-review":return modal("document-remove-review",ref);
+  case "document-remove":return removeWorkspaceDocument(ref);
+  case "context-picker-review":return modal("context-picker-intro","");
   case "context-connect":case "context-pick":case "context-confirm":case "context-sync":
   case "context-remove":case "context-disconnect":case "context-disconnect-review":
   return contextAction(id,ref);
@@ -72,6 +76,16 @@ function handleAction(id,ref){
   case "savings-period": ui.savingsPeriod=ref;render();return document.querySelector('[data-act="savings-period"][aria-pressed="true"]')?.focus();
   case "ask-savings": ui.savingsPeriod=ref;ui.chat=false;return nav("Savings");
   case "evidence-tab": {const [issue,tab]=ref.split("|");return nav("Issues",issue,tab)}
+  case "issue-status": {
+    const [site,group]=ref.split("|");
+    const selected=site==="all"?"All locations":HOSTED.locations.find(location=>location.id===site)?.name;
+    if(!selected||!Object.hasOwn(inboxLabels,group))return toast("This issue view is no longer available.");
+    db.location=selected;
+    clearFilters();
+    ui.group=group;
+    ui.chat=false;
+    return nav("Issues");
+  }
   case "nav":
   return nav(ref);
   case "issue":

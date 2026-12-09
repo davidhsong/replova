@@ -342,16 +342,18 @@ export function AccountForm({
         setCheckAttempt(attempt => attempt + 1)
       }}>Try again</button>
     </section></main>
+  const emailLinkScreen = mode === 'link' || mode === 'linkSent'
   const Root = embedded ? 'div' : 'main'
   return (
-    <Root className={embedded ? styles.embedded : usePanelAction ? styles.shell + ' ' + styles.panelActionShell : styles.shell} id={embedded ? undefined : "main-content"} data-auth-mode={mode}>
+    <Root className={embedded ? styles.embedded : [styles.shell, usePanelAction || mode === 'linkSent' ? styles.panelActionShell : '', emailLinkScreen ? styles.emailShell : ''].filter(Boolean).join(' ')} id={embedded ? undefined : "main-content"} data-auth-mode={mode}>
       <section className={embedded ? undefined : styles.card} aria-labelledby={embedded ? undefined : "account-title"}>
         {!embedded && <>
         <Link href="/" className={styles.brand} aria-label="Replova home">
-          <ReplovaLogo height={25} decorative eager />
+          <ReplovaLogo height={25} surface={mode === 'link' || mode === 'linkSent' ? 'dark' : 'light'} decorative eager />
         </Link>
         <h1 id="account-title">
-          <HeadingText display>{authScreens[mode][0]}</HeadingText>
+          {mode === 'link' ? <>Sign in <em>by email</em></> : mode === 'linkSent'
+            ? <>Check your <em>sign-in email</em></> : <HeadingText display>{authScreens[mode][0]}</HeadingText>}
         </h1>
         {descriptions[mode] && (
           <div className={styles.content}>
@@ -426,20 +428,22 @@ export function AccountForm({
               </p>
             )}
             {notice && <p role="status">{notice}</p>}
-            <div>
+            {mode === 'linkSent' && <Link href={href('login')}>Back to sign in</Link>}
+            <div className={mode === 'linkSent' ? styles.resendAction : undefined}>
+              {mode === 'linkSent' && cooling && reason && <p className={styles.hint}>{reason}</p>}
               <button
-                className={usePanelAction ? 'demo-button capsule-action' : styles.primary}
+                className={mode === 'linkSent' || mode === 'link' ? 'demo-button capsule-action ' + styles.emailButton : usePanelAction ? 'demo-button capsule-action' : styles.primary}
                 disabled={busy || (choosing ? !!reason : !!cooling)}
               >
                 {busy ? 'Please wait…' : labels[mode]}
               </button>
-              {(choosing || cooling) && reason && (
+              {mode !== 'linkSent' && (choosing || cooling) && reason && (
                 <p className={styles.hint}>{reason}</p>
               )}
             </div>
           </form>
         )}
-        {!embedded && <div className={styles.footer}>
+        {!embedded && mode !== 'linkSent' && <div className={styles.footer}>
           {mode === 'login' ? (
             <p>
               New to Replova?{' '}

@@ -11,6 +11,7 @@ type CitationAccess<T extends Source> = {
   find: (source: string) => Promise<T | null>
   available: (source: T) => Promise<boolean>
   permalink: (source: T) => Promise<string | null>
+  document?: (source:T) => string
 }
 
 export async function connectorCitationResponse<T extends Source>(
@@ -26,6 +27,9 @@ export async function connectorCitationResponse<T extends Source>(
 
   const source = await access.find(citation.source)
   if (!source || source.digest !== citation.revision || !await access.available(source)) return unavailable()
+  if (source.provider==='upload'&&access.document) {
+    return new Response(access.document(source),{headers:{...privateHeaders,'Content-Type':'text/plain; charset=utf-8','X-Content-Type-Options':'nosniff'}})
+  }
 
   if (source.provider === 'slack') {
     const path = '/api/dashboard/connections/context/' + [access.workspace, citation.source, citation.revision]

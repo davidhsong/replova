@@ -8,17 +8,16 @@ const appDescriptions = {
   Gmail: "Share individual messages from the Replova add-on in Gmail.",
   "Google Calendar": "Check service windows and confirm approved appointments.",
   "Google Business Profile": "Connect a business profile to manage customer reviews.",
-  YouTube: "Manage your connected channel and comment replies.",
   Outlook: "Review operations email and prepare replies for your team.",
   iMessage: "Private Messages conversations have no supported connection."
 };
 const appFilters = ["All apps","Connected","Available"];
 const appCategories = {
   Toast:"Point of sale",
-  "Google Business Profile":"Reviews",
-  YouTube:"Video & comments"
+  "Google Business Profile":"Reviews"
 };
 const developingApps = ["Toast","Homebase","Google Business Profile"];
+const pendingApps = ["Google Drive","Gmail","Google Calendar","Slack"];
 const usableAppStatuses = ["Connected","Disconnected","Syncing","Error","Manage"];
 function appMark(name) {
   const src=APP_LOGOS[name];
@@ -47,25 +46,98 @@ function connectionDirectory() {
     }).join("");
     return cards?'<section class="appGroup" aria-labelledby="connectors-'+id+'"><h2 id="connectors-'+id+'">'+esc(label)+'</h2><div class="appGrid">'+cards+'</div></section>':"";
   }).join("");
-  const roadmap=filter==="All apps"?developingApps.filter(name=>!usableAppStatuses.includes(catalog[name]?.status))
+  const roadmap=filter==="All apps"?[...pendingApps,...developingApps].filter(name=>!usableAppStatuses.includes(catalog[name]?.status))
     .map(name=>{
       const label=connectorGroups.find(([, ,apps])=>apps.includes(name))?.[1]||"";
       const category=categoryOf(name,label);
       if(!matchesQuery(name,label,category))return "";
       return '<article class="appCard futureApp">'+appMark(name)+'<h3>'+esc(name)+'</h3><p>'+esc(appDescriptions[name])+
-        '</p><div class="appCardFoot"><small>'+esc(category)+'</small></div></article>';
+        '</p><div class="appCardFoot"><small>'+esc(pendingApps.includes(name)?"Setup pending":category)+'</small></div></article>';
     }).join(""):"";
   const available=sections?'<section class="appDirectory" aria-label="Available integrations">'+sections+'</section>':"";
-  const future=roadmap?'<section class="appGroup futureApps" aria-labelledby="connectors-future"><h2 id="connectors-future">Future integrations</h2>'+
-    '<p class="futureAppsNote">These integrations are in development.</p><div class="appGrid">'+roadmap+'</div></section>':"";
+  const future=roadmap?'<section class="appGroup futureApps" aria-labelledby="connectors-future"><h2 id="connectors-future">Setup pending and future integrations</h2>'+
+    '<div class="appGrid">'+roadmap+'</div></section>':"";
   return available+future||empty("No matching apps","Try another name or choose All apps.","search");
 }
 function integrationsPage(){
   return '<section class="connectionsPage">'+pageHead("Connections","Choose the apps Replova can use to investigate issues and carry out approved work.")+
+    workspaceDocuments()+
     '<div class="directoryTools">'+tabs(appFilters.map(n=>[n,n]),"app-filter",ui.appFilter||"All apps")+
     '<label class="appSearch">'+icon("search",16)+'<input id="appQuery" type="search" aria-label="Search apps" placeholder="Search apps" value="'+esc(ui.appQuery||"")+'"></label></div>'+
     '<div id="appResults">'+connectionDirectory()+'</div><p class="directoryNote">'+icon("lock-keyhole",14)+' Connections and actions are authorized in this workspace.</p></section>';
 }
+
+let documentBusy=false, documentNotice="";
+const documentEndpoint="/api/dashboard/connections/documents";
+function workspaceDocuments(){
+  const rows=(B().documents||[]).map(row=>'<li class="plainRow contextRecord"><div><a href="'+esc(row.href)+'" target="_blank" rel="noopener noreferrer">'+
+    esc(row.title)+'</a><small>Added '+esc(stamp(Date.parse(row.syncedAt),true))+'</small></div>'+
+    (membershipEnded()?"":btn("Remove","document-remove-review",row.id,"trash-2","btn"))+'</li>').join("");
+  const control=membershipEnded()?"":'<div class="documentDrop" id="workspaceDocumentDrop">'+icon("folder-plus",22)+
+    '<div><strong>Drop PDFs or text files here</strong><p>Up to 3.5 MB per file. PDFs need selectable text.</p></div>'+
+    '<button type="button" class="btn primary" data-act="document-browse"'+(documentBusy?' disabled':'')+'>Choose files</button>'+
+    '<input hidden type="file" id="workspaceDocumentInput" accept=".pdf,.txt,application/pdf,text/plain" multiple></div>';
+  return '<section class="workspaceDocuments" aria-labelledby="workspaceDocumentsTitle"><h2 id="workspaceDocumentsTitle">Uploaded documents</h2>'+
+    '<p>Use files from this device as private context for Ask Replova and action planning. Replova stores the extracted text and sends relevant excerpts to OpenAI when drafting answers.</p>'+
+    control+'<p role="status" class="documentNotice">'+esc(documentNotice)+'</p>'+
+    (rows?'<ul class="contextSelection">'+rows+'</ul>':'<p class="muted">No uploaded documents yet.</p>')+'</section>';
+}
+async function uploadWorkspaceDocuments(files){
+  if(documentBusy||membershipEnded()||!files.length)return;
+  documentBusy=true;
+  documentNotice="Reading selected files…";
+  render();
+  const failures=[];
+  let added=0;
+  try {
+    for (const file of files){
+      try{
+        if(!/\.(pdf|txt)$/i.test(file.name))throw Error("Choose a PDF or .txt file.");
+        if(file.size>3500000)throw Error("This file is larger than 3.5 MB.");
+        const data=new FormData();
+        data.append("document",file);
+        const response=await fetch(documentEndpoint+"?workspace="+encodeURIComponent(HOSTED.workspace),{method:"POST",body:data,redirect:"error"});
+        const result=await response.json();
+        if(!response.ok)throw Error(result.error||"The file could not be saved.");
+        added++;
+      }catch(error){failures.push(file.name+": "+error.message);}
+    }
+    if(added)await refreshWorkspace();
+    documentNotice=[added?countLabel(added,"document")+" ready to use.":"",...failures].filter(Boolean).join(" ");
+  }catch{documentNotice="Refresh Connections to see which documents were saved."}
+  finally{documentBusy=false;render()}
+}
+async function removeWorkspaceDocument(id){
+  if(documentBusy||membershipEnded())return;
+  documentBusy=true;
+  try{
+    const response=await fetch(documentEndpoint+"?"+new URLSearchParams({workspace:HOSTED.workspace,source:id}),{method:"DELETE",redirect:"error"});
+    if(!response.ok)throw Error("Unable to remove the document.");
+    await refreshWorkspace();
+    documentNotice="Document removed.";
+    closeDialog(true);
+    render();
+  }catch(error){toast(error.message)}
+  finally{documentBusy=false}
+}
+document.addEventListener("change",event=>{
+  if(event.target?.id==="workspaceDocumentInput")uploadWorkspaceDocuments(Array.from(event.target.files||[]));
+});
+document.addEventListener("dragover",event=>{
+  const target=event.target?.closest?.("#workspaceDocumentDrop");
+  if(target&&event.dataTransfer?.types.includes("Files")){event.preventDefault();target.classList.add("dragging")}
+});
+document.addEventListener("dragleave",event=>{
+  const target=event.target?.closest?.("#workspaceDocumentDrop");
+  if(target&&(!(event.relatedTarget instanceof Node)||!target.contains(event.relatedTarget)))target.classList.remove("dragging");
+});
+document.addEventListener("drop",event=>{
+  const target=event.target?.closest?.("#workspaceDocumentDrop");
+  if(!target)return;
+  event.preventDefault();
+  target.classList.remove("dragging");
+  uploadWorkspaceDocuments(Array.from(event.dataTransfer?.files||[]));
+});
 
 let homebaseChoices=[];
 function homebaseDetail(){
@@ -110,7 +182,7 @@ function contextDetail(name){
   if(!drive)return intro+info("Share from Gmail","Open a message, choose Add to Replova, select this workspace and confirm. Each share saves a snapshot. Select later replies individually.")+
     setup+'<h3>Selected messages</h3>'+(rows||'<p>No messages shared yet.</p>');
   const controls=c.configured?(c.status==="Connected"?
-    btn("Choose Google Docs","context-pick","","folder-plus","btn primary")+
+    btn("Choose Google Docs","context-picker-review","","folder-plus","btn primary")+
     (c.records?.length?btn("Sync now","context-sync","","refresh-cw","btn"):""):
     btn(c.email?"Reconnect Google Drive":"Connect Google Drive","context-connect","","link","btn primary")):"";
   const notice=driveNotice?info(driveNotice.title,driveNotice.message)+
@@ -140,8 +212,9 @@ async function resumeDriveSelection(){
 }
 function contextPreview(){
   return info("Share with "+B().name,"The workspace owner can use these documents in Ask Replova and action planning. Replova sends relevant excerpts to OpenAI when drafting an answer or instruction.")+
-    '<ul>'+selectionPreview.files.map(file=>'<li>'+esc(file.title)+'</li>').join("")+'</ul>'+
-    btn("Add to workspace","context-confirm","","plus","btn primary");
+    '<ul class="contextSelection">'+selectionPreview.files.map(file=>'<li class="plainRow">'+appMark("Google Drive")+'<strong>'+esc(file.title)+'</strong></li>').join("")+'</ul>'+
+    '<div class="actionbar">'+btn("Add to workspace","context-confirm","","plus","btn primary")+
+    btn("Cancel","integration","Google Drive","","btn")+'</div>';
 }
 async function reloadContext(){
   await refreshWorkspace();

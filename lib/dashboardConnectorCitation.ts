@@ -22,5 +22,6 @@ export function dashboardConnectorCitation(
       return (await checkConnectorRows(admin, workspace.id, [row])).length > 0
     },
     permalink: row => connectorExternalLink(admin, row),
+    document: row => row.title+'\n\n'+(row.body||''),
   })
 }

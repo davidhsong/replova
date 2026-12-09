@@ -41,7 +41,7 @@ export type Conversation = {
   updated_at: string
 }
 export type Source = {
-  connectorProvider?: 'drive' | 'gmail' | 'slack' | 'calendar'
+  connectorProvider?: 'drive' | 'gmail' | 'slack' | 'calendar' | 'upload'
   citation?: import('./citations').Citation
   unavailable?: boolean
   retrievedAt?: string

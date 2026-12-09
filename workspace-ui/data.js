@@ -57,7 +57,7 @@ const connectorDefs = [
   ["iMessage","Employee communication","imessage","Unavailable","Unavailable","Private messages"]
 ];
 const connectorGroups = [
-  ["google","Google",["Google Drive","Gmail","Google Calendar","Google Business Profile","YouTube"]],
+  ["google","Google",["Google Drive","Gmail","Google Calendar","Google Business Profile"]],
   ["pos","Point of sale",["Toast"]],
   ["messaging","Messaging",["Slack","Microsoft Teams","Discord","iMessage"]],
   ["scheduling","Scheduling & workforce",["Homebase"]],

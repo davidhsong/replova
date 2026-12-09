@@ -10,7 +10,7 @@ import { slackConfigured } from '@/lib/dashboardSlack'
 import { calendarSettings } from '@/lib/contextCalendar'
 import { contextDependencies, contextLink, contextSettings, unavailableContext } from '@/lib/workspaceContext'
 import { getGoogleBusinessAvailability } from './googleBusinessFeature'
-import { isYouTubeOAuthConfigured } from './youtubeOAuth'
+import { issueStage, playbookIssueStage } from './dashboardIssueStatus'
 import { homebaseEnabled } from './contextHomebase'
 
 export async function approvedScope() {
@@ -24,7 +24,7 @@ export async function approvedScope() {
   return { ...owner, workspace, locations, labels, ids: locations.map(l => l.id) }
 }
 
-async function pages<T>(query: (start:number,end:number)=>PromiseLike<{data:T[]|null;error:unknown}>) {
+export async function pages<T>(query: (start:number,end:number)=>PromiseLike<{data:T[]|null;error:unknown}>) {
   const rows:T[] = []
   for(let start=0;;start+=500) {
     const page=checked(await query(start,start+499)) ?? []
@@ -33,7 +33,7 @@ async function pages<T>(query: (start:number,end:number)=>PromiseLike<{data:T[]|
   }
 }
 
-const connectors=['Slack','Homebase','Google Drive','Gmail','Google Calendar','Google Business Profile','YouTube','Microsoft Teams','Outlook','Discord','iMessage']
+const connectors=['Slack','Homebase','Google Drive','Gmail','Google Calendar','Google Business Profile','Microsoft Teams','Outlook','Discord','iMessage']
 const defaultRules={message:true,task:true,reminder:true,quote:true,booking:true,schedule:true,policy:true}
 const planDescriptions={
   starter:'Customer feedback and issue tracking.',
@@ -87,7 +87,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     const prepared=row.prepared_plan
     const preparedDestinationChanged=prepared?.kind==='slack'&&(!canSend||prepared.grant!==source.version)
     const calendarDelivery=row.dashboard_internal_tasks?.context_calendar_deliveries
-    return {id:row.id,locationId:row.location_id,loc:labels[row.location_id],stage:row.stage==='inspect'&&row.activity.at(-1)?.action==='reject'?'rejected':row.stage,title:row.title,
+    return {id:row.id,locationId:row.location_id,loc:labels[row.location_id],stage:issueStage(row.stage,row.activity),title:row.title,
       prepared,preparedDestinationChanged,
       channel:canSend&&(!prepared||prepared.kind==='slack'&&!preparedDestinationChanged)?source.team_name+' / #'+source.channel_name.replace(/^#/,''):undefined,grant:canSend?source.version:undefined,delivery:row.dashboard_internal_tasks?.dashboard_deliveries || (calendarDelivery&&{...calendarDelivery,provider:'calendar'}),
       calendar:calendarAllowed&&!prepared?{id:calendar.selected!.id,title:calendar.selected!.title,timezone:calendar.selected!.timezone}:null,
@@ -105,8 +105,7 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     const state=row.state as RunState
     const description=row.category_id?row.owner_context:statusText(state)
     for(const e of row.snapshot?.evidence??[])if(feedbackById.get(e.id)?.location_id===row.location_id)link(e.id,row.id)
-    const verified=row.category_id?!!row.owner_verification:!!state.resolved
-    const stage=verified?'verified':state.appointment&&!row.category_id?'booking':'inspect'
+    const stage=playbookIssueStage(row.category_id,row.owner_verification,state)
     return {id:row.id,legacy:true,locationId:row.location_id,loc:labels[row.location_id],stage,title:row.theme,
       sev:'Medium',cat:row.theme,summary:description||row.theme,cause:'No contributing factor confirmed.',
       draft:row.category_id?row.owner_context:state.notes||'',due:'',owner:name,kind:'staff',icon:'layers-3',tone:'blue',
@@ -118,7 +117,6 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
   const locationId=pref.location
   const removed = { heading: 'Source unavailable', body: 'A selected source changed or was removed. Ask again using current sources.', ids: [] }
   const googleBusiness = getGoogleBusinessAvailability()
-  const youtube = isYouTubeOAuthConfigured()
   const state={name:workspace.name,locs:locations.map(l=>labels[l.id]),clock:Date.now(),issues,
     profile:{name,email:account.owner_email,logos:pref.logo?[pref.logo]:[]},
     team:[[name,'Owner'],...roster.filter(p=>!p.is_workspace_owner).map(p=>[p.display_name,p.job_title||'Team member'])],
@@ -131,10 +129,10 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
       at:Date.parse(f.created_at),originalIssues:links.get(f.id)??[],
       issues:[...new Set([...(links.get(f.id)??[]),...(pref['associations:'+f.id]??[]).filter((id:string)=>issueLocations.get(id)===f.location_id)])],
       tags:[...new Set<string>(([...f.themes??[],...f.praise_themes??[]] as Mention[]).flatMap(t=>t.name?[t.name]:[]))],flag:pref['flag:'+f.id]===true})),
+    documents:context.documents,
     cons:Object.fromEntries(connectors.map(n=>[n,n==='Google Drive' ? context.drive : n==='Gmail' ? context.gmail : n==='Google Calendar' ? calendar :
       n==='Google Business Profile' ? {status:googleBusiness.enabled?'Disconnected':'Unavailable',
         href:googleBusiness.enabled?'/api/auth/google':undefined,message:googleBusiness.message} :
-      n==='YouTube' ? {status:youtube?'Manage':'Unavailable',href:youtube?'/dashboard/youtube':undefined} :
       n==='Homebase'&&homebaseEnabled(workspace.id)?{
         status:ids.includes(pref['homebase-schedule']?.site)?'Connected':'Disconnected', configured:true,
         location:ids.includes(pref['homebase-schedule']?.site)?pref['homebase-schedule'].location.name:'',
@@ -146,7 +144,9 @@ export async function approvedSnapshot(scope:Awaited<ReturnType<typeof approvedS
     chatViews:prefs.filter(p=>p.setting==='chat-view:all'||p.setting.startsWith('chat-view:')&&ids.includes(p.setting.slice(10))).map(p=>({...p.value,location:labels[p.setting.slice(10)]||'All locations'})),
     memberIds:[null,...roster.filter(p=>!p.is_workspace_owner).map(p=>p.id)],
     chat:[...messages.filter(m=>!m.location_id||ids.includes(m.location_id)).map(m=>({...m.message,
-      reply:invalid(contextDependencies(m.message?.reply?.contextDependencies)) ? removed : m.message.reply,
+      reply:invalid(contextDependencies(m.message?.reply?.contextDependencies)) ||
+        (m.message?.reply?.homebaseSync && (!homebaseEnabled(workspace.id) ||
+          !ids.includes(pref['homebase-schedule']?.site) || pref['homebase-schedule']?.syncedAt!==m.message.reply.homebaseSync)) ? removed : m.message.reply,
       id:m.id,at:m.message.sentAt??Date.parse(m.created_at),location:m.location_id?labels[m.location_id]:'All locations'})),
       ...oldMessages.flatMap(m=>{
         const thread=m.assistant_conversations as unknown as {location_id:string|null;location_ids:string[]}

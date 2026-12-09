@@ -135,6 +135,16 @@ function dialogContent(type,ref){
   return out("Select Homebase location",homebaseLocationForm());
   case "context-preview":
   return out("Review selected documents",contextPreview());
+  case "context-picker-intro":
+  return out("Choose Google Docs",info("Select documents for "+b.name,
+    "Choose the documents in Google’s secure picker. You’ll review the selection here before sharing them.")+
+    '<div class="actionbar">'+btn("Continue to Google","context-pick","","arrow-up-right","btn primary")+
+    btn("Cancel","integration","Google Drive","","btn")+'</div>');
+  case "document-remove-review": {
+    const document=B().documents?.find(row=>row.id===ref);
+    return out("Remove uploaded document?",document?info(document.title,"Replova will remove the extracted text and any citations that depend on it.")+
+      btn("Remove document","document-remove",ref,"trash-2","btn primary"):info("Document unavailable","Refresh Connections to see current documents."));
+  }
   case "context-disconnect":
   return out("Disconnect Google Drive?",info("Remove selected documents","This removes Google Drive documents from this workspace's answers and pending work.")+
     btn("Disconnect Google Drive","context-disconnect","","unlink","btn primary"));

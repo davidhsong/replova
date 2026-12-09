@@ -5,6 +5,7 @@ import { DEMO_TIME_ZONE, formatDemoSlot, formatDemoWindow, validateDemoMeetingUr
 import { DemoCalendarError, demoCalendarConfigured, syncDemoCalendar } from './demoCalendar'
 import { acceptedByMailer, replovaMailer, smtpFailure } from './replovaMailer'
 import { isUuid } from './playbook'
+import { buildDemoBookingEmail } from './demoBookingEmail'
 
 export const demoManageCookie = 'replova-demo-manage'
 export const demoReceiptCookie = 'replova-demo-receipt'
@@ -124,26 +125,18 @@ async function sendBookingNotice(
   timeZone: string,
   mailer: NonNullable<ReturnType<typeof replovaMailer>>,
 ): Promise<'accepted' | 'failed' | 'unconfirmed'> {
-  const cancelled = booking.status === 'cancelled'
-  const heading = cancelled ? 'Demo cancelled' : booking.revision === 1 ? 'Demo confirmed' : 'Demo rescheduled'
-  const start = new Date(booking.starts_at)
-  const slot = formatDemoSlot(start, timeZone)
-  const window = formatDemoWindow(start, timeZone)
-  const meeting = validateDemoMeetingUrl(process.env.DEMO_MEETING_URL?.trim())
-  const manageLink = origin + '/demo/manage#booking=' + token
   try {
+    const email = buildDemoBookingEmail({
+      name: booking.name, company: booking.company, start: new Date(booking.starts_at), timeZone, origin,
+      state: booking.status === 'cancelled' ? 'cancelled' : booking.revision === 1 ? 'confirmed' : 'rescheduled',
+      manageLink: origin + '/demo/manage#booking=' + token, meeting: validateDemoMeetingUrl(process.env.DEMO_MEETING_URL),
+    })
     const delivery = await mailer.transport.sendMail({
+      ...email,
       from: { name: 'Replova', address: mailer.from },
       to: { name: booking.name, address: booking.email },
       replyTo: mailer.from,
       messageId: '<demo-' + booking.id + '-' + booking.revision + '@replova.app>',
-      subject: 'Replova ' + heading.toLowerCase() + ' · ' + slot,
-      text: [
-        heading,
-        cancelled ? 'Your Replova demo at ' + slot + ' was cancelled.' : 'Your Replova demo is scheduled for ' + window + '.',
-        !cancelled && meeting ? 'Join the call: ' + meeting : '',
-        cancelled ? 'View the cancellation: ' + manageLink : 'Reschedule or cancel: ' + manageLink,
-      ].filter(Boolean).join('\n\n'),
     })
     if (acceptedByMailer(delivery.accepted, booking.email)) return 'accepted'
     console.warn('Demo guest email recipient rejected')

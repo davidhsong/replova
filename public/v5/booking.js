@@ -67,6 +67,10 @@
     return '<ol class="steps" aria-label="Booking progress">'+["Choose time","Your details","Confirmation"].map((t,i)=>'<li'+(i===active?' aria-current="step"':'')+' class="'+(i<active?'done':'')+'"><i aria-hidden="true">'+(i<active?'✓':i+1)+'</i>'+t+'</li>').join("")+'</ol>';
   }
   function action(url,label,minor=false){return '<a class="button '+(minor?'secondary':'light')+' block" href="'+url+'">'+label+'</a>';}
+  function confirmationActions(){
+    return '<div class="confirmation-actions"><a class="demo-button capsule-action" href="/demo/manage">Manage this demo</a>'+
+      '<a class="demo-button capsule-action confirmation-secondary" href="/tour">Explore the dashboard</a></div>';
+  }
   function backToTimes(url){
     return compactLayout?'<a class="demo-button capsule-action booking-back" href="'+url+'">Back to times</a>':action(url,"Back to times",true);
   }
@@ -352,7 +356,7 @@
         host.innerHTML=heading("Demo cancelled",deliveryText(receipt))+summary(receipt.start)+action("/demo/manage","Manage this demo");
       }else if(receipt&&!receipt.pending && receipt.status!=="pending"){
         host.innerHTML=steps(2)+heading(receipt.revision>1?"Demo rescheduled":"Demo confirmed","Your walkthrough is reserved. "+deliveryText(receipt))+
-          summary(receipt.start)+action("/demo/manage","Manage this demo")+action("/tour","Explore the dashboard",true);
+          summary(receipt.start)+confirmationActions();
       }else{
         host.innerHTML=heading("Check your calendar invitation","The invitation contains your confirmed booking details.")+action("/demo/manage","Get help with your booking");
       }

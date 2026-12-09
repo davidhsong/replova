@@ -159,7 +159,7 @@ function pageHead(title,sub,action=""){
 }
 let lastExpanded=false;
 function render(){
-  if(membershipEnded()&&(ui.page!=="Settings"||ui.settings!=="Billing")){
+  if(membershipEnded()&&ui.page!=="Integrations"&&(ui.page!=="Settings"||ui.settings!=="Billing")){
     ui.page="Settings";ui.settings="Billing";ui.issue="";ui.settingAnchor="";ui.chat=false;ui.expanded=false;
     if(typeof history!=="undefined")history.replaceState(null,"","#Settings/billing");
   }

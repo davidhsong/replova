@@ -42,9 +42,10 @@ export function googleFixture() {
       const input=JSON.parse(request.input)
       state.prompts.push(input)
       assert.equal(request.store,false)
-      const index=/opening beacon/i.test(input.question)?input.sources.findIndex(source=>source.label==='Opening handbook'):-1
+      const index=/opening beacon/i.test(input.question)?input.sources.findIndex(source=>source.label==='Opening handbook'):
+        /local handoff/i.test(input.question)?input.sources.findIndex(source=>source.label==='Handoff.txt'):-1
       const match=index>=0?input.sources[index].text:null
-      const result={heading:'Workspace answer',body:match||'No selected source supports that fact.',
+      const result={scope:'business',heading:'Workspace answer',body:match||'No selected source supports that fact.',
         draft:match&&input.case?'Review the opening handbook and confirm the beacon code.':null,
         findings:match?[{text:match,source:index}]:[]}
       res.writeHead(200,{'Content-Type':'application/json','x-request-id':'req_context_fixture'})
@@ -107,11 +108,13 @@ export async function checkContextConnectors({origin,client,session,secondSessio
     assert.equal(await page.getByText('Connection attempt failed',{exact:true}).count(),0)
     fixture.state.wrongAccount=true
     await page.getByRole('button',{name:'Choose Google Docs',exact:true}).click()
+    await page.getByRole('button',{name:'Continue to Google',exact:true}).click()
     await page.getByText('Different Google account',{exact:true}).waitFor()
     assert.equal((await client.query('select count(*)::int n from context_sources')).rows[0].n,0)
     fixture.state.wrongAccount=false
     popupSelection=true
     await page.getByRole('button',{name:'Choose Google Docs',exact:true}).click()
+    await page.getByRole('button',{name:'Continue to Google',exact:true}).click()
     const selectionPopup=context.waitForEvent('page')
     await page.getByText('Select in Google',{exact:true}).click()
     const oldPage=page
@@ -169,6 +172,12 @@ export async function checkContextConnectors({origin,client,session,secondSessio
     const feedback=randomUUID()
     await client.query("insert into tap_feedback(id,location_id,placard_id,rating,comment,is_test,analysis_status) values($1,$2,$3,2,'Review the opening beacon code.',false,'ready')",[feedback,site.id,device.id])
     const issue=await (await work('investigate',{},{id:feedback,location:site.id})).json()
+    const turnsBeforeCount=fixture.state.prompts.length
+    const counted=await work('question',{turn:randomUUID(),thread:randomUUID(),q:'How many issues are in progress?'},{location:site.id})
+    const countResponse=await counted.json()
+    assert.equal(counted.status(),200,JSON.stringify(countResponse))
+    assert.equal(countResponse.answer.body,'There is 1 issue in progress at Synthetic desk.')
+    assert.equal(fixture.state.prompts.length,turnsBeforeCount)
     await page.goto(origin+'/dashboard/playbooks/'+issue.id)
     await page.locator('[data-act="ask-issue"]').click()
     await page.locator('#chatText').fill('Draft a checklist for the opening beacon code.')
@@ -192,6 +201,7 @@ export async function checkContextConnectors({origin,client,session,secondSessio
     await page.goto(origin+'/dashboard/connections')
     await openDrive()
     await dialog.getByRole('button',{name:'Choose Google Docs',exact:true}).click()
+    await dialog.getByRole('button',{name:'Continue to Google',exact:true}).click()
     await dialog.getByRole('button',{name:'Add to workspace'}).click()
     await ready()
     fixture.state.mode='revoked'
@@ -201,6 +211,23 @@ export async function checkContextConnectors({origin,client,session,secondSessio
     await dialog.getByRole('button',{name:'Disconnect',exact:true}).click()
     await dialog.getByRole('button',{name:'Disconnect Google Drive',exact:true}).click()
     await dialog.getByText('No documents selected yet.').waitFor()
+    await page.goto(origin+'/dashboard/connections')
+    await page.locator('#workspaceDocumentDrop').evaluate(target=>{
+      const dataTransfer=new DataTransfer()
+      dataTransfer.items.add(new File(['Local handoff code is saffron.'],'Handoff.txt',{type:'text/plain'}))
+      target.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer}))
+    })
+    const document=page.getByRole('link',{name:'Handoff.txt',exact:true})
+    await document.waitFor()
+    const documentLink=await document.getAttribute('href')
+    assert.equal((await other.request.get(origin+documentLink)).status(),409)
+    await ask(page,'What is the local handoff code?','saffron')
+    assert.match(await (await context.request.get(origin+documentLink)).text(),/saffron/)
+    await page.goto(origin+'/dashboard/connections')
+    await page.getByRole('button',{name:'Remove',exact:true}).click()
+    await page.getByRole('button',{name:'Remove document',exact:true}).click()
+    await page.getByText('No uploaded documents yet.',{exact:true}).waitFor()
+    assert.equal((await context.request.get(origin+documentLink)).status(),404)
     assert.equal((await client.query('select count(*)::int n from context_sources')).rows[0].n,0)
     console.log('PASS browser Drive consent, citations, unselected and foreign sources, resync, failed and revoked access, removal, and blocked pending action.')
   } finally {

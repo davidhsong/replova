@@ -158,7 +158,12 @@ function linkedContextCitations(reply){
   const prefix="/api/dashboard/connections/context?";
   const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   return (Array.isArray(reply.citations)?reply.citations:[]).filter(ref=>{
-    if(typeof ref?.label!=="string"||!ref.label.trim()||typeof ref.href!=="string"||!ref.href.startsWith(prefix))return false;
+      if(typeof ref?.label!=="string"||!ref.label.trim()||typeof ref.href!=="string")return false;
+      if(ref.href.startsWith("/api/dashboard/evidence?")){
+        const params=new URLSearchParams(ref.href.slice("/api/dashboard/evidence?".length));
+        return uuid.test(params.get("workspace"))&&params.has("source");
+      }
+      if(!ref.href.startsWith(prefix))return false;
     const params=new URLSearchParams(ref.href.slice(prefix.length));
     return uuid.test(params.get("workspace"))&&uuid.test(params.get("source"))&&/^[0-9a-f]{64}$/.test(params.get("revision"));
   });
@@ -170,7 +175,7 @@ function answerReferences(reply){
   const citations=linkedContextCitations(reply);
   const byIndex=new Map();
   const internal=(Array.isArray(reply.trace?.evidence)?reply.trace.evidence:[])
-    .filter(ref=>["feedback","issue"].includes(ref?.action)&&typeof ref.ref==="string"&&typeof ref.label==="string")
+      .filter(ref=>["feedback","issue","issue-status","integration"].includes(ref?.action)&&typeof ref.ref==="string"&&typeof ref.label==="string")
     .map(({action,ref,label,sourceIndex})=>({action,ref,label,sourceIndex}));
   for(const ref of [...internal,...citations]){
     if(Number.isSafeInteger(ref.sourceIndex)&&ref.sourceIndex>=0)byIndex.set(ref.sourceIndex,ref);
