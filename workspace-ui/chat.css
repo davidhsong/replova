@@ -1,13 +1,17 @@
-/* Conversation controls remain in the same place in compact and expanded views. */
-.assistantHead{gap:5px;min-height:55px}
-.assistantHead .askmark{margin-right:3px}
-.assistantHead h2{font-size:15px;letter-spacing:-.35px;white-space:nowrap}
-.assistantHead .iconbtn{width:29px;height:30px;min-width:29px;min-height:30px}
+/* Keep the title and scope together so the controls have a consistent place. */
+.assistantHead{gap:10px;min-height:62px}
+.assistantHead .askmark{flex:none}
+.assistantIdentity{flex:1;min-width:0}
+.assistantHead h2{margin:0;color:var(--ink);font-size:14px;font-weight:640;letter-spacing:-.025em;line-height:1.3;white-space:nowrap}
+.assistantActions{display:flex;flex:none;align-items:center;gap:3px}
+.assistantHead .iconbtn{width:32px;height:32px}
+.assistantActions .iconbtn:is(:hover,:focus-visible),.newChatButton:is(:hover,:focus-visible){color:var(--ink);background:var(--nav-hover)}
 .newChatButton,.answerAction{display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:6px;font-size:12px;font-weight:600;line-height:1.3}
 .newChatButton{min-height:30px;padding:4px 7px;white-space:nowrap;color:var(--ink);background:var(--subtle)}
 .newChatButton:hover,.answerAction:hover,.threadRow:hover{background:var(--green-bg)}
-.chatcontext{min-height:32px;background:var(--panel);border-bottom:1px solid var(--line);line-height:1.35}
+.assistantHead .chatcontext{min-width:0;gap:4px;margin-top:3px;padding:0;background:transparent;font-size:11px;line-height:1.3}
 .chatcontext svg{flex:none}
+.chatcontext span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chatbody{scroll-behavior:auto;overflow-wrap:anywhere}
 .chatintro{margin:clamp(24px,5vh,48px) auto;max-width:470px}
 .chatintro h2{font:600 clamp(22px,2vw,27px)/1.2 Arial,Helvetica,sans-serif;letter-spacing:-.85px;margin:14px 0 18px}
@@ -49,7 +53,7 @@
   .chat-expanded .chatbody,.chat-expanded .chatFoot{padding-inline:clamp(18px,4vw,48px)}
 }
 @media(max-width:520px){
-  .assistantHead{gap:3px;padding-inline:10px}
+  .assistantHead{gap:7px;padding-inline:10px}
   .assistantHead .iconbtn{width:32px;min-height:36px}
   .newChatButton{min-height:36px}
   .chatFoot{padding-bottom:max(9px,env(safe-area-inset-bottom))}
@@ -59,10 +63,7 @@
   .messageComposer,.newChatButton,.answerAction,.threadRow{transition:background-color var(--quick),border-color var(--quick)}
 }
 @media(max-width:360px){
-  .assistantHead{gap:2px;padding-inline:8px}
-  .assistantHead h2{font-size:14px}
-  .assistantHead .iconbtn{width:29px;min-width:29px}
-  .newChatButton{padding-inline:5px}
-  .newChatButton svg{width:14px}
+  .assistantHead .newChatButton{width:32px;padding:0}
+  .assistantHead .newChatButton span{display:none}
 }
 @media(max-width:520px){.answerAction{min-height:34px}}

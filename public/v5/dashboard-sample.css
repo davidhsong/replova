@@ -32,8 +32,8 @@ html, body { height: 100%; overflow: hidden; }
     grid-template-columns: minmax(0, 1fr) 0px;
     grid-template-rows: minmax(0, 1fr);
   }
-  .chat-open:not(.chat-expanded) .work { grid-template-columns: minmax(0, 1fr) min(365px, 32vw); }
-  .chat-open:not(.chat-expanded) .assistant {
+  .chat-open:not(.chat-expanded) .work { grid-template-columns: minmax(0, 1fr) calc(min(365px, 32vw) + var(--shell-inset)); }
+  .chat-open:not(.chat-expanded) .work .assistant {
     position: relative;
     inset: auto;
     width: min(365px, 32vw);

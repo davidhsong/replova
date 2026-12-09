@@ -121,9 +121,11 @@ function starterQuestions(x){
 }
 function assistant(){
   const msgs=threadMessages(),x=chatIssue(),scope=x?x.title:db.location;
-  return '<aside class="assistant" aria-label="Ask Replova"><div class="assistantHead"><span class="askmark">'+appLogo(21)+'</span><h2>Ask Replova</h2>'+
-    btn("New chat","new-chat","","plus","newChatButton")+ib("Chat history","modal","chat-history","clock-3")+ib(ui.expanded?"Narrow conversation":"Expand conversation","expand-chat","",ui.expanded?"minimize-2":"maximize-2")+ib("Close assistant","chat","","x")+
-    '</div><div class="chatcontext">'+icon(x?"layers-3":"map-pin",14)+'<span>'+esc(scope)+'</span></div><div class="chatbody">'+(msgs.length?msgs.map(turnMarkup).join(""):'<div class="chatintro" data-chat-state="intro"><div class="askmark">'+appLogo(29)+'</div><h2>What needs a closer look?</h2><div class="starterList">'+starterQuestions(x).map(q=>btn(q,"chat-query",q,"","prompt")).join("")+'</div></div>')+
+  return '<aside class="assistant" aria-label="Ask Replova"><div class="assistantHead"><span class="askmark">'+appLogo(21)+'</span>'+
+    '<div class="assistantIdentity"><h2>Ask Replova</h2><div class="chatcontext">'+icon(x?"layers-3":"map-pin",12)+'<span title="'+esc(scope)+'">'+esc(scope)+'</span></div></div>'+
+    '<div class="assistantActions" role="group" aria-label="Conversation controls"><button type="button" class="newChatButton" aria-label="New chat" title="New chat"'+a("new-chat")+'>'+icon("plus",15)+'<span>New chat</span></button>'+
+    ib("Chat history","modal","chat-history","clock-3")+ib(ui.expanded?"Narrow conversation":"Expand conversation","expand-chat","",ui.expanded?"minimize-2":"maximize-2")+ib("Close assistant","chat","","x")+
+    '</div></div><div class="chatbody">'+(msgs.length?msgs.map(turnMarkup).join(""):'<div class="chatintro" data-chat-state="intro"><div class="askmark">'+appLogo(29)+'</div><h2>What needs a closer look?</h2><div class="starterList">'+starterQuestions(x).map(q=>btn(q,"chat-query",q,"","prompt")).join("")+'</div></div>')+
     (pendingQuestions.has(draftKey())?'<p role="status" class="quietCopy" data-chat-state="pending">Reading workspace records…</p>':'')+'</div><div class="chatFoot"><form data-form="chat" class="messageComposer"><label class="sr" for="chatText">Message Replova</label><textarea id="chatText" name="q" rows="1" required maxlength="4000" placeholder="Ask Replova…"></textarea><button class="send" type="submit" title="Send message" aria-label="Send message" disabled>'+icon("arrow-up",17)+'</button></form><small>Local workspace assistant</small></div></aside>';
 }
 const pendingQuestions=new Set();

@@ -150,8 +150,8 @@ function side(){
 function header(){
   return '<header class="top"><div class="crumb">'+ib("Open navigation","mobile","","menu","mobilemenu iconbtn")+'<button class="workspaceSwitch"'+a("modal","business")+'>'+icon("building-2",15)+'<span>'+esc(B().name)+'</span>'+icon("chevrons-up-down",12)+'</button><i>/</i><b>'+esc(ui.page==="Issues"?"Issue inbox":ui.page==="Integrations"?"Connections":ui.page)+'</b>'+(ui.issue?'<i>/</i><b>'+esc(ui.issue)+'</b>':"")+
   '</div><div class="topactions"><button class="locbtn"'+a("modal","location")+'>'+icon("map-pin",15)+'<span>'+esc(db.location)+'</span>'+icon("chevron-down",13)+
-  '</button>'+themeControl()+'<span class="vline"></span><button class="bell iconbtn" title="Notifications" aria-label="Notifications"'+a("modal","notifications")+'>'+icon("bell",18)+(B().notices.some(n=>!n.read&&scoped(B().issues).some(i=>i.id===n.issue))?'<i></i>':"")+
-  '</button><button class="askbtn" aria-label="Ask Replova"'+a("chat")+'>'+appLogo(15)+
+  '</button>'+themeControl()+'<button class="bell iconbtn" title="Notifications" aria-label="Notifications"'+a("modal","notifications")+'>'+icon("bell",18)+(B().notices.some(n=>!n.read&&scoped(B().issues).some(i=>i.id===n.issue))?'<i></i>':"")+
+  '</button><button class="askbtn" aria-label="Ask Replova" aria-expanded="'+ui.chat+'"'+a("chat")+'>'+appLogo(15)+
   '<span>Ask<span class="askName"> Replova</span></span></button></div></header>'
 }
 function pageHead(title,sub,action=""){
