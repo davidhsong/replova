@@ -1,4 +1,5 @@
 import 'server-only'
+import { after } from 'next/server'
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import { BASE_URL } from './baseUrl'
 import { getSupabaseAdmin } from './supabase'
@@ -344,18 +345,21 @@ export async function checkDriveRows(admin: ContextAdmin, workspace: string, row
   const conn = driveConfigured() && await driveConnection(admin, workspace)
   if (!conn || conn.expired) return rows.filter(row => row.provider === 'gmail')
   const token = accessToken(admin, conn)
+  let refreshQueued = false
   const allowed = new Set(await Promise.all(drive.map(async row => {
     if (row.connection_id !== conn.id) return null
     try {
       const info = await metadata(await token, fileFor(row))
       if (info.version === row.revision) return row.id
-      checked(await admin.from('context_sources').update({
+      const queued = checked(await admin.from('context_sources').update({
         status: 'syncing', body: null, digest: null, lease: null, due_at: new Date().toISOString(),
-      }).eq('workspace_id', workspace).eq('id', row.id).eq('digest', row.digest!))
+      }).eq('workspace_id', workspace).eq('id', row.id).eq('digest', row.digest!).select('id'))
+      if (queued?.length) refreshQueued = true
     } catch (error) {
       await onDriveFailure(admin, row, error, false)
     }
     return null
   })))
+  if (refreshQueued) after(() => drainDrive(admin, workspace))
   return rows.filter(row => row.provider === 'gmail' || allowed.has(row.id))
 }
