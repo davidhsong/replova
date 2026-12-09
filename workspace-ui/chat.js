@@ -94,7 +94,7 @@ function chatHistoryDialog(){
   const start=historyPage*historyPageSize;
   const current=activeChat().thread;
   const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const week=new Date(today);week.setDate(week.getDate()-6);
+  const week=new Date(today);week.setDate(week.getDate()-7);
   const groups=new Map();
   for(const {id,last,title,at} of entries.slice(start,start+historyPageSize)){
     const period=at>=+today?"Today":at>=+week?"Previous 7 days":"Older";
@@ -160,6 +160,9 @@ function contextCitations(reply,skipInline=false){
     for(const section of reply.sections||[]){
       for(const item of section.items||[]){
         for(const index of item.sourceIndices||[])used.add(refs.get(index)?.href);
+        for(const part of [item.text,...(item.details||[])]){
+          for(const marker of String(part??"").matchAll(/\[(\d+)\]/g))used.add(refs.get(Number(marker[1]))?.href);
+        }
       }
     }
   }
@@ -191,7 +194,8 @@ function starterQuestions(x,history=B().chat,now=Date.now()){
     const age=Math.max(0,now-(message.at??message.sentAt??0))/86400000;
     const weight=(relevant?4:1)*(1+1/(1+age/14));
     const classified=starterTopics.find(([pattern])=>pattern.test(question))?.[1];
-    const followUps=Array.isArray(message.reply?.followUps)?message.reply.followUps:[];
+    const followUps=(Array.isArray(message.reply?.followUps)?message.reply.followUps:[]).filter(value=>
+      typeof value==="string"&&value.trim()&&value.length<=150&&!/^(?:would you like|do you want|want me to|shall i|would it help|can i help)\b/i.test(value.trim()));
     if(classified){
       const previous=topics.get(classified)||{score:0,followUps:[]};
       previous.score+=weight;

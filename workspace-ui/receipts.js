@@ -139,10 +139,17 @@ function formatAnswer(r){
   const groups=(r.sections||[]).map(s=>{
     const supporting=/^(supporting findings|source excerpts)$/i.test(s.heading);
     const items='<ul>'+s.items.map(item=>{
-    const text=item.record?evidenceExcerpt(item.record):item.text;
-    const sources=(Array.isArray(item.sourceIndices)?item.sourceIndices:[]).map(index=>references.get(index)).filter(Boolean);
-    return '<li>'+(item.label?'<strong>'+esc(item.label)+'</strong> ':'')+esc(text)+(item.details?.length?'<ul>'+item.details.map(d=>'<li>'+esc(d)+'</li>').join("")+'</ul>':"")+
-      (sources.length?'<div class="answerItemCitations">'+sources.map(ref=>ref.href?answerCitation(ref,"inlineCitation"):receiptButton(ref)).join("")+'</div>':"")+'</li>';
+      const text=item.record?evidenceExcerpt(item.record):item.text;
+      const details=item.details||[];
+      const indices=new Set(Array.isArray(item.sourceIndices)?item.sourceIndices:[]);
+      const clean=value=>String(value??"").replace(/\s*\[(\d+)\]/g,(marker,index)=>{
+        if(!references.has(Number(index)))return marker;
+        indices.add(Number(index));return "";
+      });
+      const content=clean(text),nested=details.map(clean);
+      const sources=[...indices].map(index=>references.get(index)).filter(Boolean);
+      return '<li>'+(item.label?'<strong>'+esc(item.label)+'</strong> ':'')+esc(content)+(nested.length?'<ul>'+nested.map(d=>'<li>'+esc(d)+'</li>').join("")+'</ul>':"")+
+        (sources.length?'<div class="answerItemCitations">'+sources.map(ref=>ref.href?answerCitation(ref,"inlineCitation"):receiptButton(ref)).join("")+'</div>':"")+'</li>';
     }).join("")+'</ul>';
     return supporting?'<details class="disclosure answerFindings"><summary><span>'+icon("list-checks",15)+esc(s.heading)+
       '</span><small>'+s.items.length+'</small>'+icon("chevron-down",15)+'</summary><div class="disclosureBody">'+items+'</div></details>':

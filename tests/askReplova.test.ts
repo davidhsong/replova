@@ -67,7 +67,7 @@ test('Structured answer bullets render nested details and cite the selected sour
     citations: [{ ...policy, sourceIndex: 4 }],
     sections: [{ heading: 'Finish the handoff', items: [{
       text: 'Check the queue.',
-      details: ['Record the last open item.'],
+      details: ['Record the last open item. [4]'],
       sourceIndices: [4],
     }] }],
   }
@@ -84,7 +84,7 @@ test('Supporting findings render in a closed disclosure and history informs star
   }] }
   assert.match(ui.formatAnswer(reply), /<details class="disclosure answerFindings"><summary>/)
   const history = [
-    { q:'What was the late pickup procedure?', at:10, reply:{followUps:['How should we record pickup delays?']} },
+    { q:'What was the late pickup procedure?', at:10, reply:{followUps:['Would you like a checklist?', 'How should we record pickup delays?']} },
     { q:'Can you review the pickup policy?', at:5, reply:{} },
     { q:'What do customers praise in reviews?', at:15, reply:{followUps:['What praise should we share with the team?']} },
   ]
