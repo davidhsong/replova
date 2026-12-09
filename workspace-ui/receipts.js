@@ -135,11 +135,13 @@ function evidenceExcerpt(ref){
 }
 function formatAnswer(r){
   const title=r.heading||(r.kind==="draft"?"Revised plan":r.kind==="act"?"Next action":"Workspace answer");
+  const references=answerReferences(r);
   const groups=(r.sections||[]).map(s=>'<section class="answerSection"><h4>'+esc(s.heading)+'</h4><ul>'+s.items.map(item=>{
     const text=item.record?evidenceExcerpt(item.record):item.text;
-    return '<li>'+(item.label?'<strong>'+esc(item.label)+'</strong> ':'')+esc(text)+(item.details?.length?'<ul>'+item.details.map(d=>'<li>'+esc(d)+'</li>').join("")+'</ul>':"")+'</li>';
+    const sources=(Array.isArray(item.sourceIndices)?item.sourceIndices:[]).map(index=>references.get(index)).filter(Boolean);
+    return '<li>'+(item.label?'<strong>'+esc(item.label)+'</strong> ':'')+esc(text)+(item.details?.length?'<ul>'+item.details.map(d=>'<li>'+esc(d)+'</li>').join("")+'</ul>':"")+
+      (sources.length?'<div class="answerItemCitations">'+sources.map(ref=>ref.href?answerCitation(ref,"inlineCitation"):receiptButton(ref)).join("")+'</div>':"")+'</li>';
   }).join("")+'</ul></section>').join("");
-  const references=answerReferences(r);
   const body=typeof r.body==="string"?r.body:"";
   let text="",start=0;
   for(const marker of body.matchAll(/\[(\d+)\]/g)){

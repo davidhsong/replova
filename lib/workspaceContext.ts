@@ -142,7 +142,7 @@ function documentPassage(body:string,title:string,question:string,terms:string[]
       body.slice(-window),
     ].join('\n\n[… additional indexed text …]\n\n')
   }
-  return matchingPassage(body,terms,2_400)
+  return matchingPassage(body,terms,4_800)
 }
 
 export function contextDependencies(value: unknown): Citation[] {

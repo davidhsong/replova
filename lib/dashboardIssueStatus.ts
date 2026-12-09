@@ -15,8 +15,8 @@ export function dashboardIssueGroup(stage: string): DashboardIssueGroup {
 
 export function issueCountQuestion(question: string) {
   const query = question.toLowerCase().trim().replace(/[?.!]+$/, '').replace(/\s+/g, ' ')
-  const match = /^(?:(?:please )?(?:tell me )?)how many (?:(active|open|pending|unresolved|resolved|completed|closed) )?issues(?: (?:are|do (?:we|i) have|we have|there are))?(?: (?:currently )?(in progress|being worked on|ongoing|in process|resolved|closed|completed|open|unresolved|awaiting approval|pending approval|need(?:ing)? (?:my |owner )?(?:approval|attention)))?(?: (?:right now|currently|today))?(?: (?:across|at|for|in) all locations)?$/.exec(query)
-    ?? /^what(?: is|'s) (?:the )?(in progress|open|resolved|completed|closed) issue count$/.exec(query)
+  const match = /^(?:(?:please )?(?:tell me )?)how many (?:(active|open|pending|unresolved|resolved|completed|closed) )?(?:issues(?: investigations)?|issue investigations|investigations)(?: (?:are|do (?:we|i) have|we have|there are))?(?: (?:currently )?(in progress|being worked on|ongoing|in process|resolved|closed|completed|open|unresolved|awaiting approval|pending approval|need(?:ing)? (?:my |owner )?(?:approval|attention)))?(?: (?:right now|currently|today))?(?: (?:across|at|for|in) all locations)?$/.exec(query)
+    ?? /^what(?: is|'s) (?:the )?(in progress|open|resolved|completed|closed) (?:issue|investigation|issue investigation) count$/.exec(query)
     ?? /^which issues (need (?:my |owner )?(?:approval|attention)|are awaiting approval)(?: (?:across|at|for|in) all locations)?$/.exec(query)
   if (!match) return null
   const status = match[2] ?? match[1]

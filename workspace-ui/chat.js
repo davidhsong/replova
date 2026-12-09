@@ -111,6 +111,11 @@ function contextCitations(reply,skipInline=false){
   if(skipInline&&typeof reply.body==="string"){
     const refs=answerReferences(reply);
     for(const marker of reply.body.matchAll(/\[(\d+)\]/g))used.add(refs.get(Number(marker[1]))?.href);
+    for(const section of reply.sections||[]){
+      for(const item of section.items||[]){
+        for(const index of item.sourceIndices||[])used.add(refs.get(index)?.href);
+      }
+    }
   }
   const links=linkedContextCitations(reply).filter(ref=>!used.has(ref.href));
   return links.length?'<div class="receiptCites">'+links.map(ref=>answerCitation(ref)).join("")+'</div>':"";

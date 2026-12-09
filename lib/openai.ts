@@ -93,7 +93,9 @@ export function modelTurnJobKey(scope: string, name: string, turnId: string) {
 }
 
 export async function createStructuredResponse<T>(options: JobOptions) {
-  const enabled = modelCallsEnabled()
+  const workspaceAnswersEnabled = process.env.REPLOVA_WORKSPACE_ANSWERS_ENABLED === 'true'
+    && options.name === 'workspace_feedback_answer' && options.operation === 'workspace_feedback_chat'
+  const enabled = modelCallsEnabled() || workspaceAnswersEnabled
   const oneUseJob = enabled ? null : founderAskJob(options)
   if (!enabled && !oneUseJob) throw new ModelGenerationDisabled()
   const { name, scope, instructions, input, schema, maxOutputTokens, signal } = options

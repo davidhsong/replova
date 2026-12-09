@@ -6,6 +6,8 @@ import { dashboardIssueGroup, isIssueSelection, issueCountQuestion, issueStage, 
 
 test('workspace issue counts do not require an issue selection', () => {
   assert.deepEqual(issueCountQuestion('How many issues are in progress?'), { group:'progress', allLocations:false })
+  assert.deepEqual(issueCountQuestion('How many issue investigations are in progress?'), { group:'progress', allLocations:false })
+  assert.deepEqual(issueCountQuestion('How many investigations are currently in progress across all locations?'), { group:'progress', allLocations:true })
   assert.deepEqual(issueCountQuestion('How many issues are currently in progress across all locations?'), { group:'progress', allLocations:true })
   assert.deepEqual(issueCountQuestion('How many open issues do we have?'), { group:'open', allLocations:false })
   assert.deepEqual(issueCountQuestion('What is the resolved issue count?'), { group:'resolved', allLocations:false })
