@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict'
+import { readdir } from 'node:fs/promises'
 import test from 'node:test'
 import { publicV5Link, publicV5Response, publicV5Template } from '../lib/publicV5'
 import { accessPortal, liveJourneys } from '../lib/publicV5Journeys'
-import { publicV5Routes, type PublicV5Page } from '../lib/publicV5Routes'
+import { approvedMarketingPages, informationPages, publicV5Routes, type PublicV5Page } from '../lib/publicV5Routes'
 import { renderTapForm, renderTapReceipt } from '../lib/tapForm'
 
 test('the v5 route map has all the supplied documents and preserves tour deep links', async () => {
-  const pages = Object.keys(publicV5Routes) as PublicV5Page[]
-  assert.equal(pages.length, 26)
+  const pages = (await readdir('public-v5')).filter(file=>file.endsWith('.html'))
+    .map(file=>file.slice(0,-5) as PublicV5Page)
+  assert.deepEqual(new Set([...pages,...informationPages]),new Set(Object.keys(publicV5Routes)))
+  for(const page of informationPages)assert.ok(approvedMarketingPages.includes(page))
   assert.equal(publicV5Link('dashboard.html#desk/outcome/alt'), '/tour#desk/outcome/alt')
   assert.equal(publicV5Link('expired-link.html?type=invite'), '/signin/expired?type=invite')
   for (const page of pages) {
