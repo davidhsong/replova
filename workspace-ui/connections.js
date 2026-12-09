@@ -17,7 +17,15 @@ const appCategories = {
   "Google Business Profile":"Reviews"
 };
 const developingApps = ["Toast","Homebase","Google Business Profile"];
-const pendingApps = ["Google Drive","Gmail","Google Calendar","Slack"];
+const limitedConnectors = {
+  "Google Drive": "Google Drive is currently available to approved Google test accounts.",
+  Gmail: "The Gmail add-on is currently available to test accounts. Public installation is pending Google Marketplace review.",
+  "Google Calendar": "Google Calendar is currently available in the production pilot workspace.",
+  Slack: "Slack is currently available in the production pilot workspace."
+};
+function connectionAvailability(name) {
+  return info("Limited availability",limitedConnectors[name]);
+}
 const usableAppStatuses = ["Connected","Disconnected","Syncing","Error","Manage"];
 function appMark(name) {
   const src=APP_LOGOS[name];
@@ -31,7 +39,8 @@ function connectionDirectory() {
   const sections=connectorGroups.map(([id,label,names])=>{
     const cards=names.map(name=>{
       const connector=catalog[name];
-      if(!usableAppStatuses.includes(connector?.status))return "";
+      const limited=Object.hasOwn(limitedConnectors,name)&&!usableAppStatuses.includes(connector?.status);
+      if(!limited&&!usableAppStatuses.includes(connector?.status))return "";
       const category=categoryOf(name,label);
       const {status}=connector, connected=status==="Connected";
       const matches=filter==="All apps" || (filter==="Connected"
@@ -41,21 +50,21 @@ function connectionDirectory() {
       const href=connector.href;
       const tag=href?"a":"button";
       return '<'+tag+' class="appCard"'+(href?' href="'+esc(href)+'"':a("integration",name))+'><div class="appCardTop">'+appMark(name)+
-        '<span class="appStatus'+(status==="Syncing"?" is-syncing":"")+'">'+(connected?icon("check",13):"")+esc(status==="Syncing"?syncProgress(connector):status==="Disconnected"?"Available":status)+'</span></div><h3>'+
+        '<span class="appStatus'+(status==="Syncing"?" is-syncing":"")+'">'+(connected?icon("check",13):"")+esc(limited?"Limited availability":status==="Syncing"?syncProgress(connector):status==="Disconnected"?"Available":status)+'</span></div><h3>'+
         esc(name)+'</h3><p>'+esc(appDescriptions[name])+'</p><div class="appCardFoot"><small>'+esc(category)+'</small>'+icon("arrow-up-right",15)+'</div></'+tag+'>';
     }).join("");
     return cards?'<section class="appGroup" aria-labelledby="connectors-'+id+'"><h2 id="connectors-'+id+'">'+esc(label)+'</h2><div class="appGrid">'+cards+'</div></section>':"";
   }).join("");
-  const roadmap=filter==="All apps"?[...pendingApps,...developingApps].filter(name=>!usableAppStatuses.includes(catalog[name]?.status))
+  const roadmap=filter==="All apps"?developingApps.filter(name=>!usableAppStatuses.includes(catalog[name]?.status))
     .map(name=>{
       const label=connectorGroups.find(([, ,apps])=>apps.includes(name))?.[1]||"";
       const category=categoryOf(name,label);
       if(!matchesQuery(name,label,category))return "";
       return '<article class="appCard futureApp">'+appMark(name)+'<h3>'+esc(name)+'</h3><p>'+esc(appDescriptions[name])+
-        '</p><div class="appCardFoot"><small>'+esc(pendingApps.includes(name)?"Setup pending":category)+'</small></div></article>';
+        '</p><div class="appCardFoot"><small>'+esc(category)+'</small></div></article>';
     }).join(""):"";
   const available=sections?'<section class="appDirectory" aria-label="Available integrations">'+sections+'</section>':"";
-  const future=roadmap?'<section class="appGroup futureApps" aria-labelledby="connectors-future"><h2 id="connectors-future">Setup pending and future integrations</h2>'+
+  const future=roadmap?'<section class="appGroup futureApps" aria-labelledby="connectors-future"><h2 id="connectors-future">Future integrations</h2>'+
     '<div class="appGrid">'+roadmap+'</div></section>':"";
   return available+future||empty("No matching apps","Try another name or choose All apps.","search");
 }
@@ -171,7 +180,7 @@ let selectionPreview, driveNotice, contextBusy=false;
 function contextDetail(name){
   const c=B().cons[name], drive=name==="Google Drive";
   const intro=line("Workspace",B().name)+info("Who can use these sources","The owner of this workspace can use selected sources in Ask Replova and action planning.");
-  const setup=c.configured?"":info("Setup pending",drive?"Google Drive must be configured for this environment.":"Install the Replova Gmail add-on for this environment.");
+  if(!c.configured&&!c.records?.length)return connectionAvailability(name);
   const rows=c.records?.map(row=>{
     const date=drive?row.synced_at:row.original_date;
     const source=drive?"Google Docs":[row.sender,row.origin].filter(Boolean).join(" · ");
@@ -179,15 +188,17 @@ function contextDetail(name){
       esc([source,date?stamp(Date.parse(date)):"",contextStatus[row.status]].filter(Boolean).join(" · "))+
       '</small></div>'+btn("Remove","context-remove",row.id,"trash-2","btn")+'</div>';
   }).join("");
-  if(!drive)return intro+info("Share from Gmail","Open a message, choose Add to Replova, select this workspace and confirm. Each share saves a snapshot. Select later replies individually.")+
-    setup+'<h3>Selected messages</h3>'+(rows||'<p>No messages shared yet.</p>');
+  if(!drive)return intro+info("Share from Gmail","Open a message and select Replova in the Gmail sidebar. Choose Add to Replova and confirm. Share later replies individually.")+
+    '<div class="actionbar"><a class="btn primary" href="https://mail.google.com/mail/" target="_blank" rel="noopener noreferrer">Open Gmail '+icon("arrow-up-right",15)+'</a></div>'+
+    '<h3>Selected messages</h3>'+(rows||'<p>No messages shared yet.</p>');
   const controls=c.configured?(c.status==="Connected"?
-    btn("Choose Google Docs","context-picker-review","","folder-plus","btn primary")+
+    btn("Choose Google Docs","context-pick","","folder-plus","btn primary")+
     (c.records?.length?btn("Sync now","context-sync","","refresh-cw","btn"):""):
     btn(c.email?"Reconnect Google Drive":"Connect Google Drive","context-connect","","link","btn primary")):"";
   const notice=driveNotice?info(driveNotice.title,driveNotice.message)+
     (driveNotice.retry==="connect"&&c.status==="Connected"?btn("Retry connection","context-connect","","link","btn"):""):"";
-  return intro+setup+(c.email?line("Google account",c.email):"")+notice+line("Supported files","Google Docs")+
+  return intro+(c.email?line("Google account",c.email):"")+notice+
+    info("Choose what to share","Select Google Docs in Google, then review and share them here.")+
     line("Last successful sync",c.sync?stamp(c.sync):"None")+
     '<div class="actionbar">'+controls+(c.email?btn("Disconnect","context-disconnect-review","","unlink","btn"):"")+
     '</div><h3>Selected documents</h3>'+(rows||'<p>No documents selected yet.</p>');
@@ -264,16 +275,16 @@ let calendarBusy = false;
 let calendarChoices = null;
 function calendarDetail() {
   const c = B().cons["Google Calendar"], selected = c.selected;
-  if (!c.configured) return info("Setup pending","Google Calendar is unavailable in this environment.");
+  if (!c.configured) return connectionAvailability("Google Calendar");
   const scope = info("Authorized scope","Only the chosen calendar is used. Ask Replova can cite event titles and times. Event creation requires owner approval.");
   const choices = calendarChoices === null ? "" : calendarChoices.length ?
     form("calendar-select",field("Calendar",'<select name="id" required>'+calendarChoices.map(item=>
-      '<option value="'+esc(item.id)+'">'+esc(item.title+" ("+item.timezone+")")+'</option>').join("")+'</select>'),"Authorize and sync") :
+      '<option value="'+esc(item.id)+'">'+esc(item.title+" ("+item.timezone+")")+'</option>').join("")+'</select>'),"Share and sync") :
     info("No eligible calendar","The connected Google account must own the dedicated test calendar.");
   return line("Workspace",B().name)+(c.email ? line("Google account",c.email) : "")+scope+
     (selected ? line("Selected calendar",selected.title)+line("Calendar time zone",selected.timezone)+line("Last successful sync",c.sync?stamp(c.sync):"None") : "")+
     '<div class="actionbar">'+(!c.email ? btn("Connect Google Calendar","calendar-connect","","link","btn primary") :
-      btn(selected?"Change calendar":"Choose calendar","calendar-choices","","folder-plus","btn primary")+
+      (calendarChoices===null?btn(selected?"Change calendar":"Choose calendar","calendar-choices","","folder-plus","btn primary"):"")+
       (selected?btn("Sync now","calendar-sync","","refresh-cw")+btn("Remove selection","calendar-remove","","trash-2"):"")+
       btn("Disconnect","calendar-disconnect","","unlink"))+'</div>'+choices;
 }

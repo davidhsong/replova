@@ -13,12 +13,14 @@ const testId = () => process.env.CONTEXT_CALENDAR_TEST_CALENDAR
 const productionDatabase = () => process.env.NEXT_PUBLIC_SUPABASE_URL === 'https://rxapxrlkfjpauounengo.supabase.co'
 const productionOrigin = BASE_URL === 'https://www.replova.app'
 const founderEmail = () => process.env.CONTEXT_CONNECTOR_FOUNDER_EMAIL?.trim().toLowerCase()
+const publicCalendar = () => productionDatabase() && productionOrigin && process.env.CONTEXT_CALENDAR_RELEASE === 'owner'
+const ownerMayConnect = (email?: string) => !productionOrigin || publicCalendar() || email?.toLowerCase() === founderEmail()
 export function calendarConfigured(workspace: string) {
   if ((productionDatabase() || productionOrigin) &&
-    !(productionDatabase() && productionOrigin && founderEmail() && workspace === process.env.CONTEXT_CALENDAR_PILOT_WORKSPACE))
+    !(productionDatabase() && productionOrigin && (publicCalendar() || (founderEmail() && workspace === process.env.CONTEXT_CALENDAR_PILOT_WORKSPACE))))
     return false
   return process.env.CONTEXT_CALENDAR_ENABLED === 'true' && !!process.env.CONTEXT_CALENDAR_CLIENT_ID &&
-    !!process.env.CONTEXT_CALENDAR_CLIENT_SECRET && !!testId() && key().length === 32
+    !!process.env.CONTEXT_CALENDAR_CLIENT_SECRET && (publicCalendar() || !!testId()) && key().length === 32
 }
 
 type Connection = { id: string; workspace_id: string; subject: string; email: string; credential: string }
@@ -33,7 +35,8 @@ async function connection(admin: ContextAdmin, w: string) {
 }
 export async function calendarSelection(admin: ContextAdmin, w: string) {
   if (!calendarConfigured(w)) return null
-  return checked(await admin.from('context_calendar_grants').select('*').eq('workspace_id',w).eq('calendar_id',testId()!).maybeSingle<Selection>())
+  const grants = admin.from('context_calendar_grants').select('*').eq('workspace_id',w)
+  return checked(await (publicCalendar() ? grants : grants.eq('calendar_id',testId()!)).maybeSingle<Selection>())
 }
 
 function aad(conn: Pick<Connection, 'id'|'workspace_id'|'subject'>) {
@@ -78,7 +81,7 @@ async function api(path: string, access: string, params: Record<string,string> =
 }
 
 export async function startCalendar({admin,workspace,user}: CalendarActor) {
-  if (!calendarConfigured(workspace.id) || (productionOrigin && user.email?.toLowerCase() !== founderEmail()))
+  if (!calendarConfigured(workspace.id) || !ownerMayConnect(user.email))
     throw new ConnectorError('Google Calendar setup is pending.')
   const state = contextNonce()
   const verifier = contextNonce()
@@ -94,7 +97,7 @@ export async function startCalendar({admin,workspace,user}: CalendarActor) {
 
 export async function finishCalendar({admin,workspace,user}: CalendarActor, params: URLSearchParams) {
   const state = params.get('state') || ''
-  if (!calendarConfigured(workspace.id) || (productionOrigin && user.email?.toLowerCase() !== founderEmail()) ||
+  if (!calendarConfigured(workspace.id) || !ownerMayConnect(user.email) ||
       !/^[A-Za-z0-9_-]{43}$/.test(state)) return 'error'
   const code = params.get('code')
   const digest = hashContext(state)
@@ -111,7 +114,7 @@ export async function finishCalendar({admin,workspace,user}: CalendarActor, para
   })
   const profile = await response.json()
   if (!response.ok || profile.email_verified !== true || typeof profile.email !== 'string' || typeof profile.sub !== 'string') return 'error'
-  if (productionOrigin && profile.email.toLowerCase() !== founderEmail()) return 'error'
+  if (!ownerMayConnect(profile.email)) return 'error'
   const conn = {id:randomUUID(),workspace_id:workspace.id,subject:profile.sub,email:profile.email}
   const saved = checked(await admin.rpc('context_calendar_connect',{w:workspace.id,actor:user.id,state_hash:digest,
     profile:{id:conn.id,subject:conn.subject,email:conn.email,credential:seal(result.refresh,conn)}}))
@@ -127,9 +130,12 @@ async function verifyCalendar(access: string, id: string) {
   const response = await api('users/me/calendarList/'+encodeURIComponent(id),access)
   if (!response.ok) return null
   const item = await response.json()
+  return item.id === id ? ownedCalendar(item) : null
+}
+function ownedCalendar(item: {id?: unknown; accessRole?: unknown; timeZone?: unknown; summary?: unknown}) {
   const timezone = typeof item.timeZone === 'string' && calendarTimezone(item.timeZone)
-  if (item.id !== id || item.accessRole !== 'owner' || !timezone || typeof item.summary !== 'string') return null
-  return { id,title:item.summary.slice(0,150) as string,timezone }
+  if (typeof item.id !== 'string' || item.accessRole !== 'owner' || !timezone || typeof item.summary !== 'string') return null
+  return { id:item.id,title:item.summary.slice(0,150),timezone }
 }
 
 export async function calendarSettings(admin: ContextAdmin,w: string) {
@@ -140,11 +146,30 @@ export async function calendarSettings(admin: ContextAdmin,w: string) {
 }
 export async function calendarChoices(scope: DriveActor) {
   const conn = await activeConnection(scope)
-  const choice = await verifyCalendar(await token(scope,conn),testId()!)
-  return { calendars:choice?[choice]:[] }
+  const access = await token(scope,conn)
+  if (!publicCalendar()) {
+    const choice = await verifyCalendar(access,testId()!)
+    return { calendars:choice?[choice]:[] }
+  }
+  const calendars: NonNullable<ReturnType<typeof ownedCalendar>>[] = []
+  let pageToken = ''
+  do {
+    const response = await api('users/me/calendarList',access,{
+      minAccessRole:'owner', maxResults:'250', fields:'nextPageToken,items(id,accessRole,summary,timeZone)',
+      ...(pageToken && {pageToken}),
+    })
+    if (!response.ok) throw new ConnectorError('Google Calendar could not list your calendars. Try again.')
+    const data = await response.json()
+    for (const item of data.items ?? []) {
+      const choice = ownedCalendar(item)
+      if (choice) calendars.push(choice)
+    }
+    pageToken = data.nextPageToken || ''
+  } while (pageToken)
+  return { calendars }
 }
 export async function chooseCalendar(scope: DriveActor,id: string|null) {
-  if (id && id!==testId()) throw new ConnectorError('Choose the dedicated test calendar.')
+  if (id && !publicCalendar() && id!==testId()) throw new ConnectorError('Choose the dedicated test calendar.')
   const conn = await activeConnection(scope)
   const selection = id ? await verifyCalendar(await token(scope,conn),id) : null
   if (id && !selection) throw new ConnectorError('This calendar must be owned by the connected account.')

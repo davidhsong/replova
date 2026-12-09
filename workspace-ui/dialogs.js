@@ -4,7 +4,9 @@ function formDevice(d){
 }
 function connectDetail(name){
   const defs=connectorDefs.find(c=>c[0]===name),c=B().cons[name];
-  return '<div class="integrhead">'+appMark(name)+pill(c.status,c.status==="Connected"?"green":"muted")+'</div>'+line("Can read",defs[3])+line("Can write",defs[4])+(c.workspace?line("Slack workspace",c.workspace):"")+line("Last successful sync",c.sync&&c.status!=="Unavailable"?stamp(c.sync):"None")+info(name==="Homebase"?"Manager-authorized roster snapshot":"Authorized scope",name==="Homebase"?"Roster access requires an authorized workforce connection.":name==="iMessage"?"Private iMessage conversations are unavailable for this integration.":"Only the workspace and location sources selected below contribute to investigations.")+(c.status==="Unavailable"?"":c.status==="Syncing"?'<div role="status" aria-live="polite">'+info(syncProgress(c),c.syncPhase==="records"?"Reading the selected location sources in this demo.":"Checking the selected workspace and its permissions.")+'</div>':c.grants?.length?'<h3>Authorized sources</h3>'+c.sources.map(s=>'<div class="plainRow">'+icon("folder-check",16)+esc(s)+'</div>').join("")+'<div class="actionbar">'+btn("Sync now","sync-connector",name,"refresh-cw","btn primary")+btn("Change channel","connect",name,"sliders-horizontal")+btn("Disconnect","disconnect",name)+'</div>':btn(c.status==="Error"?"Retry connection":"Review permissions","connect",name,"link","btn primary"))
+  if(name==="Slack"&&c.status==="Unavailable")return connectionAvailability(name);
+  if(name==="Slack"&&!B().locs.length)return info("Add a location first","Choose which business location can use the Slack channel.")+btn("Add a location","modal","new-location","plus","btn primary");
+  return '<div class="integrhead">'+appMark(name)+pill(c.status,c.status==="Connected"?"green":"muted")+'</div>'+line("Can read",defs[3])+line("Can write",defs[4])+(c.workspace?line("Slack workspace",c.workspace):"")+line("Last successful sync",c.sync&&c.status!=="Unavailable"?stamp(c.sync):"None")+info(name==="Homebase"?"Manager-authorized roster snapshot":"Authorized scope",name==="Homebase"?"Roster access requires an authorized workforce connection.":name==="iMessage"?"Private iMessage conversations are unavailable for this integration.":"Only the workspace and location sources selected below contribute to investigations.")+(c.status==="Unavailable"?"":c.status==="Syncing"?'<div role="status" aria-live="polite">'+info(syncProgress(c),c.syncPhase==="records"?"Reading the selected location sources in this demo.":"Checking the selected workspace and its permissions.")+'</div>':c.grants?.length?'<h3>Authorized sources</h3>'+c.sources.map(s=>'<div class="plainRow">'+icon("folder-check",16)+esc(s)+'</div>').join("")+'<div class="actionbar">'+btn("Sync now","sync-connector",name,"refresh-cw","btn primary")+btn("Change channel","connect",name,"sliders-horizontal")+btn("Disconnect","disconnect",name)+'</div>':btn(c.status==="Error"?"Retry connection":name==="Slack"?"Connect Slack":"Review permissions","connect",name,"link","btn primary"))
 }
 function globalResults(q=""){
   const arr=q.trim()?settingHits(q).map(([slug,anchor,title])=>["Setting",title,"open-setting",slug+"/"+anchor,"settings-2"]):[];
@@ -135,11 +137,6 @@ function dialogContent(type,ref){
   return out("Select Homebase location",homebaseLocationForm());
   case "context-preview":
   return out("Review selected documents",contextPreview());
-  case "context-picker-intro":
-  return out("Choose Google Docs",info("Select documents for "+b.name,
-    "Choose the documents in Google’s secure picker. You’ll review the selection here before sharing them.")+
-    '<div class="actionbar">'+btn("Continue to Google","context-pick","","arrow-up-right","btn primary")+
-    btn("Cancel","integration","Google Drive","","btn")+'</div>');
   case "document-remove-review": {
     const document=B().documents?.find(row=>row.id===ref);
     return out("Remove uploaded document?",document?info(document.title,"Replova will remove the extracted text and any citations that depend on it.")+
@@ -149,7 +146,7 @@ function dialogContent(type,ref){
   return out("Disconnect Google Drive?",info("Remove selected documents","This removes Google Drive documents from this workspace's answers and pending work.")+
     btn("Disconnect Google Drive","context-disconnect","","unlink","btn primary"));
   case "connect":
-  return out("Authorize "+ref,form("connect",line("Workspace",b.name)+field("Location",select("loc",b.locs,db.location))+info("Permission review","Choose the authorized test channel in Slack. Replova imports up to 15 recent messages from that channel. Ask Replova sends relevant excerpts to OpenAI. Only an owner-approved instruction can be posted back."),"Continue to Slack",ref),"Connection permissions");
+  return out("Authorize "+ref,form("connect",line("Workspace",b.name)+(b.locs.length===1?line("Location",b.locs[0])+'<input type="hidden" name="loc" value="'+esc(b.locs[0])+'">':field("Location",select("loc",b.locs,db.location)))+info("Choose a channel in Slack","Replova reads up to 15 recent messages for Ask Replova. Posting an instruction requires your approval."),"Continue to Slack",ref),"Connection permissions");
   case "sync-sources":
   case "disconnect":
   {

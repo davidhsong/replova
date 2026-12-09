@@ -18,13 +18,17 @@ function productionRelease(provider: Provider) {
 
 export function contextProviderEnabled(provider: Provider) {
   const mode = productionRelease(provider)
-  return mode === 'nonproduction' || mode === 'founder' || mode === 'approved'
+  return mode === 'nonproduction' || mode === 'founder' || mode === 'approved' || mode === 'owner'
 }
 
 export async function contextProviderAccess(admin: ContextAdmin, workspace: string, owner: Owner, provider: Provider) {
   const mode = productionRelease(provider)
   if (mode === 'nonproduction') return true
   if (!owner.id || !contextProviderEnabled(provider)) return false
+  if (mode === 'owner') {
+    const { data, error } = await admin.rpc('context_owner', { w: workspace, actor: owner.id })
+    return !error && data === true
+  }
   const founder = process.env.CONTEXT_CONNECTOR_FOUNDER_EMAIL?.trim().toLowerCase()
   if (founder && founder === owner.email.toLowerCase()) return true
   if (mode !== 'approved') return false

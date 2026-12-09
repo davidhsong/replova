@@ -108,13 +108,11 @@ export async function checkContextConnectors({origin,client,session,secondSessio
     assert.equal(await page.getByText('Connection attempt failed',{exact:true}).count(),0)
     fixture.state.wrongAccount=true
     await page.getByRole('button',{name:'Choose Google Docs',exact:true}).click()
-    await page.getByRole('button',{name:'Continue to Google',exact:true}).click()
     await page.getByText('Different Google account',{exact:true}).waitFor()
     assert.equal((await client.query('select count(*)::int n from context_sources')).rows[0].n,0)
     fixture.state.wrongAccount=false
     popupSelection=true
     await page.getByRole('button',{name:'Choose Google Docs',exact:true}).click()
-    await page.getByRole('button',{name:'Continue to Google',exact:true}).click()
     const selectionPopup=context.waitForEvent('page')
     await page.getByText('Select in Google',{exact:true}).click()
     const oldPage=page
@@ -201,7 +199,6 @@ export async function checkContextConnectors({origin,client,session,secondSessio
     await page.goto(origin+'/dashboard/connections')
     await openDrive()
     await dialog.getByRole('button',{name:'Choose Google Docs',exact:true}).click()
-    await dialog.getByRole('button',{name:'Continue to Google',exact:true}).click()
     await dialog.getByRole('button',{name:'Add to workspace'}).click()
     await ready()
     fixture.state.mode='revoked'

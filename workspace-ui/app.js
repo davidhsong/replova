@@ -37,7 +37,6 @@ function handleAction(id,ref){
   case "document-browse":return $("#workspaceDocumentInput")?.click();
   case "document-remove-review":return modal("document-remove-review",ref);
   case "document-remove":return removeWorkspaceDocument(ref);
-  case "context-picker-review":return modal("context-picker-intro","");
   case "context-connect":case "context-pick":case "context-confirm":case "context-sync":
   case "context-remove":case "context-disconnect":case "context-disconnect-review":
   return contextAction(id,ref);

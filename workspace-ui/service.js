@@ -152,8 +152,9 @@ function loadVerified(){
   if(calendar||slack){
     url.searchParams.delete("calendar");url.searchParams.delete("connection");history.replaceState(history.state,"",url);
     modal("integration",calendar?"Google Calendar":"Slack",false);
+    if(calendar==="connected") calendarAction("calendar-choices");
     const outcome=calendar||slack;
-    toast(outcome==="connected"?(calendar?"Google account connected. Choose its test calendar.":"Slack channel connected."):
+    toast(outcome==="connected"?(calendar?"Google account connected. Choose a calendar to share.":"Slack channel connected."):
       outcome==="canceled"?"Connection canceled.":outcome==="sync-error"?"Slack connected. Review channel access and sync again.":"Connection could not be confirmed.");
   }
   const setup=new URL(location.href).searchParams.get("wallet");
