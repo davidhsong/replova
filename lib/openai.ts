@@ -13,6 +13,14 @@ export function modelCallsEnabled() {
   return process.env.REPLOVA_MODEL_CALLS_ENABLED !== 'false'
 }
 
+export class ModelGenerationDisabled extends Error {
+  readonly status = 503
+
+  constructor() {
+    super('Model generation is disabled.')
+  }
+}
+
 export function getOpenAI(): OpenAI {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) throw new Error('OpenAI is not configured')
@@ -87,7 +95,7 @@ export function modelTurnJobKey(scope: string, name: string, turnId: string) {
 export async function createStructuredResponse<T>(options: JobOptions) {
   const enabled = modelCallsEnabled()
   const oneUseJob = enabled ? null : founderAskJob(options)
-  if (!enabled && !oneUseJob) throw Object.assign(new Error('Model generation is disabled.'), { status: 503 })
+  if (!enabled && !oneUseJob) throw new ModelGenerationDisabled()
   const { name, scope, instructions, input, schema, maxOutputTokens, signal } = options
   const client = getOpenAI()
   const payload = {

@@ -1,5 +1,5 @@
 import 'server-only'
-import { createStructuredResponse } from '@/lib/openai'
+import { createStructuredResponse, ModelGenerationDisabled } from '@/lib/openai'
 import { approvedScope, pages } from '@/lib/approvedDashboard'
 import { checked } from '@/lib/pilot/access'
 import { contextDependencies, inspectContext, retrieveContext, unavailableContext } from '@/lib/workspaceContext'
@@ -168,7 +168,27 @@ export async function dashboardQuestion(scope:Scope,id:string,thread:string,loca
     schema:{type:'object',additionalProperties:false,required:['scope','heading','body','historyTitle','findings','draft'],properties:{scope:{type:'string',enum:['business','off_topic']},heading:{type:'string'},body:{type:'string'},draft:{type:['string','null']},
       historyTitle:{type:'string',description:'A short sentence-case noun phrase for the main topic of this conversation, ideally three to seven words. Use the substance of the questions and answer, not the opening words. Keep the currentTitle for minor follow-ups when it still fits, and refine it only if the main topic becomes clearer. Avoid generic help titles, secondary questions, question marks, codes and one-off facts.'},
       findings:{type:'array',items:{type:'object',additionalProperties:false,required:['text','source'],properties:{text:{type:'string'},source:{type:'integer'}}}}}}
+  }).catch(error => {
+    if (error instanceof ModelGenerationDisabled && !caseId) return null
+    throw error
   })
+  if (!result) {
+    const matches = candidates.filter(source => (source.action === 'connector' || source.action === 'knowledge') && source.href && source.text).slice(0,3)
+    const shown = new Set(matches.map(source => source.ref))
+    const contextDependencies = latest.filter(ref => shown.has(ref.id))
+    if ((await inspectContext(scope, contextDependencies, false)).some(record => !record))
+      throw new Error('A selected source changed. Ask again using current sources.')
+    return {
+      heading:matches.length?'Matching workspace sources':'No matching workspace sources',
+      body:matches.length
+        ? 'I found these excerpts in your workspace. Generated summaries are currently unavailable.'
+        : 'I couldn?t find a matching excerpt in your connected sources. I can help with your business and workspace records. Generated summaries are currently unavailable.',
+      at:Date.now(),ids:[],contextDependencies,
+      citations:matches.map(source => ({label:source.label,href:source.href!})),
+      sections:matches.length?[{heading:'Source excerpts',items:matches.map(source => ({label:source.label,text:source.text!}))}]:[],
+      trace:{scope:label,steps:[{command:'context.search',result:'Found '+matches.length+' matching workspace sources'}],evidence:[]},
+    }
+  }
   if(result.data.scope==='off_topic') return {heading:'How I can help',body:businessOnlyReply,at:Date.now(),ids:[],trace:{scope:label,steps:[],evidence:[]}}
   if ((await inspectContext(scope, dependencies, false)).some(record => !record))
     throw new Error('A selected source changed. Ask again using current sources.')
