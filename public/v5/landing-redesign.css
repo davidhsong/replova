@@ -285,7 +285,7 @@ p { text-wrap: pretty; }
   border-radius: 1.25rem;
   background: #222 url("/v5/media/dashboard-backdrop.webp") center / cover no-repeat;
 }
-.hero-backdrop-light { display: none; }
+.hero-backdrop-light, .monitor-stand { display: none; }
 @media (min-width: 821px) {
   .hero-backdrop-light {
     display: block;
@@ -298,6 +298,44 @@ p { text-wrap: pretty; }
     pointer-events: none;
   }
   .hero-visual[data-sample-theme="light"] .hero-backdrop-light { opacity: 1; }
+  .monitor-housing {
+    position: relative;
+    z-index: 1;
+    padding: 7px 7px 13px;
+    border: 1px solid #484746;
+    border-radius: 12px;
+    background: #222221;
+    box-shadow: 0 2px 2px #14131273, 0 15px 30px #14131236, inset 0 1px #ffffff12;
+  }
+  .monitor-housing .hero-preview { border-radius: 6px; }
+  .monitor-stand {
+    position: relative;
+    height: clamp(35px, 4vw, 55px);
+    display: grid;
+    align-items: end;
+    justify-items: center;
+  }
+  .monitor-stand::before {
+    content: "";
+    position: absolute;
+    inset: -3px auto 5px 50%;
+    width: 9%;
+    transform: translateX(-50%);
+    border: 1px solid #434241;
+    border-radius: 0 0 5px 5px;
+    background: linear-gradient(95deg, #393938, #676663 17%, #51504e 83%, #373735);
+    box-shadow: inset 0 6px 8px #17161555;
+  }
+  .monitor-stand i {
+    position: relative;
+    width: 28%;
+    height: clamp(6px, .8vw, 11px);
+    border: 1px solid #585754;
+    border-bottom-color: #262523;
+    border-radius: 55% 55% 4px 4px / 65% 65% 45% 45%;
+    background: linear-gradient(#777672, #42413e);
+    box-shadow: 0 5px 9px 2px #16141369;
+  }
 }
 .hero-preview {
   position: relative;
